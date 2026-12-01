@@ -30,8 +30,9 @@
 // The progress card's text is status.yaml's `card-text:` (setCardText): an update or addendum that moves the card's time
 // stamp writes its summary there, until the end of its day, from its update; a position writes its own words (cardText,
 // until cardTextUntil, a BC date), or none, which takes the card text away. A position starts with the card's text while it
-// still shows, and one that keeps it unchanged keeps the update it came from. Blog posts, edits and deletes leave it; a
-// card-text change edits it on its own, keeping the update it came from.
+// still shows, and one that keeps it unchanged keeps the update it came from. An edit to the summary the card shows, of
+// the update it came from or its addendum, carries over (followSummary); card text written by hand stays. Blog posts,
+// other edits and deletes leave it; a card-text change edits it on its own, keeping the update it came from.
 //
 // blocks: [{ type: "summary", text }, { type: "text", text }, { type: "photo", file, caption, photoId }, …], the summary
 // always first.
@@ -182,6 +183,21 @@ function setCardText(doc, { text, until, from }) {
   // the others go, from the bottom up, and the text goes where the first one was
   for (const l of [...found].sort((x, y) => y - x)) if (l !== first) doc.replace(l, 1, []);
   doc.replace(top, first - top + 1, block);
+}
+
+/**
+ * After an edit to an update's or addendum's summary: the card's text, still that summary from that update, becomes the
+ * new one, keeping its last day and its update. Card text written by hand stays.
+ * @param {Doc} doc
+ * @param {object} head The header before the edit.
+ * @param {string} noteKey The update (an addendum's parent).
+ * @param {string} oldSummary
+ * @param {object[]} blocks The edit's.
+ */
+function followSummary(doc, head, noteKey, oldSummary, blocks) {
+  if (!head.cardText || head.cardTextFrom !== slugsOf(doc.parsed.notes).get(noteKey)) return;
+  if (cleanText(oldSummary ?? "").trim() !== head.cardText) return;
+  setCardText(doc, { text: summaryOf(blocks), until: head.cardTextUntil, from: head.cardTextFrom });
 }
 
 // gantry-cycles.yaml's velocity block: spans per week, and the series the progress card's chart is drawn from (a copy of the
@@ -515,12 +531,15 @@ export function applyChange(text, change, { deskKeys = [] } = {}) {
       doc.replace(fu.start, fu.end - fu.start + 1, followUpLines(change.time, change.blocks));
       // it was the card's newest word: the card follows its new time
       if (change.fuKey === head.updated && change.time !== change.fuKey) setHeader(doc, { updated: change.time });
+      followSummary(doc, head, change.noteKey, fu.fields.summary, change.blocks);
       break;
     }
     case "note-edit": {
       const addresses = slugsOf(doc.parsed.notes);
-      editNote(doc, findNote(doc.parsed, change.noteKey), change.title, change.blocks, change.comments);
+      const note = findNote(doc.parsed, change.noteKey);
+      editNote(doc, note, change.title, change.blocks, change.comments);
       keepAddresses(doc, addresses);
+      followSummary(doc, head, change.noteKey, note.fields.summary, change.blocks);
       break;
     }
     case "note-delete": {

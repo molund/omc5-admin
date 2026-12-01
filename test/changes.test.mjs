@@ -196,6 +196,57 @@ test("the card text can be edited on its own, keeping the update it came from, o
   assert.equal(commitMessage({ kind: "card-text", text: "" }, edited), "Clear the progress card's text");
 });
 
+test("an edit to the summary the card shows carries over to the card; card text written by hand stays", () => {
+  const card = (text) => headerOf(parseStatus(text));
+  const withNote = applyChange(BASE, {
+    kind: "update",
+    time: T,
+    span: 38,
+    complete: false,
+    title: dateTitle(T),
+    blocks,
+  }).text;
+  const before = card(withNote);
+  const edit = (summary, title = dateTitle(T)) => ({
+    kind: "note-edit",
+    noteKey: T,
+    title,
+    blocks: [{ type: "summary", text: summary }, ...blocks.slice(1)],
+  });
+  // the update's summary
+  const edited = card(applyChange(withNote, edit("Span 38's first segment is up.")).text);
+  assert.deepEqual(
+    [edited.cardText, edited.cardTextUntil, edited.cardTextFrom],
+    ["Span 38's first segment is up.", before.cardTextUntil, before.cardTextFrom],
+  );
+  // only the title: the card's lines don't change
+  const retitled = applyChange(withNote, edit(blocks[0].text, "A new title"));
+  assert.equal(card(retitled.text).cardText, blocks[0].text);
+  assert.ok(retitled.hunks.every((h) => !h.added.some((l) => l.startsWith("card-text"))));
+  // an addendum's summary, when the card came from it
+  const fuKey = "2026-11-05T07:00-07:00";
+  const withFu = applyChange(withNote, {
+    kind: "followup",
+    noteKey: T,
+    time: fuKey,
+    blocks: [{ type: "summary", text: "Five segments are hung." }],
+    gantry: null,
+  }).text;
+  const fuEdit = {
+    kind: "followup-edit",
+    noteKey: T,
+    fuKey,
+    time: fuKey,
+    blocks: [{ type: "summary", text: "Six segments are hung." }],
+  };
+  assert.equal(card(applyChange(withFu, fuEdit).text).cardText, "Six segments are hung.");
+  // the update's own summary isn't what the card shows now, so editing it leaves the card
+  assert.equal(card(applyChange(withFu, edit("Something else.")).text).cardText, "Five segments are hung.");
+  // card text written by hand stays
+  const byHand = applyChange(withNote, { kind: "card-text", text: "Fewer words.", until: "2026-11-04" }).text;
+  assert.equal(card(applyChange(byHand, edit("Span 38's first segment is up.")).text).cardText, "Fewer words.");
+});
+
 test("a position that keeps the card's text keeps the update it came from; its own words don't", () => {
   const withNote = applyChange(BASE, {
     kind: "update",

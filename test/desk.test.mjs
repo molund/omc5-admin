@@ -1167,21 +1167,21 @@ test("an addendum's time stamp: the same day as its update, 15 minutes after it 
   assert.deepEqual(addendumProblems(note, "2026-11-08T10:15-07:00"), []);
   assert.deepEqual(addendumProblems(note, "2026-11-08T23:45-07:00"), []);
   assert.deepEqual(addendumProblems(note, "2026-11-08T10:00-07:00"), [
-    "An addendum has to be at least 15 minutes after its update: 10:15am or later.",
+    "An addendum has to be at least 15 minutes after its update: 10:15 AM or later.",
   ]);
   assert.deepEqual(addendumProblems(note, "2026-11-08T09:00-07:00"), [
-    "An addendum has to be at least 15 minutes after its update: 10:15am or later.",
+    "An addendum has to be at least 15 minutes after its update: 10:15 AM or later.",
   ]);
   assert.deepEqual(addendumProblems(note, "2026-11-09T00:15-07:00"), [
     "An addendum has to be on the same day as its update.",
   ]);
-  assert.deepEqual(addendumProblems(note, "2026-11-08T12:00-07:00"), ["There's already an addendum at 12:00pm."]);
+  assert.deepEqual(addendumProblems(note, "2026-11-08T12:00-07:00"), ["There's already an addendum at 12:00 PM."]);
   // the one being edited isn't another one
   assert.deepEqual(addendumProblems(note, "2026-11-08T12:00-07:00", "2026-11-08T12:00-07:00"), []);
   // a date-only blog post starts at midnight
   const post = { key: "2026-11-08", fields: { summary: "A post", post: true }, followUps: [] };
   assert.deepEqual(addendumProblems(post, "2026-11-08T00:00-07:00"), [
-    "An addendum has to be at least 15 minutes after its blog post: 12:15am or later.",
+    "An addendum has to be at least 15 minutes after its blog post: 12:15 AM or later.",
   ]);
   assert.deepEqual(addendumProblems(post, "2026-11-08T09:00-07:00"), []);
 });

@@ -47,7 +47,7 @@ const STYLE_GUIDE = `- Spans: lowercase, "span 50"; capitalised only at the star
 - Roads and places: keep them as I wrote them ("Hwy 15" stays "Hwy 15"), except that "Highway" and "Hwy" are always capitalised before 15, 10 or 1A ("highway 15" becomes "Highway 15", "hwy 10" becomes "Hwy 10", "highway 1a" becomes "Highway 1A"). Numbered streets have no "th": "176 St".
 - SkyTrain: always "SkyTrain", never "Skytrain".
 - Stations: the official names ("Green Timbers Station", "Hillcrest-184 Street Station").
-- Times: "a.m." and "p.m."; posts show the date only.`;
+- Times: "AM" and "PM"; posts show the date only.`;
 
 // my bold kept but none added (that's the Bold button's job), and a link only to an address in my own text, so a model
 // can't make one up

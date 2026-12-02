@@ -503,7 +503,7 @@ export function VelocityPanel({ full, onOpen }) {
                   ? `From ${stamp(n.start)} · still going`
                   : `${stamp(n.start)} to ${stamp(n.end)} · ${n.nights} night${n.nights === 1 ? "" : "s"}`;
               const note = valid
-                ? ["No night shift on the shift clock from 8pm. Counts against the pace.", ...n.warnings].join(" ")
+                ? ["No night shift on the shift clock from 8 PM. Counts against the pace.", ...n.warnings].join(" ")
                 : `Left out: ${n.errors.join("; ")}.`;
               return (
                 <View key={i} style={tw`gap-0.5`}>

@@ -362,8 +362,8 @@ export const status = parse(text);
 export const dayOf = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Dawson_Creek" }).format(t);
 
 /**
- * A time as "6:45 a.m. on Oct 29, 2026", BC time, rounded to the nearest quarter hour. With `relative`, a time today or
- * yesterday reads "6:45 a.m. today" or "6:45 a.m. yesterday" instead, and the day before yesterday "6:45 a.m. on Tuesday".
+ * A time as "6:45 AM on Oct 29, 2026", BC time, rounded to the nearest quarter hour. With `relative`, a time today or
+ * yesterday reads "6:45 AM today" or "6:45 AM yesterday" instead, and the day before yesterday "6:45 AM on Tuesday".
  * @param {Date|null} date
  * @param {boolean} [relative=false] Use today, yesterday and the weekday where they apply.
  * @returns {string} "" if there is no valid time.
@@ -386,7 +386,7 @@ export function asOf(date, relative = false) {
       .formatToParts(d)
       .map((p) => [p.type, p.value]),
   );
-  const period = parts.dayPeriod.toLowerCase().startsWith("a") ? "a.m." : "p.m.";
+  const period = parts.dayPeriod.toLowerCase().startsWith("a") ? "AM" : "PM";
   const time = `${parts.hour}:${parts.minute} ${period}`;
   if (relative) {
     // BC time has no daylight saving changes, so a day back is always 24 hours
@@ -400,7 +400,7 @@ export function asOf(date, relative = false) {
 }
 
 /**
- * A follow-up's time: just "11:45 a.m." on the same day as its note, otherwise in full (see {@link asOf}).
+ * A follow-up's time: just "11:45 AM" on the same day as its note, otherwise in full (see {@link asOf}).
  * @param {Date} t The follow-up's time.
  * @param {Date} note The time of the note it belongs to.
  * @returns {string}

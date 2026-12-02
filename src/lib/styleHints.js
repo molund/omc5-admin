@@ -6,7 +6,10 @@ const RULES = [
   [/\b\d+(st|nd|rd|th)\s+(St|Street|Ave|Avenue)\b/i, 'Roads in Surrey\'s style: "176 St", no "th".'],
   [/\b\d+\s+Street\b(?! Station)/, 'Roads in Surrey\'s style: "176 St".'],
   [/(?:^|[^.!?:"\s]\s+)Spans? \d+/, 'Lowercase "span" except at the start of a sentence.'],
-  [/\b\d{1,2}(:\d\d)?\s?(am|pm|AM|PM)\b/, 'Times are written "a.m." and "p.m."'],
+  [
+    /\b\d{1,2}(:\d\d)?(\s?([ap]\.m\.?|[ap]m|[AP]\.M\.?)|AM|PM)(?![A-Za-z])/,
+    'Times are written "AM" and "PM": "4:30 PM".',
+  ],
   [/\bFraser Hwy\b/, 'In text it\'s "Fraser Highway".'],
   [/\b(the|The) (Clipper|Sprinter)\b/, null], // handled below: full name first
 ];

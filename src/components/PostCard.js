@@ -9,6 +9,7 @@ import { isDateTitle } from "../lib/titles.js";
 import { commentCounts } from "../services/remark42.js";
 import { cachedHearts, refreshHearts } from "../services/hearts.js";
 import { Icon } from "./Icon";
+import { Pill } from "./ui.js";
 
 const looks = (tw) => ({
   row: tw`gap-2.5 border-b border-line bg-panel px-3 py-3`,
@@ -23,8 +24,6 @@ const looks = (tw) => ({
   meta: tw`text-xs text-mute`,
   // a count beside its icon (comments, hearts, views), on its own line under a row's meta
   stat: tw`text-xs text-mute`,
-  // the note on the newest 10, which the star doesn't change yet
-  newestNote: tw`text-xs italic text-mute`,
   star: tw`h-11 w-11 items-center justify-center rounded-lg border border-line bg-panel`,
   starPressed: tw`opacity-60`,
 });
@@ -163,7 +162,9 @@ export function Star({ value, onChange, heading }) {
  * @param {{ h?: number, v?: number }} props.hearts Its hearts and views (usePostStats' heartsOf).
  * @param {boolean} props.featured Its star, as it is now.
  * @param {(on: boolean) => void} props.onFeatured
- * @param {boolean} [props.newest] In the newest 10, which /trackside/ shows starred or not.
+ * @param {"on"|"off"|"readonly"} props.setting Its comments, as they are now with this device's changes: a pill when
+ *   they're off or read-only.
+ * @param {boolean} [props.newest] In the newest 10, which /trackside/ shows starred or not: a pill.
  * @param {boolean} [props.changed] Changed here: the accent stripe.
  * @param {boolean} [props.waiting] Made by a change that hasn't been pushed yet, so it isn't on the site.
  * @param {() => void} props.onPress
@@ -175,6 +176,7 @@ export function PostCard({
   hearts,
   featured,
   onFeatured,
+  setting,
   newest,
   changed,
   waiting,
@@ -221,7 +223,14 @@ export function PostCard({
             </View>
           )}
           <Stats comments={comments} hearts={hearts} />
-          {newest && <Text style={s.newestNote}>In the newest 10: shown anyway</Text>}
+          {/* only what isn't the usual: comments on, and older than the newest 10, have no pill */}
+          {(setting !== "on" || newest) && (
+            <View style={tw`mt-1 flex-row flex-wrap gap-1.5`}>
+              {setting === "off" && <Pill tone="problem">Comments off</Pill>}
+              {setting === "readonly" && <Pill tone="warn">Read-only</Pill>}
+              {newest && <Pill>Newest 10</Pill>}
+            </View>
+          )}
         </View>
         <Star value={featured} onChange={onFeatured} heading={heading} />
       </View>

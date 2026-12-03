@@ -25,6 +25,14 @@ const looks = (tw) => ({
   confirmCard: [tw`gap-2 rounded-xl border border-line bg-panel p-4`, { width: "100%", maxWidth: 360 }],
   confirmTitle: tw`text-base font-semibold leading-snug text-ink`,
   confirmMessage: tw`text-sm leading-snug text-mute`,
+  // Pill: a short status, in a tone
+  pill: tw`rounded-full px-2 py-0.5`,
+  pillText: tw`text-xs font-semibold`,
+  pillTone: {
+    problem: { box: tw`bg-del`, text: tw`text-del-ink` },
+    warn: { box: tw`bg-warn`, text: tw`text-warn-ink` },
+    mute: { box: tw`bg-code`, text: tw`text-mute` },
+  },
 });
 
 /** A white panel with a hairline border. */
@@ -672,6 +680,18 @@ export function Notice({ children, tone = "warn" }) {
   return (
     <View style={tw`rounded-md px-2.5 py-1.5 ${tone === "problem" ? "bg-del" : "bg-warn"}`}>
       <Text style={tw`text-xs leading-snug ${tone === "problem" ? "text-del-ink" : "text-warn-ink"}`}>{children}</Text>
+    </View>
+  );
+}
+
+/** A short status in a rounded tag: "problem" (red), "warn" (amber) or "mute" (grey). */
+export function Pill({ children, tone = "mute" }) {
+  const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  const t = s.pillTone[tone];
+  return (
+    <View style={[s.pill, t.box]}>
+      <Text style={[s.pillText, t.text]}>{children}</Text>
     </View>
   );
 }

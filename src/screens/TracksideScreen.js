@@ -27,7 +27,6 @@ import { SafeArea } from "../components/SafeArea";
 
 const LABEL = { on: "On", off: "Off", readonly: "Read-only" };
 // a row's comments setting, on its card
-const ON_CARD = { on: "Comments on", off: "Comments off", readonly: "Comments read-only" };
 // /trackside/ always shows this many of the newest updates and blog posts, featured or not (PAGE_SIZE in molund/omc5's
 // trackside/TracksidePage.svelte)
 const NEWEST = 10;
@@ -36,8 +35,6 @@ const FILTERS = ["on", "off", "readonly"];
 const looks = (tw) => ({
   meta: tw`text-xs text-mute`,
   changedNote: tw`text-xs font-semibold text-accent`,
-  // a row's comments setting, as it is now: changed in the preview
-  commentsSetting: tw`text-xs font-semibold text-mute`,
   list: tw`overflow-hidden rounded-lg border border-line`,
   bar: tw`gap-2.5 rounded-lg border border-line bg-panel p-3`,
   barCount: tw`text-sm font-semibold text-ink`,
@@ -494,6 +491,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
               <PostCard
                 key={note.key}
                 note={note}
+                setting={now(note)}
                 comments={countOf(note)}
                 hearts={heartsOf(note)}
                 featured={nowStar(note)}
@@ -504,7 +502,6 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
                 waiting={!!waitingAt(desk.changes, note.key)}
                 onPress={() => setPreviewKey(note.key)}
               >
-                <Text style={s.commentsSetting}>{ON_CARD[now(note)]}</Text>
                 {changed && (
                   <View style={tw`flex-row items-center justify-between`}>
                     <Text style={s.changedNote}>

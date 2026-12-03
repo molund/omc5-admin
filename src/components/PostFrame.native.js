@@ -1,13 +1,19 @@
 // A post's own page on the site, as the preview shows it: its ?embed form (no header, the card flat, no analytics or view
 // count; trackside/README.md in molund/omc5), with its comment box and all its controls. A web view on the phone;
 // PostFrame.web.js is an iframe on the web.
-import { useMemo } from "react";
-import { Linking } from "react-native";
+import { useMemo, useState } from "react";
+import { Alert, Linking } from "react-native";
 import { WebView } from "react-native-webview";
 
 // what stays in the frame as the whole page: the comment server (its sign-in pages) and GitHub's sign-in, which Remark42
-// sends a commenter to (Google refuses to sign in inside an app's web view)
+// sends a commenter to
 const STAYS = ["https://comments.olund.ca/", "https://github.com/"];
+// Remark42 signs in in a popup, which a web view doesn't have, so the sign-in takes the frame's place. It ends on the
+// comment box's own page with ?selfClose, which would close the popup: here, the sign-in is done (its cookie is in this
+// web view), so the post comes back, signed in
+const SIGNED_IN = /^https:\/\/comments\.olund\.ca\/web\/[^?]*\?selfClose/;
+// Google refuses to sign in inside an app's web view, and in the browser the sign-in can't come back here
+const GOOGLE = "https://accounts.google.com/";
 
 /**
  * The page's HTML is never a copy kept on this device: each load (opening, stepping to another post, a new `fresh`) asks
@@ -19,8 +25,10 @@ const STAYS = ["https://comments.olund.ca/", "https://github.com/"];
  *   the page has finished loading, or failed to.
  */
 export function PostFrame({ url, fresh, onLoad, style }) {
-  // when this page was asked for: new for each post and each Refresh
-  const asked = useMemo(() => Date.now(), [url, fresh]);
+  // when the post came back after a sign-in (SIGNED_IN)
+  const [back, setBack] = useState(0);
+  // when this page was asked for: new for each post, each Refresh and each sign-in
+  const asked = useMemo(() => Date.now(), [url, fresh, back]);
   const src = `${url}?embed&r=${asked}`;
   return (
     <WebView
@@ -34,8 +42,19 @@ export function PostFrame({ url, fresh, onLoad, style }) {
       // the post's page, what it loads in frames (the comment box), and the sign-in stay here; any other page the post
       // links to opens in the browser
       onShouldStartLoadWithRequest={(req) => {
-        if (req.isTopFrame === false || req.url.startsWith(url) || STAYS.some((s) => req.url.startsWith(s)))
-          return true;
+        if (req.isTopFrame === false) return true;
+        if (SIGNED_IN.test(req.url)) {
+          setBack(Date.now());
+          return false;
+        }
+        if (req.url.startsWith(GOOGLE)) {
+          Alert.alert(
+            "Google sign-in doesn't work here",
+            "Google won't sign in inside an app. Sign in with GitHub or email instead, or use Open on the site to comment in the browser.",
+          );
+          return false;
+        }
+        if (req.url.startsWith(url) || STAYS.some((s) => req.url.startsWith(s))) return true;
         Linking.openURL(req.url);
         return false;
       }}

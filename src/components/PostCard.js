@@ -105,9 +105,10 @@ export function usePostStats(notes, slugs) {
   };
 }
 
-const NEW_MEANS = "One of the newest 10 posts, so Trackside shows it whether it's featured or not.";
+// the newest 10 are on /trackside/'s Highlights whether they're starred or not
+const NEW_MEANS = "This is on the Highlights list because it's new.";
 
-/** A post in the newest 10: a silver "New" pill. A tap shows what it means, above it. */
+/** A post in the newest 10: a silver "New" pill, under its star. A tap shows what it means, to its left. */
 function NewBadge() {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
@@ -130,7 +131,7 @@ function NewBadge() {
       </Pressable>
       {open && (
         // a tap or click anywhere closes it (useTapAway)
-        <View style={[tw`absolute bottom-7 left-0`, s.tip]}>
+        <View style={[tw`absolute right-full top-0 mr-1.5`, s.tip]}>
           <Text style={s.tipText}>{NEW_MEANS}</Text>
         </View>
       )}
@@ -200,7 +201,7 @@ export function Star({ value, onChange, heading }) {
  * @param {(on: boolean) => void} props.onFeatured
  * @param {"on"|"off"|"readonly"} props.setting Its comments, as they are now with this device's changes: a pill when
  *   they're off or read-only.
- * @param {boolean} [props.newest] In the newest 10, which /trackside/ shows starred or not: a pill.
+ * @param {boolean} [props.newest] In the newest 10, which /trackside/ shows starred or not: a pill under the star.
  * @param {boolean} [props.changed] Changed here: the accent stripe.
  * @param {boolean} [props.waiting] Made by a change that hasn't been pushed yet, so it isn't on the site.
  * @param {() => void} props.onPress
@@ -259,16 +260,19 @@ export function PostCard({
             </View>
           )}
           <Stats comments={comments} hearts={hearts} />
-          {/* only what isn't the usual: comments on, and older than the newest 10, have no pill */}
-          {(setting !== "on" || newest) && (
+          {/* only what isn't the usual: comments on have no pill */}
+          {setting !== "on" && (
             <View style={tw`flex-row flex-wrap items-center gap-1.5`}>
               {setting === "off" && <Pill tone="problem">Comments off</Pill>}
               {setting === "readonly" && <Pill tone="warn">Read-only</Pill>}
-              {newest && <NewBadge />}
             </View>
           )}
         </View>
-        <Star value={featured} onChange={onFeatured} heading={heading} />
+        {/* why it's on Highlights: starred, or new */}
+        <View style={tw`items-center gap-1.5`}>
+          <Star value={featured} onChange={onFeatured} heading={heading} />
+          {newest && <NewBadge />}
+        </View>
       </View>
       {children}
     </Pressable>

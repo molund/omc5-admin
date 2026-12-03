@@ -33,7 +33,7 @@ const looks = (tw) => ({
   heading: tw`text-sm font-semibold leading-snug text-ink`,
   headline: tw`text-sm leading-snug text-ink`,
   meta: tw`text-xs text-mute`,
-  // a count beside its icon (comments, hearts, views) after a row's meta
+  // a count beside its icon (comments, hearts, views), on its own line under a row's meta
   stat: tw`text-xs text-mute`,
   changedNote: tw`text-xs font-semibold text-accent`,
   // the small name over each of a row's two settings
@@ -491,9 +491,9 @@ export function TracksideScreen({ onReview }) {
                   >
                     <Text style={s.heading}>{heading}</Text>
                     {!!headline && <Text style={s.headline}>{headline}</Text>}
-                    {/* comments, hearts and views in Trackside's order, with its icons */}
+                    <Text style={s.meta}>{meta}</Text>
+                    {/* comments, hearts and views in Trackside's order, with its icons, on a line of their own */}
                     <View style={tw`flex-row flex-wrap items-center gap-3`}>
-                      <Text style={s.meta}>{meta}</Text>
                       <Stat
                         icon="comment"
                         value={countOf(note) ?? "–"}

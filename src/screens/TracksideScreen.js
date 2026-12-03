@@ -382,6 +382,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
     />
   ) : (
     <Button
+      kind="link"
       small
       title="Refresh counts"
       style={tw`self-start`}

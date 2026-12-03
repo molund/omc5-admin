@@ -1,17 +1,23 @@
 // Home: where the Leash Log opens. The gantry's velocity, GitHub sync (the Leash Log's copy and its waiting changes), a button for
 // each way to add something, and the newest posts (the Posts page's cards), with the way to all of them, and the latest position to edit (older ones aren't edited here). Each button opens its page (App.js), and Back comes
 // home again.
+import { useMemo } from "react";
 import { View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
 import { listEntries, positionName, recentUpdates } from "../lib/entries.js";
 import { stamp } from "../lib/time.js";
-import { Body, Button, Label, Link, Panel } from "../components/ui.js";
+import { Body, Button, Label, Panel } from "../components/ui.js";
 import { Outbox } from "../components/Outbox.js";
 import { VelocityPanel } from "../components/VelocityPanel.js";
 import { TracksideScreen } from "./TracksideScreen.js";
 
 const RECENT = 3; // the posts shown, newest first
+
+const looks = (tw) => ({
+  // the Posts panel's way to all of them, set off under its few posts by a line
+  postsFoot: tw`border-t border-line pt-3`,
+});
 
 /**
  * @param {object} props
@@ -23,6 +29,7 @@ const RECENT = 3; // the posts shown, newest first
  */
 export function HomeScreen({ go, onEdit, onOpen, onReview }) {
   const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
   // a follow-up adds to an update from today or yesterday (blog posts don't count)
   const canFollowUp = recentUpdates(desk.parsed).length > 0;
@@ -54,7 +61,9 @@ export function HomeScreen({ go, onEdit, onOpen, onReview }) {
       <Panel>
         <Label>Posts</Label>
         <TracksideScreen limit={RECENT} onReview={onReview} onOpen={onOpen} />
-        <Link title="All posts ›" onPress={() => go("posts")} />
+        <View style={s.postsFoot}>
+          <Button title="All posts ›" onPress={() => go("posts")} />
+        </View>
       </Panel>
       {latest && (
         <Panel>

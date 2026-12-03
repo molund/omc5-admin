@@ -94,7 +94,8 @@ function Setting({ value, onChange, count }) {
   return <Segmented options={options} value={value} onChange={onChange} />;
 }
 
-function Preview({ note, place, onStep, value, onChange, count, featured, onFeatured, onClose }) {
+/** The post as Trackside shows it, stepping through the list, with its settings under it and Edit to open its editor. */
+function Preview({ note, place, onStep, value, onChange, count, featured, onFeatured, onEdit, onClose }) {
   const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const { heading, headline, meta } = named(note);
@@ -121,9 +122,12 @@ function Preview({ note, place, onStep, value, onChange, count, featured, onFeat
               {place.at >= 0 && <Text style={s.position}>{`${place.at + 1} of ${place.of}`}</Text>}
               {step(1, "Next", "chevronRight", place.at >= place.of - 1)}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.step}>
-              <Icon name="close" color={colors.ink} size={20} />
-            </Pressable>
+            <View style={tw`flex-row items-center gap-2`}>
+              <Button small title="Edit ›" onPress={onEdit} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.step}>
+                <Icon name="close" color={colors.ink} size={20} />
+              </Pressable>
+            </View>
           </View>
           <ScrollView style={tw`flex-1`} contentContainerStyle={s.cardBody}>
             <Text style={s.meta}>{meta}</Text>
@@ -457,6 +461,11 @@ export function TracksideScreen({ onReview, onOpen }) {
           count={countOf(previewed)}
           featured={nowStar(previewed)}
           onFeatured={(v) => setStarTo(previewed, v)}
+          // the star and comments changed here stay in their draft, so going off to edit the post loses nothing
+          onEdit={() => {
+            setPreviewKey(null);
+            onOpen({ type: previewed.fields.post ? "blog" : "update", key: previewed.key });
+          }}
           onClose={() => setPreviewKey(null)}
         />
       )}

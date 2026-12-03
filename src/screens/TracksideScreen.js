@@ -11,7 +11,7 @@
 // ones. Off can't be picked for a post with comments: they'd vanish from Trackside while still on the server, so they're
 // deleted there first.
 import { useMemo, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk, useDraft } from "../state/desk.js";
 import { listEntries, waitingAt } from "../lib/entries.js";
@@ -125,6 +125,8 @@ function Preview({ note, place, onStep, value, onChange, count, hearts, url, fea
   const photo = photosOf(note.fields)[0];
   // when Refresh was last pressed: the page loads again (PostFrame never uses a cached copy of its HTML)
   const [fresh, setFresh] = useState(0);
+  // Refresh was pressed and the page hasn't finished loading again yet: a spinner in its place
+  const [refreshing, setRefreshing] = useState(false);
   const step = (by, label, icon, off) => (
     <Pressable
       accessibilityRole="button"
@@ -157,7 +159,7 @@ function Preview({ note, place, onStep, value, onChange, count, hearts, url, fea
           {/* the post's own page on the site, with its comment box and all its controls, between the banners; drawn here
               instead while it's waiting to push, as it has no page yet */}
           {url ? (
-            <PostFrame url={url} fresh={fresh} style={tw`flex-1`} />
+            <PostFrame url={url} fresh={fresh} onLoad={() => setRefreshing(false)} style={tw`flex-1`} />
           ) : (
             <ScrollView style={tw`flex-1`} contentContainerStyle={s.cardBody}>
               <Text style={s.meta}>{meta}</Text>
@@ -205,7 +207,18 @@ function Preview({ note, place, onStep, value, onChange, count, hearts, url, fea
             {!!url && (
               <Row>
                 <Link href={url} title="Open on the site ›" />
-                <Button small title="Refresh" onPress={() => setFresh(Date.now())} />
+                {refreshing ? (
+                  <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="Refreshing" />
+                ) : (
+                  <Button
+                    small
+                    title="Refresh"
+                    onPress={() => {
+                      setRefreshing(true);
+                      setFresh(Date.now());
+                    }}
+                  />
+                )}
               </Row>
             )}
             <Body small>{`Comments · ${countLabel(count)}`}</Body>

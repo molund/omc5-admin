@@ -14,10 +14,11 @@ const STAYS = ["https://comments.olund.ca/", "https://github.com/"];
  * for it at an address of its own, `?embed&r=<time>`. Its images, CSS and JS keep their own addresses, so they still come
  * from the cache. GitHub Pages' own cache (its CDN, up to 10 minutes) goes by the address without the query, and can't be
  * skipped from here.
- * @param {{ url: string, fresh?: number, style?: object }} props The post's page (threadUrl in services/remark42.js),
- *   without a query; a new `fresh` (Refresh, a time) loads it again.
+ * @param {{ url: string, fresh?: number, onLoad?: () => void, style?: object }} props The post's page (threadUrl in
+ *   services/remark42.js), without a query; a new `fresh` (Refresh, a time) loads it again; onLoad is called each time
+ *   the page has finished loading, or failed to.
  */
-export function PostFrame({ url, fresh, style }) {
+export function PostFrame({ url, fresh, onLoad, style }) {
   // when this page was asked for: new for each post and each Refresh
   const asked = useMemo(() => Date.now(), [url, fresh]);
   const src = `${url}?embed&r=${asked}`;
@@ -26,6 +27,8 @@ export function PostFrame({ url, fresh, style }) {
       // and the page alone (not what it loads) asked for past the web view's own cache too
       source={{ uri: src, headers: { "Cache-Control": "no-cache" } }}
       style={style}
+      // the page has loaded, or failed to: either way, it's done
+      onLoadEnd={() => onLoad?.()}
       // the sign-in kept between visits, as in a browser
       sharedCookiesEnabled
       // the post's page, what it loads in frames (the comment box), and the sign-in stay here; any other page the post

@@ -9,10 +9,11 @@ import { View } from "react-native";
  * for it at an address of its own, `?embed&r=<time>`. Its images, CSS and JS keep their own addresses, so they still come
  * from the cache. GitHub Pages' own cache (its CDN, up to 10 minutes) goes by the address without the query, and can't be
  * skipped from here.
- * @param {{ url: string, fresh?: number, style?: object }} props The post's page (threadUrl in services/remark42.js),
- *   without a query; a new `fresh` (Refresh, a time) loads it again.
+ * @param {{ url: string, fresh?: number, onLoad?: () => void, style?: object }} props The post's page (threadUrl in
+ *   services/remark42.js), without a query; a new `fresh` (Refresh, a time) loads it again; onLoad is called each time
+ *   the page has finished loading, or failed to.
  */
-export function PostFrame({ url, fresh, style }) {
+export function PostFrame({ url, fresh, onLoad, style }) {
   // when this page was asked for: new for each post and each Refresh
   const asked = useMemo(() => Date.now(), [url, fresh]);
   const src = `${url}?embed&r=${asked}`;
@@ -21,6 +22,7 @@ export function PostFrame({ url, fresh, style }) {
       <iframe
         src={src}
         title="The post on the site"
+        onLoad={() => onLoad?.()}
         style={{ border: 0, width: "100%", height: "100%", display: "block" }}
       />
     </View>

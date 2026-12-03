@@ -262,7 +262,7 @@ function Preview({
  * @param {number} [props.limit] Only the newest this many posts, without the tabs, filters and send bar: Home's panel.
  */
 export function TracksideScreen({ onReview, onOpen, limit }) {
-  const { tw } = useTw();
+  const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
   // the settings changed here, by note key; kept on this device like any form's draft
@@ -275,6 +275,8 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
   const [filter, setFilter] = useState(() => defaultFilter(kind));
   const [featuredOnly, setFeaturedOnly] = useState(false);
   const [previewKey, setPreviewKey] = useState(null);
+  // Refresh counts was pressed and every post's counts haven't all come back yet: a spinner in its place
+  const [refreshingAll, setRefreshingAll] = useState(false);
 
   const all = useMemo(
     () => listEntries(desk.parsed, desk.deskEntries).filter((e) => e.type === "update" || e.type === "blog"),
@@ -370,6 +372,26 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
 
   // what the preview steps through: the list as shown, or from Home's few, every post, newest first
   const stepped = limit ? allNotes : shown;
+  // every post's comments, hearts and views afresh (not only those shown: the kept counts are every post's)
+  const refreshAll = refreshingAll ? (
+    <ActivityIndicator
+      size="small"
+      color={colors.accent}
+      accessibilityLabel="Refreshing counts"
+      style={tw`self-start`}
+    />
+  ) : (
+    <Button
+      small
+      title="Refresh counts"
+      style={tw`self-start`}
+      onPress={() => {
+        setRefreshingAll(true);
+        refresh(allNotes).finally(() => setRefreshingAll(false));
+      }}
+    />
+  );
+
   const previewAt = stepped.findIndex((n) => n.key === previewKey);
   const previewed = previewAt >= 0 ? stepped[previewAt] : notes.find((n) => n.key === previewKey);
 
@@ -451,6 +473,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
           </View>
         </>
       )}
+      {!limit && refreshAll}
       {offCheck && <Notice tone="problem">{offCheck}</Notice>}
       {countError && (
         <Notice tone="problem">{`Couldn't get the comment counts: ${countError} Off stays greyed out.`}</Notice>
@@ -512,6 +535,8 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
         </View>
       )}
 
+      {/* on Home, under its few posts, just above its All posts › */}
+      {!!limit && refreshAll}
       {!limit && sendBar}
 
       {previewed && (
@@ -531,7 +556,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
             setPreviewKey(null);
             onOpen({ type: previewed.fields.post ? "blog" : "update", key: previewed.key });
           }}
-          onRefresh={() => refresh(previewed)}
+          onRefresh={() => refresh([previewed])}
           onClose={() => setPreviewKey(null)}
         />
       )}

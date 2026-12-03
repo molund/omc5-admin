@@ -46,7 +46,7 @@ const plural = (n, one) => (n === 1 ? `1 ${one}` : `${n} ${one}s`);
 
 /**
  * The comment counts (once per visit: null until they come, and on failure) and the hearts and views (the kept ones at
- * once, fetched again at most about once an hour) of the given posts; and `refresh`, which fetches one post's afresh.
+ * once, fetched again at most about once an hour) of the given posts; and `refresh`, which fetches some posts' afresh.
  * @param {object[]} notes The posts whose counts are fetched, on the way in.
  * @param {Map<string, string>} slugs Their slugs by note key (slugsOf in lib/titles.js).
  */
@@ -84,14 +84,17 @@ export function usePostStats(notes, slugs) {
     heartsOf: (note) => ({ h: hearts.hearts[slugs.get(note.key)], v: hearts.views[slugs.get(note.key)] }),
     /** Fresher counts, by slug, over the ones there are. */
     addCounts: (fresh) => setCounts((c) => new Map([...(c ?? []), ...fresh])),
-    /** Fetches its comments, hearts and views afresh, and keeps them; on failure, its counts stay as they were. */
-    refresh: (note) => {
-      const slug = slugs.get(note.key);
+    /** Fetches their comments, hearts and views afresh, and keeps them; on failure, their counts stay as they were. */
+    refresh: (posts) => {
+      const these = posts.map((n) => slugs.get(n.key));
       return Promise.all([
-        commentCounts([slug], { fresh: true })
-          .then((fresh) => setCounts((c) => new Map([...(c ?? []), ...fresh])))
+        commentCounts(these, { fresh: true })
+          .then((fresh) => {
+            setCounts((c) => new Map([...(c ?? []), ...fresh]));
+            setCountError(null);
+          })
           .catch(() => {}),
-        refreshHearts([slug], { fresh: true }).then((h) => h && setHearts(h)),
+        refreshHearts(these, { fresh: true }).then((h) => h && setHearts(h)),
       ]);
     },
   };

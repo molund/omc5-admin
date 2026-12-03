@@ -70,9 +70,27 @@ export const ICONS = {
   // a star, outlined and filled, for whether an update is featured on Trackside
   star: [["path", { d: STAR, fill: "none", strokeLinejoin: "round" }]],
   starFilled: [["path", { d: STAR, fill: "currentColor", strokeLinejoin: "round" }]],
-  // an eye, for looking at something without opening it (the Trackside page's preview)
+  // a post's hearts and readers on the Trackside page's rows, beside its comments (`comment`): the site's outlined heart
+  // and open eye (heart and eye in molund/omc5's src/Icon.svelte), scaled from its 18-unit grid to this 24-unit one
+  heart: [
+    [
+      "path",
+      {
+        d: "M12 20.333C12 20.333 2.667 14.8 2.667 8.667A4.667 4.667 0 0 1 12 7A4.667 4.667 0 0 1 21.333 8.667C21.333 14.8 12 20.333 12 20.333Z",
+        fill: "none",
+        strokeLinejoin: "round",
+      },
+    ],
+  ],
   eye: [
-    ["path", { d: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z", fill: "none" }],
+    [
+      "path",
+      {
+        d: "M2.333 12C4.667 7.667 8 5.667 12 5.667S19.333 7.667 21.667 12C19.333 16.333 16 18.333 12 18.333S4.667 16.333 2.333 12Z",
+        fill: "none",
+        strokeLinejoin: "round",
+      },
+    ],
     ["circle", { cx: 12, cy: 12, r: 3, fill: "none" }],
   ],
   // a square, for stopping what's running (a split button's arrow while it runs)

@@ -33,6 +33,8 @@ const looks = (tw) => ({
   heading: tw`text-sm font-semibold leading-snug text-ink`,
   headline: tw`text-sm leading-snug text-ink`,
   meta: tw`text-xs text-mute`,
+  // a count beside its icon (comments, hearts, views) after a row's meta
+  stat: tw`text-xs text-mute`,
   changedNote: tw`text-xs font-semibold text-accent`,
   // the small name over each of a row's two settings
   settingName: tw`text-xs font-semibold text-mute`,
@@ -98,9 +100,19 @@ function named(note) {
 }
 
 const countLabel = (n) => (n == null ? "Comments not loaded" : n === 1 ? "1 comment" : `${n} comments`);
-/** "12 hearts · 85 views", or nothing before the hearts service's counts have ever come. */
-const heartsLabel = (h, v) =>
-  h == null ? "" : ` · ${h === 1 ? "1 heart" : `${h} hearts`} · ${v === 1 ? "1 view" : `${v} views`}`;
+const plural = (n, one) => (n === 1 ? `1 ${one}` : `${n} ${one}s`);
+
+/** One of a row's counts after its icon, as on Trackside: comments, hearts or views. */
+function Stat({ icon, value, label }) {
+  const { tw, colors } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  return (
+    <View accessible accessibilityLabel={label} style={tw`flex-row items-center gap-1`}>
+      <Icon name={icon} color={colors.mute} size={14} />
+      <Text style={s.stat}>{value}</Text>
+    </View>
+  );
+}
 
 /** The note's photo and its blocks' photos, in order. */
 const photosOf = (fields) => [fields.photo?.file, ...fields.block.map((b) => b.photo?.file)].filter(Boolean);
@@ -301,7 +313,8 @@ export function TracksideScreen({ onReview }) {
     // the list only matters on the way in
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const heartsOf = (note) => heartsLabel(hearts.hearts[slugs.get(note.key)], hearts.views[slugs.get(note.key)]);
+  // its hearts and views, or nulls before the hearts service's counts have ever come
+  const heartsOf = (note) => ({ h: hearts.hearts[slugs.get(note.key)], v: hearts.views[slugs.get(note.key)] });
 
   const saved = (note) => note.fields.comments ?? "on";
   const now = (note) => changes[note.key] ?? saved(note);
@@ -478,7 +491,25 @@ export function TracksideScreen({ onReview }) {
                   >
                     <Text style={s.heading}>{heading}</Text>
                     {!!headline && <Text style={s.headline}>{headline}</Text>}
-                    <Text style={s.meta}>{`${meta} · ${countLabel(countOf(note))}${heartsOf(note)}`}</Text>
+                    {/* comments, hearts and views in Trackside's order, with its icons */}
+                    <View style={tw`flex-row flex-wrap items-center gap-3`}>
+                      <Text style={s.meta}>{meta}</Text>
+                      <Stat
+                        icon="comment"
+                        value={countOf(note) ?? "–"}
+                        label={countOf(note) == null ? "Comments not loaded" : plural(countOf(note), "comment")}
+                      />
+                      {heartsOf(note).h != null && (
+                        <>
+                          <Stat icon="heart" value={heartsOf(note).h} label={plural(heartsOf(note).h, "heart")} />
+                          <Stat
+                            icon="eye"
+                            value={heartsOf(note).v ?? 0}
+                            label={plural(heartsOf(note).v ?? 0, "view")}
+                          />
+                        </>
+                      )}
+                    </View>
                     {newest.has(note.key) && <Text style={s.newestNote}>In the newest 10: shown anyway</Text>}
                   </View>
                   <Star value={nowStar(note)} onChange={(v) => setStarTo(note, v)} heading={heading} />

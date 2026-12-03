@@ -11,6 +11,9 @@ import { cachedHearts, refreshHearts } from "../services/hearts.js";
 import { Icon } from "./Icon";
 import { Pill } from "./ui.js";
 
+// the "New!" starburst's ink, the black of its edge (newBurst in iconShapes.js)
+const NEW_INK = "#000000";
+
 const looks = (tw) => ({
   row: tw`gap-2.5 border-b border-line bg-panel px-3 py-3`,
   // a row while it's pressed
@@ -24,6 +27,8 @@ const looks = (tw) => ({
   meta: tw`text-xs text-mute`,
   // a count beside its icon (comments, hearts, views), on its own line under a row's meta
   stat: tw`text-xs text-mute`,
+  // the "New!" written on the starburst, in its 90s look: black, bold italic Arial (the colour is the burst's art)
+  newText: { color: NEW_INK, fontFamily: "Arial", fontWeight: "700", fontStyle: "italic", fontSize: 10 },
   star: tw`h-11 w-11 items-center justify-center rounded-lg border border-line bg-panel`,
   starPressed: tw`opacity-60`,
 });
@@ -100,6 +105,20 @@ export function usePostStats(notes, slugs) {
       ]);
     },
   };
+}
+
+/** A post in the newest 10: a yellow "New!" starburst, as on a 90s web page. */
+function NewBurst() {
+  const { tw, colors } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  return (
+    <View accessible accessibilityLabel="New" style={tw`relative`}>
+      <Icon name="newBurst" color={colors.ink} size={32} />
+      <View style={tw`absolute inset-0 items-center justify-center`}>
+        <Text style={s.newText}>New!</Text>
+      </View>
+    </View>
+  );
 }
 
 /** One of a card's counts after its icon, as on Trackside: comments, hearts or views. */
@@ -225,10 +244,10 @@ export function PostCard({
           <Stats comments={comments} hearts={hearts} />
           {/* only what isn't the usual: comments on, and older than the newest 10, have no pill */}
           {(setting !== "on" || newest) && (
-            <View style={tw`mt-1 flex-row flex-wrap gap-1.5`}>
+            <View style={tw`flex-row flex-wrap items-center gap-1.5`}>
               {setting === "off" && <Pill tone="problem">Comments off</Pill>}
               {setting === "readonly" && <Pill tone="warn">Read-only</Pill>}
-              {newest && <Pill>Newest 10</Pill>}
+              {newest && <NewBurst />}
             </View>
           )}
         </View>

@@ -203,10 +203,25 @@ export const ICONS = {
     ["circle", { cx: 12, cy: 20.5, r: 1.1, fill: "currentColor", stroke: "none" }],
     ["circle", { cx: 16, cy: 18, r: 1.1, fill: "currentColor", stroke: "none" }],
   ],
+
+  // full colour: a mid-90s "New!" starburst, yellow with a black edge, for a post card in the newest 10 (PostCard.js
+  // writes the word on it). Wider than the grid (see WIDTHS)
+  newBurst: [
+    [
+      "path",
+      {
+        d: "M16.50 0.75L19.60 4.03L24.66 2.26L24.96 6.17L30.63 6.38L28.05 9.86L32.81 12.00L28.05 14.14L30.63 17.62L24.96 17.83L24.66 21.74L19.60 19.97L16.50 23.25L13.40 19.97L8.34 21.74L8.04 17.83L2.37 17.63L4.95 14.14L0.19 12.00L4.95 9.86L2.37 6.37L8.04 6.17L8.34 2.26L13.40 4.03z",
+        fill: "#ffd400",
+        stroke: "#000000",
+        strokeWidth: 0.9,
+        strokeLinejoin: "miter",
+      },
+    ],
+  ],
 };
 
 // The width of an icon's grid when it isn't the usual 24 (it's always 24 tall); it's drawn that much wider than its size.
-export const WIDTHS = { glasses: 43 };
+export const WIDTHS = { glasses: 43, newBurst: 33 };
 
 // Icons in full colour: each shape carries its own fill and stroke, so they're drawn without the colour an icon is given.
-export const COLOUR_ICONS = new Set(["palm", "calendar", "wrench", "hourglass", "weather"]);
+export const COLOUR_ICONS = new Set(["palm", "calendar", "wrench", "hourglass", "weather", "newBurst"]);

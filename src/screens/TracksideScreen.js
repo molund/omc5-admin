@@ -123,7 +123,7 @@ function Preview({ note, place, onStep, value, onChange, count, hearts, url, fea
   const s = useMemo(() => looks(tw), [tw]);
   const { heading, headline, meta } = named(note);
   const photo = photosOf(note.fields)[0];
-  // when Refresh was last pressed: the page loads again from the site
+  // when Refresh was last pressed: the page loads again (PostFrame never uses a cached copy of its HTML)
   const [fresh, setFresh] = useState(0);
   const step = (by, label, icon, off) => (
     <Pressable

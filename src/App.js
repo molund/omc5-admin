@@ -39,10 +39,11 @@ const PAGES = {
     screen: CardTextScreen,
     about: "The progress card's text on its own, never on Trackside: change it, or take it away.",
   },
-  trackside: {
-    title: "Trackside",
+  posts: {
+    title: "Posts",
     screen: TracksideScreen,
-    about: "Updates and blog posts, newest first. Change any of them, then send them all together.",
+    about:
+      "Updates and blog posts, newest first. Tap one to read it or edit it, change its star or comments, then send those all together.",
   },
   velocity: { title: "Velocity" },
   entries: { title: "Entries" },
@@ -100,7 +101,7 @@ function Desk() {
   else if (top.page === "settings") screen = <SettingsScreen />;
   else if (top.page === "velocity") screen = <VelocityPanel full />;
   else if (top.page === "entries") screen = <EntriesScreen onOpen={openEntry} />;
-  else if (top.page === "trackside") screen = <TracksideScreen onReview={startReview} onOpen={openEntry} />;
+  else if (top.page === "posts") screen = <TracksideScreen onReview={startReview} onOpen={openEntry} />;
   else if (top.page === "entry")
     screen = <EntryScreen key={top.target.key} target={top.target} onReview={startReview} onSwitch={replace} />;
   else if (top.page === "waiting")

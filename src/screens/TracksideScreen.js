@@ -1,10 +1,14 @@
-// Trackside: the updates and blog posts /trackside/ shows, the newest 10 and the older featured ones (Highlights, the first tab), every update, or every blog post (a tab each), newest first, each with its comments setting (On, Off or Read-only) and how many
-// comments it has on the site's comment server (services/remark42.js), and its star: whether it's featured on Trackside
-// (/trackside/'s scroll shows it once it's older than the newest 10, which are always shown; an update only with
-// `featured: true`, a blog post unless it has `featured: false`). Change any
-// of them, then send them all together as one change (`comments` in lib/changes.js). The filters show the posts by their
-// saved comments setting, or just the ones changed here, and Featured only (not on the Highlights tab) narrows any of them to the saved featured ones; a press anywhere on a row but its controls opens a preview (the photo, summary and addendums) that steps through the list. Off can't be picked for a
-// post with comments: they'd vanish from Trackside while still on the server, so they're deleted there first.
+// Posts: every update and blog post, as cards, to read, edit, feature on Trackside or change the comments of. The tabs:
+// Highlights (what /trackside/ shows: the newest 10 and the older featured ones), every update, or every blog post, newest
+// first. Each card shows its comments, hearts and views, its comments setting (On, Off or Read-only) and its star: whether
+// it's featured on Trackside (/trackside/'s scroll shows it once it's older than the newest 10, which are always shown; an
+// update only with `featured: true`, a blog post unless it has `featured: false`), with its addendums under it, each
+// opening its editor. A press anywhere else on a card opens a preview (the photo, summary and addendums) that steps
+// through the list; its Edit opens the post's editor, and its settings change the star and comments. Those are sent all
+// together as one change (`comments` in lib/changes.js). The filters show the posts by their saved comments setting, or
+// just the ones changed here, and Featured only (not on the Highlights tab) narrows any of them to the saved featured
+// ones. Off can't be picked for a post with comments: they'd vanish from Trackside while still on the server, so they're
+// deleted there first.
 import { useMemo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";

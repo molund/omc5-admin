@@ -14,8 +14,8 @@ const RECENT = 3; // the entries shown, newest first
 
 /**
  * @param {object} props
- * @param {(page: string) => void} props.go Opens a page: "move", "update", "followup", "blog", "cardtext", "velocity", "entries" or
- *   "settings".
+ * @param {(page: string) => void} props.go Opens a page: "move", "update", "followup", "blog", "cardtext", "velocity", "posts",
+ *   "entries" or "settings".
  * @param {(change: object) => void} props.onEdit Reopens a waiting change.
  * @param {(target: object) => void} props.onOpen Opens a saved entry.
  */
@@ -74,7 +74,7 @@ export function HomeScreen({ go, onEdit, onOpen }) {
           Turn comments on, off or read-only on any update or blog post, and pick which older ones are featured on
           Trackside.
         </Body>
-        <Button icon="comment" title="Manage Trackside ›" onPress={() => go("trackside")} />
+        <Button icon="comment" title="Manage Trackside ›" onPress={() => go("posts")} />
       </Panel>
     </View>
   );

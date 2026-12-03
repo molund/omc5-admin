@@ -4,7 +4,7 @@
 import { View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
-import { listEntries, recentUpdates } from "../lib/entries.js";
+import { listEntries, positionName, recentUpdates } from "../lib/entries.js";
 import { stamp } from "../lib/time.js";
 import { Body, Button, Label, Link, Panel } from "../components/ui.js";
 import { Outbox } from "../components/Outbox.js";
@@ -55,13 +55,16 @@ export function HomeScreen({ go, onEdit, onOpen, onReview }) {
         <Label>Posts</Label>
         <TracksideScreen limit={RECENT} onReview={onReview} onOpen={onOpen} />
         <Link title="All posts ›" onPress={() => go("posts")} />
-        {latest && (
-          <Link
-            title={`Edit the latest position · ${stamp(latest.key)} ›`}
-            onPress={() => onOpen({ type: "position", key: latest.key })}
-          />
-        )}
       </Panel>
+      {latest && (
+        <Panel>
+          <Label>Latest position</Label>
+          <Body small mute>
+            {[stamp(latest.key), positionName(latest)].filter(Boolean).join(" · ")}
+          </Body>
+          <Button title="Edit position ›" onPress={() => onOpen({ type: "position", key: latest.key })} />
+        </Panel>
+      )}
       <Panel>
         <Label>Progress card</Label>
         <Body small mute>

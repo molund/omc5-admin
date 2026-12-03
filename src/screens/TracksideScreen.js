@@ -99,7 +99,20 @@ function Setting({ value, onChange, count }) {
 }
 
 /** The post as Trackside shows it, stepping through the list, with its settings under it and Edit to open its editor. */
-function Preview({ note, place, onStep, value, onChange, count, hearts, featured, onFeatured, onEdit, onClose }) {
+function Preview({
+  note,
+  place,
+  onStep,
+  value,
+  onChange,
+  count,
+  hearts,
+  featured,
+  onFeatured,
+  onEdit,
+  onEditAddendum,
+  onClose,
+}) {
   const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const { heading, headline, meta } = named(note);
@@ -163,7 +176,11 @@ function Preview({ note, place, onStep, value, onChange, count, hearts, featured
                     <View key={f.key} style={tw`flex-row items-start gap-2.5`}>
                       {thumb && <Image source={{ uri: photoUrl(thumb) }} resizeMode="cover" style={s.thumb} />}
                       <View style={tw`flex-1 gap-0.5`}>
-                        <Text style={s.addendumTime}>{clock(f.key)}</Text>
+                        {/* its time, with Edit to open its own editor */}
+                        <View style={tw`flex-row items-center justify-between gap-2`}>
+                          <Text style={s.addendumTime}>{clock(f.key)}</Text>
+                          <Button small title="Edit ›" onPress={() => onEditAddendum(f)} />
+                        </View>
                         <Text style={s.addendumText}>{f.fields.summary}</Text>
                         {f.fields.block
                           .filter((b) => b.text)
@@ -479,6 +496,10 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
           onEdit={() => {
             setPreviewKey(null);
             onOpen({ type: previewed.fields.post ? "blog" : "update", key: previewed.key });
+          }}
+          onEditAddendum={(f) => {
+            setPreviewKey(null);
+            onOpen({ type: "followup", key: f.key, noteKey: previewed.key });
           }}
           onClose={() => setPreviewKey(null)}
         />

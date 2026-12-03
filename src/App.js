@@ -97,7 +97,7 @@ function Desk() {
   const canFollowUp = recentUpdates(desk.parsed).length > 0;
 
   let screen = null;
-  if (top.page === "home") screen = <HomeScreen go={go} onEdit={reopen} onOpen={openEntry} />;
+  if (top.page === "home") screen = <HomeScreen go={go} onEdit={reopen} onOpen={openEntry} onReview={startReview} />;
   else if (top.page === "settings") screen = <SettingsScreen />;
   else if (top.page === "velocity") screen = <VelocityPanel full />;
   else if (top.page === "entries") screen = <EntriesScreen onOpen={openEntry} />;

@@ -201,8 +201,9 @@ function Preview({ note, place, onStep, value, onChange, count, featured, onFeat
  * @param {object} props
  * @param {(change: object, opts: object) => void} props.onReview
  * @param {(target: object) => void} props.onOpen Opens an entry to edit: { type, key, noteKey? } (openEntry in App.js).
+ * @param {number} [props.limit] Only the newest this many posts, without the tabs, filters and send bar: Home's panel.
  */
-export function TracksideScreen({ onReview, onOpen }) {
+export function TracksideScreen({ onReview, onOpen, limit }) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
@@ -262,7 +263,7 @@ export function TracksideScreen({ onReview, onOpen }) {
   const matches = (f, n) =>
     (!featuredOnly || savedStar(n)) &&
     (f === "all" ? true : f === "changed" ? changedKeys.includes(n) : saved(n) === f);
-  const shown = notes.filter((n) => matches(filter, n));
+  const shown = notes.filter((n) => matches(filter, n)).slice(0, limit ?? Infinity);
   const tally = (f) => notes.filter((n) => matches(f, n)).length;
 
   // what's sent: the changes on both tabs
@@ -328,59 +329,65 @@ export function TracksideScreen({ onReview, onOpen }) {
 
   return (
     <View style={tw`gap-3`}>
-      <View accessibilityRole="tablist" style={[tw`flex-row gap-2`, s.tabs]}>
-        {[
-          ["highlights", "Highlights"],
-          ["update", "Updates"],
-          ["blog", "Blog posts"],
-        ].map(([k, label]) => {
-          const on = kind === k;
-          return (
-            <Pressable
-              key={k}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                setKind(k);
-                setFilter(defaultFilter(k));
-                setPreviewKey(null);
-              }}
-              style={[s.tab, on && s.tabOn]}
-            >
-              <Text style={on ? s.tabTextOn : s.tabText}>
-                {`${label} `}
-                <Text style={s.tabCount}>{ofKind(k).length}</Text>
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <View accessibilityRole="tablist" style={s.filterInset}>
-        <View style={s.grid}>
-          {[FILTERS, ["all", "changed"]].map((line, r) => (
-            <View key={r} style={[tw`flex-row`, r > 0 && s.gridBottom]}>
-              {line.map((f, i) => {
-                const on = filter === f;
-                return (
-                  <Pressable
-                    key={f}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => setFilter(f)}
-                    style={[tw`flex-1`, s.cell, i > 0 && s.cellLine, on && s.cellOn]}
-                  >
-                    <Text style={on ? s.cellTextOn : r > 0 ? s.cellTextView : s.cellText}>
-                      {`${{ ...LABEL, all: "All", changed: "Changed" }[f]} ${tally(f)}`}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+      {!limit && (
+        <>
+          <View accessibilityRole="tablist" style={[tw`flex-row gap-2`, s.tabs]}>
+            {[
+              ["highlights", "Highlights"],
+              ["update", "Updates"],
+              ["blog", "Blog posts"],
+            ].map(([k, label]) => {
+              const on = kind === k;
+              return (
+                <Pressable
+                  key={k}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => {
+                    setKind(k);
+                    setFilter(defaultFilter(k));
+                    setPreviewKey(null);
+                  }}
+                  style={[s.tab, on && s.tabOn]}
+                >
+                  <Text style={on ? s.tabTextOn : s.tabText}>
+                    {`${label} `}
+                    <Text style={s.tabCount}>{ofKind(k).length}</Text>
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View accessibilityRole="tablist" style={s.filterInset}>
+            <View style={s.grid}>
+              {[FILTERS, ["all", "changed"]].map((line, r) => (
+                <View key={r} style={[tw`flex-row`, r > 0 && s.gridBottom]}>
+                  {line.map((f, i) => {
+                    const on = filter === f;
+                    return (
+                      <Pressable
+                        key={f}
+                        accessibilityRole="tab"
+                        accessibilityState={{ selected: on }}
+                        onPress={() => setFilter(f)}
+                        style={[tw`flex-1`, s.cell, i > 0 && s.cellLine, on && s.cellOn]}
+                      >
+                        <Text style={on ? s.cellTextOn : r > 0 ? s.cellTextView : s.cellText}>
+                          {`${{ ...LABEL, all: "All", changed: "Changed" }[f]} ${tally(f)}`}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
             </View>
-          ))}
-        </View>
-        {/* not on Highlights, which is what /trackside/ shows */}
-        {kind !== "highlights" && <Checkbox value={featuredOnly} onChange={setFeaturedOnly} label="Featured only" />}
-      </View>
+            {/* not on Highlights, which is what /trackside/ shows */}
+            {kind !== "highlights" && (
+              <Checkbox value={featuredOnly} onChange={setFeaturedOnly} label="Featured only" />
+            )}
+          </View>
+        </>
+      )}
       {offCheck && <Notice tone="problem">{offCheck}</Notice>}
       {countError && (
         <Notice tone="problem">{`Couldn't get the comment counts: ${countError} Off stays greyed out.`}</Notice>
@@ -404,7 +411,8 @@ export function TracksideScreen({ onReview, onOpen }) {
                 hearts={heartsOf(note)}
                 featured={nowStar(note)}
                 onFeatured={(v) => setStarTo(note, v)}
-                newest={newest.has(note.key)}
+                // on Home, every one is in the newest 10, so it isn't said
+                newest={!limit && newest.has(note.key)}
                 changed={changed}
                 waiting={!!waitingAt(desk.changes, note.key)}
                 onPress={() => setPreviewKey(note.key)}
@@ -453,7 +461,7 @@ export function TracksideScreen({ onReview, onOpen }) {
         </View>
       )}
 
-      {sendBar}
+      {!limit && sendBar}
 
       {previewed && (
         <Preview

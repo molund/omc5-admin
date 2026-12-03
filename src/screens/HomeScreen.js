@@ -1,16 +1,16 @@
 // Home: where the Leash Log opens. The gantry's velocity, GitHub sync (the Leash Log's copy and its waiting changes), a button for
-// each way to add something, and the way to what's already saved. Each button opens its page (App.js), and Back comes
+// each way to add something, and the newest posts (the Posts page's cards), with the way to all of them and to the positions. Each button opens its page (App.js), and Back comes
 // home again.
 import { View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
-import { listEntries, recentUpdates } from "../lib/entries.js";
+import { recentUpdates } from "../lib/entries.js";
 import { Body, Button, Label, Link, Panel } from "../components/ui.js";
 import { Outbox } from "../components/Outbox.js";
 import { VelocityPanel } from "../components/VelocityPanel.js";
-import { EntryRows } from "./EntriesScreen.js";
+import { TracksideScreen } from "./TracksideScreen.js";
 
-const RECENT = 3; // the entries shown, newest first
+const RECENT = 3; // the posts shown, newest first
 
 /**
  * @param {object} props
@@ -18,13 +18,13 @@ const RECENT = 3; // the entries shown, newest first
  *   "entries" or "settings".
  * @param {(change: object) => void} props.onEdit Reopens a waiting change.
  * @param {(target: object) => void} props.onOpen Opens a saved entry.
+ * @param {(change: object, opts: object) => void} props.onReview Reviews the posts' star and comments changes.
  */
-export function HomeScreen({ go, onEdit, onOpen }) {
+export function HomeScreen({ go, onEdit, onOpen, onReview }) {
   const { tw } = useTw();
   const desk = useDesk();
   // a follow-up adds to an update from today or yesterday (blog posts don't count)
   const canFollowUp = recentUpdates(desk.parsed).length > 0;
-  const recent = listEntries(desk.parsed, desk.deskEntries).slice(0, RECENT);
   const add = (title, page, icon, disabled) => (
     <Button title={title} icon={icon} disabled={disabled} style={tw`flex-1`} onPress={() => go(page)} />
   );
@@ -49,16 +49,9 @@ export function HomeScreen({ go, onEdit, onOpen }) {
         )}
       </View>
       <Panel>
-        <Label>Edit what's saved</Label>
-        {recent.length ? (
-          <View>
-            <EntryRows entries={recent} onOpen={onOpen} />
-          </View>
-        ) : (
-          <Body small mute>
-            Nothing has been saved yet.
-          </Body>
-        )}
+        <Label>Posts</Label>
+        <TracksideScreen limit={RECENT} onReview={onReview} onOpen={onOpen} />
+        <Link title="All posts ›" onPress={() => go("posts")} />
         <Link title="Positions ›" onPress={() => go("entries")} />
       </Panel>
       <Panel>
@@ -67,14 +60,6 @@ export function HomeScreen({ go, onEdit, onOpen }) {
           Change the card's text, or how long it shows, without posting anything.
         </Body>
         <Button title="Edit card text ›" onPress={() => go("cardtext")} />
-      </Panel>
-      <Panel>
-        <Label>Trackside</Label>
-        <Body small mute>
-          Turn comments on, off or read-only on any update or blog post, and pick which older ones are featured on
-          Trackside.
-        </Body>
-        <Button icon="comment" title="Manage Trackside ›" onPress={() => go("posts")} />
       </Panel>
     </View>
   );

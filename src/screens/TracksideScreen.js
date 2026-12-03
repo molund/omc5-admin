@@ -3,7 +3,7 @@
 // (/trackside/'s scroll shows it once it's older than the newest 10, which are always shown; an update only with
 // `featured: true`, a blog post unless it has `featured: false`). Change any
 // of them, then send them all together as one change (`comments` in lib/changes.js). The filters show the posts by their
-// saved comments setting, or just the ones changed here, and Featured only (not on the Highlights tab) narrows any of them to the saved featured ones; the eye opens a preview (the photo, summary and addendums) that steps through the list. Off can't be picked for a
+// saved comments setting, or just the ones changed here, and Featured only (not on the Highlights tab) narrows any of them to the saved featured ones; a press anywhere on a row but its controls opens a preview (the photo, summary and addendums) that steps through the list. Off can't be picked for a
 // post with comments: they'd vanish from Trackside while still on the server, so they're deleted there first.
 import { useEffect, useMemo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
@@ -26,6 +26,8 @@ const FILTERS = ["on", "off", "readonly"];
 
 const looks = (tw) => ({
   row: tw`gap-2.5 border-b border-line bg-panel px-3 py-3`,
+  // a row while it's pressed, opening its preview
+  rowPressed: tw`opacity-70`,
   // a row changed here: a stripe in the accent colour down its left
   changed: [tw`border-l-4 pl-2`, { borderLeftColor: tw.color("accent") }],
   heading: tw`text-sm font-semibold leading-snug text-ink`,
@@ -238,7 +240,7 @@ function Preview({ note, place, onStep, value, onChange, count, featured, onFeat
 }
 
 export function TracksideScreen({ onReview }) {
-  const { tw, colors } = useTw();
+  const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
   // the settings changed here, by note key; kept on this device like any form's draft
@@ -458,27 +460,35 @@ export function TracksideScreen({ onReview }) {
             const { heading, headline, meta } = named(note);
             const changed = changedKeys.includes(note);
             return (
-              <View key={note.key} style={[s.row, changed && s.changed]}>
+              // a press anywhere its own controls (the star, the setting, Undo) don't take opens the preview; not one
+              // accessible element, so VoiceOver still reaches those controls, with the text as the preview's button
+              <Pressable
+                key={note.key}
+                accessible={false}
+                onPress={() => setPreviewKey(note.key)}
+                style={({ pressed }) => [s.row, changed && s.changed, pressed && s.rowPressed]}
+              >
                 <View style={tw`flex-row items-start gap-3`}>
-                  <View style={tw`flex-1 gap-0.5`}>
+                  <View
+                    accessible
+                    accessibilityRole="button"
+                    accessibilityLabel={`Preview ${heading}`}
+                    onAccessibilityTap={() => setPreviewKey(note.key)}
+                    style={tw`flex-1 gap-0.5`}
+                  >
                     <Text style={s.heading}>{heading}</Text>
                     {!!headline && <Text style={s.headline}>{headline}</Text>}
                     <Text style={s.meta}>{`${meta} · ${countLabel(countOf(note))}${heartsOf(note)}`}</Text>
                     {newest.has(note.key) && <Text style={s.newestNote}>In the newest 10: shown anyway</Text>}
                   </View>
                   <Star value={nowStar(note)} onChange={(v) => setStarTo(note, v)} heading={heading} />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={`Preview ${heading}`}
-                    onPress={() => setPreviewKey(note.key)}
-                    style={({ pressed }) => [s.eye, pressed && tw`opacity-60`]}
-                  >
-                    <Icon name="eye" color={colors.ink} size={20} />
-                  </Pressable>
                 </View>
-                <Named name="Comments">
-                  <Setting value={now(note)} onChange={(v) => setTo(note, v)} count={countOf(note)} />
-                </Named>
+                {/* takes its own presses, so a greyed-out Off or the space around the setting doesn't open the preview */}
+                <View onStartShouldSetResponder={() => true}>
+                  <Named name="Comments">
+                    <Setting value={now(note)} onChange={(v) => setTo(note, v)} count={countOf(note)} />
+                  </Named>
+                </View>
                 {changed && (
                   <View style={tw`flex-row items-center justify-between`}>
                     <Text style={s.changedNote}>
@@ -503,7 +513,7 @@ export function TracksideScreen({ onReview }) {
                     />
                   </View>
                 )}
-              </View>
+              </Pressable>
             );
           })}
         </View>

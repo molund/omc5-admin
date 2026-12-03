@@ -14,6 +14,16 @@ const STAYS = ["https://comments.olund.ca/", "https://github.com/"];
 const SIGNED_IN = /^https:\/\/comments\.olund\.ca\/web\/[^?]*\?selfClose/;
 // Google refuses to sign in inside an app's web view, and in the browser the sign-in can't come back here
 const GOOGLE = "https://accounts.google.com/";
+// the page drawn smaller than on the site (about 120% text where the phone's text size makes it 135%), the comment box
+// with it: the page's viewport scale, set as it loads (its own viewport tag is device-width at 1)
+const SCALE = 0.89;
+const SCALED = `document.addEventListener("DOMContentLoaded", () => {
+  // only on the post's page (its ?embed, which marks <html> before this), not on a sign-in's
+  if (!document.documentElement.classList.contains("embedded")) return;
+  const m = document.querySelector('meta[name="viewport"]');
+  if (m) m.content = "width=device-width, initial-scale=${SCALE}, minimum-scale=${SCALE}, maximum-scale=${SCALE}";
+});
+true;`;
 
 /**
  * The page's HTML is never a copy kept on this device: each load (opening, stepping to another post, a new `fresh`) asks
@@ -36,6 +46,7 @@ export function PostFrame({ url, fresh, onLoad, style }) {
       // and the page alone (not what it loads) asked for past the web view's own cache too
       source={{ uri: src, headers: { "Cache-Control": "no-cache" } }}
       style={style}
+      injectedJavaScriptBeforeContentLoaded={SCALED}
       // the page has loaded, or failed to: either way, it's done
       onLoadEnd={() => onLoad?.()}
       // the sign-in kept between visits, as in a browser

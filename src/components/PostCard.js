@@ -186,7 +186,7 @@ export function PostCard({
   const { heading, headline, meta, icon } = named(note);
   const blog = !!note.fields.post;
   const line = [meta, waiting && "waiting to push"].filter(Boolean).join(" · ");
-  // its type's icon, on its date line: an update's heading, or a blog post's meta
+  // its type's icon, by its heading (an update's date, a blog post's title), and on a blog post's date line
   const mark = <Icon name={icon} color={colors.mute} size={14} />;
   return (
     // a press anywhere its own controls don't take calls onPress; not one accessible element, so VoiceOver still reaches
@@ -204,14 +204,10 @@ export function PostCard({
           onAccessibilityTap={onPress}
           style={tw`flex-1 gap-0.5`}
         >
-          {blog ? (
-            <Text style={s.heading}>{heading}</Text>
-          ) : (
-            <View style={tw`flex-row items-center gap-1.5`}>
-              {mark}
-              <Text style={s.heading}>{heading}</Text>
-            </View>
-          )}
+          <View style={tw`flex-row items-center gap-1.5`}>
+            {mark}
+            <Text style={[tw`flex-1`, s.heading]}>{heading}</Text>
+          </View>
           {!!headline && <Text style={s.headline}>{headline}</Text>}
           {!!note.fields.summary && (
             <Text numberOfLines={3} style={s.summary}>

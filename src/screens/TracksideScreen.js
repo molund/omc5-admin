@@ -118,7 +118,21 @@ function Setting({ value, onChange, count }) {
 }
 
 /** The post as Trackside shows it, stepping through the list, with its settings under it and Edit to open its editor. */
-function Preview({ note, place, onStep, value, onChange, count, hearts, url, featured, onFeatured, onEdit, onClose }) {
+function Preview({
+  note,
+  place,
+  onStep,
+  value,
+  onChange,
+  count,
+  hearts,
+  url,
+  featured,
+  onFeatured,
+  onEdit,
+  onRefresh,
+  onClose,
+}) {
   const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const { heading, headline, meta } = named(note);
@@ -216,6 +230,8 @@ function Preview({ note, place, onStep, value, onChange, count, hearts, url, fea
                     onPress={() => {
                       setRefreshing(true);
                       setFresh(Date.now());
+                      // and its comments, hearts and views, here and on its card
+                      onRefresh();
                     }}
                   />
                 )}
@@ -284,7 +300,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
     waitingAt(desk.changes, note.key) || !slugs.get(note.key) ? null : threadUrl(slugs.get(note.key));
 
   // the comment counts, hearts and views of every post on the tabs
-  const { countOf, heartsOf, countError, addCounts } = usePostStats(allNotes, slugs);
+  const { countOf, heartsOf, countError, addCounts, refresh } = usePostStats(allNotes, slugs);
 
   const saved = (note) => note.fields.comments ?? "on";
   const now = (note) => changes[note.key] ?? saved(note);
@@ -513,6 +529,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
             setPreviewKey(null);
             onOpen({ type: previewed.fields.post ? "blog" : "update", key: previewed.key });
           }}
+          onRefresh={() => refresh(previewed)}
           onClose={() => setPreviewKey(null)}
         />
       )}

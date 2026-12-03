@@ -20,15 +20,17 @@ export const cachedHearts = () => {
 };
 
 /**
- * Fetches the counts when the kept ones are over an hour old or miss a note, and keeps them.
- * @param {string[]} slugs Every note's slug.
- * @returns {Promise<{ hearts: Record<string, number>, views: Record<string, number> } | null>} The new counts, or null
- *   when nothing was fetched.
+ * Fetches the counts when the kept ones are over an hour old or miss a note, and keeps them. With `fresh`, fetches the
+ * given notes' counts whatever their age and keeps them over the kept ones (the others' and the time they came stay).
+ * @param {string[]} slugs Every note's slug, or with `fresh`, the ones to fetch.
+ * @param {{ fresh?: boolean }} [options]
+ * @returns {Promise<{ hearts: Record<string, number>, views: Record<string, number> } | null>} The new counts (with
+ *   `fresh`, all the kept ones), or null when nothing was fetched.
  */
-export async function refreshHearts(slugs) {
+export async function refreshHearts(slugs, { fresh = false } = {}) {
   const cache = kept();
-  const fresh = Date.now() - cache.fetchedAt < STALE_MS;
-  if (fresh && slugs.every((s) => s in cache.hearts)) return null;
+  const recent = Date.now() - cache.fetchedAt < STALE_MS;
+  if (!fresh && recent && slugs.every((s) => s in cache.hearts)) return null;
   try {
     const hearts = {},
       views = {};
@@ -46,6 +48,11 @@ export async function refreshHearts(slugs) {
         hearts[s] = r.hearts?.[j] ?? 0;
         views[s] = r.views?.[j] ?? 0;
       });
+    }
+    if (fresh) {
+      const merged = { hearts: { ...cache.hearts, ...hearts }, views: { ...cache.views, ...views } };
+      save(KEY, { fetchedAt: cache.fetchedAt, ...merged });
+      return merged;
     }
     save(KEY, { fetchedAt: Date.now(), hearts, views });
     return { hearts, views };

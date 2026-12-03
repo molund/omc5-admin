@@ -13,6 +13,11 @@ import { Icon } from "./Icon";
 import { RichInput } from "./RichInput";
 import { useRich } from "./richContext.js";
 
+// Pill's silver: the same light grey and dark text in both themes, so it stands out on a dark card as on a light one (the
+// text is the light theme's ink, in theme/tw.js)
+const SILVER = "#cccccc";
+const SILVER_INK = "#1f2933";
+
 const looks = (tw) => ({
   splitMain: tw`rounded-r-none`,
   splitMenuButton: tw`rounded-l-none px-2.5`,
@@ -32,6 +37,7 @@ const looks = (tw) => ({
     problem: { box: tw`bg-del`, text: tw`text-del-ink` },
     warn: { box: tw`bg-warn`, text: tw`text-warn-ink` },
     mute: { box: tw`bg-code`, text: tw`text-mute` },
+    silver: { box: { backgroundColor: SILVER }, text: { color: SILVER_INK } },
   },
 });
 
@@ -684,7 +690,7 @@ export function Notice({ children, tone = "warn" }) {
   );
 }
 
-/** A short status in a rounded tag: "problem" (red), "warn" (amber) or "mute" (grey). */
+/** A short status in a rounded tag: "problem" (red), "warn" (amber), "mute" (grey) or "silver". */
 export function Pill({ children, tone = "mute" }) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);

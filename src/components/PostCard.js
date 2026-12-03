@@ -11,9 +11,6 @@ import { cachedHearts, refreshHearts } from "../services/hearts.js";
 import { Icon } from "./Icon";
 import { Pill, useTapAway } from "./ui.js";
 
-// the "New!" starburst's ink, the black of its edge (newBurst in iconShapes.js)
-const NEW_INK = "#000000";
-
 const looks = (tw) => ({
   row: tw`gap-2.5 border-b border-line bg-panel px-3 py-3`,
   // a row while it's pressed
@@ -27,8 +24,6 @@ const looks = (tw) => ({
   meta: tw`text-xs text-mute`,
   // a count beside its icon (comments, hearts, views), on its own line under a row's meta
   stat: tw`text-xs text-mute`,
-  // the "New!" written on the starburst, in its 90s look: black, bold italic Arial (the colour is the burst's art)
-  newText: { color: NEW_INK, fontFamily: "Arial", fontWeight: "700", fontStyle: "italic", fontSize: 10 },
   // what the starburst means, in a dark tip above it while it's tapped open
   tip: [tw`rounded-md bg-ink px-2.5 py-1.5`, { width: 220 }],
   tipText: tw`text-xs leading-snug text-panel`,
@@ -112,12 +107,12 @@ export function usePostStats(notes, slugs) {
 
 const NEW_MEANS = "One of the newest 10 posts, so Trackside shows it whether it's featured or not.";
 
-/** A post in the newest 10: a yellow "New!" starburst, as on a 90s web page. A tap shows what it means, above it. */
-function NewBurst() {
-  const { tw, colors } = useTw();
+/** A post in the newest 10: a silver "New" pill. A tap shows what it means, above it. */
+function NewBadge() {
+  const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const [open, setOpen] = useState(false);
-  // the tap on the starburst that closes its tip is a tap anywhere too, and mustn't open it again
+  // the tap on the pill that closes its tip is a tap anywhere too, and mustn't open it again
   const closedAt = useRef(0);
   useTapAway(open, () => {
     closedAt.current = Date.now();
@@ -131,14 +126,11 @@ function NewBurst() {
         accessibilityHint={NEW_MEANS}
         onPress={() => Date.now() - closedAt.current > 100 && setOpen(true)}
       >
-        <Icon name="newBurst" color={colors.ink} size={32} />
-        <View style={tw`absolute inset-0 items-center justify-center`}>
-          <Text style={s.newText}>New!</Text>
-        </View>
+        <Pill tone="silver">New</Pill>
       </Pressable>
       {open && (
         // a tap or click anywhere closes it (useTapAway)
-        <View style={[tw`absolute bottom-9 left-0`, s.tip]}>
+        <View style={[tw`absolute bottom-7 left-0`, s.tip]}>
           <Text style={s.tipText}>{NEW_MEANS}</Text>
         </View>
       )}
@@ -272,7 +264,7 @@ export function PostCard({
             <View style={tw`flex-row flex-wrap items-center gap-1.5`}>
               {setting === "off" && <Pill tone="problem">Comments off</Pill>}
               {setting === "readonly" && <Pill tone="warn">Read-only</Pill>}
-              {newest && <NewBurst />}
+              {newest && <NewBadge />}
             </View>
           )}
         </View>

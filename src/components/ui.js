@@ -1,6 +1,6 @@
 // The Leash Log's building blocks, in the site's look: panels, the grey and green buttons, the segmented control, fields.
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { Linking, Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Modal, Platform, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { copyText } from "../platform/clipboard";
 import { writingPrompt } from "../lib/writingPrompt.js";
@@ -20,6 +20,11 @@ const looks = (tw) => ({
   splitOption: tw`border-t border-line px-3 py-2`,
   splitOptionFirst: tw`px-3 py-2`,
   splitOptionChosen: tw`font-semibold`,
+  // Confirm's dialog on the web: the page dimmed under it, the dimming the dark theme's background colour (theme/tw.js)
+  confirmBackdrop: [tw`items-center justify-center p-6`, { flex: 1, backgroundColor: "rgba(20, 24, 28, 0.6)" }],
+  confirmCard: [tw`gap-2 rounded-xl border border-line bg-panel p-4`, { width: "100%", maxWidth: 360 }],
+  confirmTitle: tw`text-base font-semibold leading-snug text-ink`,
+  confirmMessage: tw`text-sm leading-snug text-mute`,
 });
 
 /** A white panel with a hairline border. */
@@ -687,17 +692,64 @@ export function Warning({ children, style }) {
   );
 }
 
-/** What asks before something is deleted: a note under what's about to go, with Cancel and the action. */
+/** A confirmation's text, split for a dialog: the question as its title, and what follows it as its message. */
+function splitQuestion(children) {
+  const text = [children].flat().join("").trim();
+  const at = text.indexOf("? ");
+  return at < 0 ? { title: text, message: "" } : { title: text.slice(0, at + 1), message: text.slice(at + 2) };
+}
+
+/**
+ * What asks before something is deleted, discarded or replaced: a dialog with Cancel and the action, shown while it's
+ * rendered (show it while the ask is pending, as before). On the phone it's the system's own alert; on the web, where an
+ * artifact can't use the browser's, a dialog over the page.
+ */
 export function Confirm({ children, action = "Delete", onCancel, onConfirm }) {
+  const { title, message } = splitQuestion(children);
+  const Dialog = Platform.OS === "web" ? WebConfirm : NativeConfirm;
+  return <Dialog title={title} message={message} action={action} onCancel={onCancel} onConfirm={onConfirm} />;
+}
+
+/** The system's alert, once, when it's first rendered; it calls whatever onCancel and onConfirm are by then. */
+function NativeConfirm({ title, message, action, onCancel, onConfirm }) {
+  const latest = useRef({ onCancel, onConfirm });
+  latest.current = { onCancel, onConfirm };
+  const shown = useRef(false);
+  useEffect(() => {
+    if (shown.current) return;
+    shown.current = true;
+    Alert.alert(
+      title,
+      message || undefined,
+      [
+        { text: "Cancel", style: "cancel", onPress: () => latest.current.onCancel() },
+        { text: action, style: "destructive", onPress: () => latest.current.onConfirm() },
+      ],
+      { cancelable: true, onDismiss: () => latest.current.onCancel() },
+    );
+    // shown once, as it's first rendered
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return null;
+}
+
+/** The web's dialog: the question over its message, then Cancel and the action. */
+function WebConfirm({ title, message, action, onCancel, onConfirm }) {
   const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
   return (
-    <View accessibilityRole="alert" style={tw`gap-2 rounded-md border border-del-ink bg-del p-2.5`}>
-      <Text style={tw`text-xs leading-snug text-del-ink`}>{children}</Text>
-      <Row style={tw`justify-end`}>
-        <Button small title="Cancel" onPress={onCancel} />
-        <Button small kind="danger" title={action} onPress={onConfirm} />
-      </Row>
-    </View>
+    <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={s.confirmBackdrop}>
+        <View accessibilityRole="alert" style={s.confirmCard}>
+          <Text style={s.confirmTitle}>{title}</Text>
+          {!!message && <Text style={s.confirmMessage}>{message}</Text>}
+          <Row style={tw`mt-2 justify-end`}>
+            <Button small title="Cancel" onPress={onCancel} />
+            <Button small kind="danger" title={action} onPress={onConfirm} />
+          </Row>
+        </View>
+      </View>
+    </Modal>
   );
 }
 

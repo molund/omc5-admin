@@ -1,5 +1,5 @@
 // A post's card, as the Trackside page lists them: its heading (a blog post's title, or an update's date with its
-// headline), what it is, its comments, hearts and views with the site's icons, and its star. A press anywhere the card's
+// headline), its summary (the first few lines), what it is, its comments, hearts and views with the site's icons, and its star. A press anywhere the card's
 // own controls don't take calls onPress. usePostStats fetches the counts the cards show.
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -18,6 +18,8 @@ const looks = (tw) => ({
   changed: [tw`border-l-4 pl-2`, { borderLeftColor: tw.color("accent") }],
   heading: tw`text-sm font-semibold leading-snug text-ink`,
   headline: tw`text-sm leading-snug text-ink`,
+  // its summary, cut to a few lines so the list stays quick to scan
+  summary: tw`text-sm leading-snug text-mute`,
   meta: tw`text-xs text-mute`,
   // a count beside its icon (comments, hearts, views), on its own line under a row's meta
   stat: tw`text-xs text-mute`,
@@ -183,6 +185,11 @@ export function PostCard({
         >
           <Text style={s.heading}>{heading}</Text>
           {!!headline && <Text style={s.headline}>{headline}</Text>}
+          {!!note.fields.summary && (
+            <Text numberOfLines={3} style={s.summary}>
+              {note.fields.summary}
+            </Text>
+          )}
           <Text style={s.meta}>{waiting ? `${meta} · waiting to push` : meta}</Text>
           <Stats comments={comments} hearts={hearts} />
           {newest && <Text style={s.newestNote}>In the newest 10: shown anyway</Text>}

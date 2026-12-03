@@ -13,6 +13,7 @@ import { listEntries } from "../lib/entries.js";
 import { clock, pageHeading, parseKey } from "../lib/time.js";
 import { isDateTitle, slugsOf } from "../lib/titles.js";
 import { commentCounts, photoUrl } from "../services/remark42.js";
+import { cachedHearts, refreshHearts } from "../services/hearts.js";
 import { Body, Button, Checkbox, Link, Notice, Segmented } from "../components/ui.js";
 import { Icon } from "../components/Icon";
 import { SafeArea } from "../components/SafeArea";
@@ -95,6 +96,9 @@ function named(note) {
 }
 
 const countLabel = (n) => (n == null ? "Comments not loaded" : n === 1 ? "1 comment" : `${n} comments`);
+/** "12 hearts · 85 views", or nothing before the hearts service's counts have ever come. */
+const heartsLabel = (h, v) =>
+  h == null ? "" : ` · ${h === 1 ? "1 heart" : `${h} hearts`} · ${v === 1 ? "1 view" : `${v} views`}`;
 
 /** The note's photo and its blocks' photos, in order. */
 const photosOf = (fields) => [fields.photo?.file, ...fields.block.map((b) => b.photo?.file)].filter(Boolean);
@@ -284,6 +288,19 @@ export function TracksideScreen({ onReview }) {
   }, []);
   const countOf = (note) => (counts ? (counts.get(slugs.get(note.key)) ?? 0) : null);
 
+  // the hearts and views (services/hearts.js): the kept ones at once, fetched again at most about once an hour
+  const [hearts, setHearts] = useState(cachedHearts);
+  useEffect(() => {
+    let live = true;
+    refreshHearts(allNotes.map((n) => slugs.get(n.key))).then((h) => live && h && setHearts(h));
+    return () => {
+      live = false;
+    };
+    // the list only matters on the way in
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const heartsOf = (note) => heartsLabel(hearts.hearts[slugs.get(note.key)], hearts.views[slugs.get(note.key)]);
+
   const saved = (note) => note.fields.comments ?? "on";
   const now = (note) => changes[note.key] ?? saved(note);
   const setTo = (note, value) => {
@@ -416,7 +433,7 @@ export function TracksideScreen({ onReview }) {
                   <View style={tw`flex-1 gap-0.5`}>
                     <Text style={s.heading}>{heading}</Text>
                     {!!headline && <Text style={s.headline}>{headline}</Text>}
-                    <Text style={s.meta}>{`${meta} · ${countLabel(countOf(note))}`}</Text>
+                    <Text style={s.meta}>{`${meta} · ${countLabel(countOf(note))}${heartsOf(note)}`}</Text>
                     {newest.has(note.key) && <Text style={s.newestNote}>In the newest 10: shown anyway</Text>}
                   </View>
                   <Star value={nowStar(note)} onChange={(v) => setStarTo(note, v)} heading={heading} />

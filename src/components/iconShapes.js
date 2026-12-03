@@ -64,6 +64,11 @@ export const ICONS = {
   check: [["path", { d: "M5 12.5l4.5 4.5L19 7.5", fill: "none" }]],
   // a downward chevron, for a split button's menu
   chevronDown: [["path", { d: "M6 9.5l6 6 6-6", fill: "none" }]],
+  // a circular arrow, clockwise with its head at the top, as a browser's reload: the preview's Refresh
+  reload: [
+    ["path", { d: "M18.06 8.5A7 7 0 1 1 12 5", fill: "none" }],
+    ["path", { d: "M9.5 2l3 3-3 3", fill: "none", strokeLinejoin: "round" }],
+  ],
   // an upward chevron, for opening the preview's minimized bottom panel
   chevronUp: [["path", { d: "M6 14.5l6-6 6 6", fill: "none" }]],
   // left and right chevrons, for stepping back and on (the Trackside page's preview)

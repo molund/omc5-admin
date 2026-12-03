@@ -150,19 +150,25 @@ function Preview({
     setFootOpen(open);
     save(FOOT_OPEN, open);
   };
+  // Refresh: a browser's reload arrow, a spinner in its place until the page has loaded again
   const refresh = refreshing ? (
-    <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="Refreshing" />
+    <View style={s.step}>
+      <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="Refreshing" />
+    </View>
   ) : (
-    <Button
-      small
-      title="Refresh"
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Refresh"
       onPress={() => {
         setRefreshing(true);
         setFresh(Date.now());
         // and its comments, hearts and views, here and on its card
         onRefresh();
       }}
-    />
+      style={s.step}
+    >
+      <Icon name="reload" color={colors["button-ink"]} size={20} />
+    </Pressable>
   );
   // opens or minimizes the bottom panel
   const footToggle = (

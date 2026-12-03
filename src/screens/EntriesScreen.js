@@ -20,7 +20,7 @@ const ICON = { update: "fileLines", blog: "file", position: "crosshair", followu
 const noteName = (n) => shorten(n.title && !isDateTitle(n.title) ? n.title : n.fields.summary);
 
 /** How many paragraphs and photos go with the summary: the note's photo and its blocks. */
-const countsOf = (fields) => ({
+export const countsOf = (fields) => ({
   paragraphs: fields.block.filter((b) => !b.photo).length,
   photos: (fields.photo?.file ? 1 : 0) + fields.block.filter((b) => b.photo).length,
 });
@@ -46,7 +46,8 @@ function Counts({ paragraphs = 0, photos = 0 }) {
   );
 }
 
-function EntryRow({ type, name, memo, when, waiting, nested, counts, onPress }) {
+/** One entry in a list, with its icon; `nested` for an addendum under its post. */
+export function EntryRow({ type, name, memo, when, waiting, nested, counts, onPress }) {
   const { tw, colors } = useTw();
   return (
     <Pressable

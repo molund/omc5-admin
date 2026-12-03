@@ -100,6 +100,7 @@ function Desk() {
   else if (top.page === "settings") screen = <SettingsScreen />;
   else if (top.page === "velocity") screen = <VelocityPanel full />;
   else if (top.page === "entries") screen = <EntriesScreen onOpen={openEntry} />;
+  else if (top.page === "trackside") screen = <TracksideScreen onReview={startReview} onOpen={openEntry} />;
   else if (top.page === "entry")
     screen = <EntryScreen key={top.target.key} target={top.target} onReview={startReview} onSwitch={replace} />;
   else if (top.page === "waiting")

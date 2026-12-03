@@ -122,10 +122,22 @@ export function Star({ value, onChange, heading }) {
  * @param {(on: boolean) => void} props.onFeatured
  * @param {boolean} [props.newest] In the newest 10, which /trackside/ shows starred or not.
  * @param {boolean} [props.changed] Changed here: the accent stripe.
+ * @param {boolean} [props.waiting] Made by a change that hasn't been pushed yet, so it isn't on the site.
  * @param {() => void} props.onPress
  * @param {React.ReactNode} [props.children] What goes under the card's top row.
  */
-export function PostCard({ note, comments, hearts, featured, onFeatured, newest, changed, onPress, children }) {
+export function PostCard({
+  note,
+  comments,
+  hearts,
+  featured,
+  onFeatured,
+  newest,
+  changed,
+  waiting,
+  onPress,
+  children,
+}) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const { heading, headline, meta } = named(note);
@@ -147,7 +159,7 @@ export function PostCard({ note, comments, hearts, featured, onFeatured, newest,
         >
           <Text style={s.heading}>{heading}</Text>
           {!!headline && <Text style={s.headline}>{headline}</Text>}
-          <Text style={s.meta}>{meta}</Text>
+          <Text style={s.meta}>{waiting ? `${meta} · waiting to push` : meta}</Text>
           {/* comments, hearts and views in Trackside's order, with its icons, on a line of their own */}
           <View style={tw`flex-row flex-wrap items-center gap-3`}>
             <Stat

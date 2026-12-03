@@ -9,7 +9,8 @@ import { useMemo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk, useDraft } from "../state/desk.js";
-import { listEntries } from "../lib/entries.js";
+import { listEntries, shorten, waitingAt } from "../lib/entries.js";
+import { followUpsNewestFirst } from "../lib/statusFile.js";
 import { clock, parseKey } from "../lib/time.js";
 import { slugsOf } from "../lib/titles.js";
 import { commentCounts, photoUrl } from "../services/remark42.js";
@@ -17,6 +18,7 @@ import { Body, Button, Checkbox, Link, Notice, Segmented } from "../components/u
 import { Icon } from "../components/Icon";
 import { PostCard, Star, named, usePostStats } from "../components/PostCard.js";
 import { SafeArea } from "../components/SafeArea";
+import { EntryRow, countsOf } from "./EntriesScreen.js";
 
 const LABEL = { on: "On", off: "Off", readonly: "Read-only" };
 // a row's comments setting, on its card
@@ -187,7 +189,12 @@ function Preview({ note, place, onStep, value, onChange, count, featured, onFeat
   );
 }
 
-export function TracksideScreen({ onReview }) {
+/**
+ * @param {object} props
+ * @param {(change: object, opts: object) => void} props.onReview
+ * @param {(target: object) => void} props.onOpen Opens an entry to edit: { type, key, noteKey? } (openEntry in App.js).
+ */
+export function TracksideScreen({ onReview, onOpen }) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
@@ -391,6 +398,7 @@ export function TracksideScreen({ onReview }) {
                 onFeatured={(v) => setStarTo(note, v)}
                 newest={newest.has(note.key)}
                 changed={changed}
+                waiting={!!waitingAt(desk.changes, note.key)}
                 onPress={() => setPreviewKey(note.key)}
               >
                 <Text style={s.commentsSetting}>{ON_CARD[now(note)]}</Text>
@@ -418,6 +426,19 @@ export function TracksideScreen({ onReview }) {
                     />
                   </View>
                 )}
+                {/* its addendums, newest first, each opening its editor */}
+                {followUpsNewestFirst(note).map((f) => (
+                  <EntryRow
+                    key={f.key}
+                    nested
+                    type="followup"
+                    name={shorten(f.fields.summary)}
+                    when={clock(f.key)}
+                    waiting={!!waitingAt(desk.changes, f.key)}
+                    counts={countsOf(f.fields)}
+                    onPress={() => onOpen({ type: "followup", key: f.key, noteKey: note.key })}
+                  />
+                ))}
               </PostCard>
             );
           })}

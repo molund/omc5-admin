@@ -3,8 +3,9 @@
 // first. Each card shows its comments, hearts and views, its comments setting (On, Off or Read-only) and its star: whether
 // it's featured on Trackside (/trackside/'s scroll shows it once it's older than the newest 10, which are always shown; an
 // update only with `featured: true`, a blog post unless it has `featured: false`). A press anywhere else on a card opens a
-// preview (the photo, summary and addendums) that steps through the list; its Edit opens the post's editor, each
-// addendum's Edit that addendum's (the only way to one), and its settings change the star and comments. Those are sent all
+// preview that steps through the list: the post's own page on the site (PostFrame, its ?embed form), with its comment box
+// and all its controls, or the post drawn here while it's waiting to push. Its Edit opens the post's editor, which lists
+// its addendums, each with its own Edit, and its settings change the star and comments. Those are sent all
 // together as one change (`comments` in lib/changes.js). The filters show the posts by their saved comments setting, or
 // just the ones changed here, and Featured only (not on the Highlights tab) narrows any of them to the saved featured
 // ones. Off can't be picked for a post with comments: they'd vanish from Trackside while still on the server, so they're
@@ -117,21 +118,7 @@ function Setting({ value, onChange, count }) {
 }
 
 /** The post as Trackside shows it, stepping through the list, with its settings under it and Edit to open its editor. */
-function Preview({
-  note,
-  place,
-  onStep,
-  value,
-  onChange,
-  count,
-  hearts,
-  url,
-  featured,
-  onFeatured,
-  onEdit,
-  onEditAddendum,
-  onClose,
-}) {
+function Preview({ note, place, onStep, value, onChange, count, hearts, url, featured, onFeatured, onEdit, onClose }) {
   const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const { heading, headline, meta } = named(note);
@@ -196,11 +183,7 @@ function Preview({
                       <View key={f.key} style={tw`flex-row items-start gap-2.5`}>
                         {thumb && <Image source={{ uri: photoUrl(thumb) }} resizeMode="cover" style={s.thumb} />}
                         <View style={tw`flex-1 gap-0.5`}>
-                          {/* its time, with Edit to open its own editor */}
-                          <View style={tw`flex-row items-center justify-between gap-2`}>
-                            <Text style={s.addendumTime}>{clock(f.key)}</Text>
-                            <Button small title="Edit ›" onPress={() => onEditAddendum(f)} />
-                          </View>
+                          <Text style={s.addendumTime}>{clock(f.key)}</Text>
                           <Marked text={f.fields.summary} style={s.addendumText} />
                           {f.fields.block
                             .filter((b) => b.text)
@@ -509,10 +492,6 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
           onEdit={() => {
             setPreviewKey(null);
             onOpen({ type: previewed.fields.post ? "blog" : "update", key: previewed.key });
-          }}
-          onEditAddendum={(f) => {
-            setPreviewKey(null);
-            onOpen({ type: "followup", key: f.key, noteKey: previewed.key });
           }}
           onClose={() => setPreviewKey(null)}
         />

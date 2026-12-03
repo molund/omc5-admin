@@ -100,7 +100,15 @@ function Desk() {
   else if (top.page === "velocity") screen = <VelocityPanel full />;
   else if (top.page === "posts") screen = <TracksideScreen onReview={startReview} onOpen={openEntry} />;
   else if (top.page === "entry")
-    screen = <EntryScreen key={top.target.key} target={top.target} onReview={startReview} onSwitch={replace} />;
+    screen = (
+      <EntryScreen
+        key={top.target.key}
+        target={top.target}
+        onReview={startReview}
+        onSwitch={replace}
+        onOpen={openEntry}
+      />
+    );
   else if (top.page === "waiting")
     screen = reopened ? (
       <BeforeChange id={reopened.id}>

@@ -10,7 +10,8 @@ import { memoAt, postedStage, spanAt, stageBefore } from "../lib/deskFile.js";
 import { STAGES, furthest } from "../lib/stages.js";
 import { addendumProblems, positionName, recentUpdates } from "../lib/entries.js";
 import { headerOf } from "../lib/statusFile.js";
-import { compareKeys, dayOf, stamp } from "../lib/time.js";
+import { clock, compareKeys, dayOf, stamp } from "../lib/time.js";
+import { plainText } from "../lib/inline.js";
 import { TurnIntoLinks } from "./TurnIntoLinks.js";
 import { dateTitle, slugsOf } from "../lib/titles.js";
 import { addendumAbove, BlockEditor, blockProblems, blockTexts, blocksOf, emptyBlocks } from "./BlockEditor.js";
@@ -81,8 +82,10 @@ function deleteWarning(target, note, address, fu) {
  * @param {boolean} [props.noDelete] A waiting edit has only Discard, in the waiting list.
  * @param {boolean} [props.noBack] The way back is already on the page.
  * @param {(page: string, seed: object) => void} [props.onSwitch] Turns a position into an update or an addendum.
+ * @param {(target: object) => void} [props.onOpen] Opens one of an update's or blog post's addendums to edit (openEntry in
+ *   App.js): the way to edit an addendum. Without it, the addendums aren't listed.
  */
-export function EntryEditor({ target, draft: d, update, onClose, onReview, noDelete, noBack, onSwitch }) {
+export function EntryEditor({ target, draft: d, update, onClose, onReview, noDelete, noBack, onSwitch, onOpen }) {
   const { tw } = useTw();
   const desk = useDesk();
   const [asking, setAsking] = useState(false); // Delete was pressed, and wants its confirmation
@@ -283,6 +286,32 @@ export function EntryEditor({ target, draft: d, update, onClose, onReview, noDel
           onChange={(comments) => update({ comments })}
           editing
         />
+      )}
+      {/* its addendums, oldest first as the site lists them, each opening its own editor; the edits here stay in this
+          page's draft meanwhile */}
+      {(target.type === "update" || isPost) && onOpen && note.followUps.length > 0 && (
+        <Panel>
+          <Label>{`Addendums (${note.followUps.length})`}</Label>
+          {[...note.followUps]
+            .sort((a, b) => compareKeys(a.key, b.key))
+            .map((f) => (
+              <Row key={f.key}>
+                <View style={tw`flex-1 gap-0.5`}>
+                  <Body small mute>
+                    {clock(f.key)}
+                  </Body>
+                  <Body small numberOfLines={2}>
+                    {plainText(f.fields.summary)}
+                  </Body>
+                </View>
+                <Button
+                  small
+                  title="Edit ›"
+                  onPress={() => onOpen({ type: "followup", key: f.key, noteKey: note.key })}
+                />
+              </Row>
+            ))}
+        </Panel>
       )}
       {/* a blog post has no step, so its notes aren't in a step box */}
       {isPost && <NoteToSelf value={memo} onChange={(m) => update({ memo: m })} />}

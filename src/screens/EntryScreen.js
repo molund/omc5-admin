@@ -8,8 +8,9 @@ import { EntryEditor, seedFor } from "../components/EntryEditor.js";
  * @param {{ type: string, key: string, noteKey?: string }} props.target
  * @param {(change: object, opts: object) => void} props.onReview
  * @param {(page: string, seed: object) => void} [props.onSwitch] Turns a position into an update or an addendum.
+ * @param {(target: object) => void} [props.onOpen] Opens one of its addendums to edit.
  */
-export function EntryScreen({ target, onReview, onSwitch }) {
+export function EntryScreen({ target, onReview, onSwitch, onOpen }) {
   const desk = useDesk();
   const [d, update] = useDraft(`edit.${target.key}`, () => ({ target, ...seedFor(desk, target) }));
   // saving goes back by itself (App.js), so there's nothing more to do when the editor closes
@@ -21,6 +22,7 @@ export function EntryScreen({ target, onReview, onSwitch }) {
       onClose={() => {}}
       onReview={onReview}
       onSwitch={onSwitch}
+      onOpen={onOpen}
       noBack
     />
   );

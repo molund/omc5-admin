@@ -64,6 +64,8 @@ export const ICONS = {
   check: [["path", { d: "M5 12.5l4.5 4.5L19 7.5", fill: "none" }]],
   // a downward chevron, for a split button's menu
   chevronDown: [["path", { d: "M6 9.5l6 6 6-6", fill: "none" }]],
+  // an upward chevron, for opening the preview's minimized bottom panel
+  chevronUp: [["path", { d: "M6 14.5l6-6 6 6", fill: "none" }]],
   // left and right chevrons, for stepping back and on (the Trackside page's preview)
   chevronLeft: [["path", { d: "M14.5 6l-6 6 6 6", fill: "none" }]],
   chevronRight: [["path", { d: "M9.5 6l6 6-6 6", fill: "none" }]],

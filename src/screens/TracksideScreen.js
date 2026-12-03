@@ -23,6 +23,7 @@ import { Body, Button, Checkbox, Link, Notice, Row, Segmented } from "../compone
 import { Icon } from "../components/Icon";
 import { PostCard, Star, Stats, named, usePostStats } from "../components/PostCard.js";
 import { PostFrame } from "../components/PostFrame";
+import { load, save } from "../platform/storage";
 import { SafeArea } from "../components/SafeArea";
 
 const LABEL = { on: "On", off: "Off", readonly: "Read-only" };
@@ -82,7 +83,13 @@ const looks = (tw) => ({
   bold: tw`font-bold`,
   link: tw`text-link`,
   cardFoot: tw`gap-2.5 border-t border-line px-4 py-3`,
+  // the bottom panel minimized: one line, what it's set to
+  cardFootMin: tw`border-t border-line px-4 py-2`,
+  footSummary: tw`text-sm text-mute`,
 });
+
+// the storage key for whether the preview's bottom panel is open
+const FOOT_OPEN = "previewFootOpen";
 
 const countLabel = (n) => (n == null ? "Comments not loaded" : n === 1 ? "1 comment" : `${n} comments`);
 
@@ -138,6 +145,37 @@ function Preview({
   const [fresh, setFresh] = useState(0);
   // Refresh was pressed and the page hasn't finished loading again yet: a spinner in its place
   const [refreshing, setRefreshing] = useState(false);
+  // the bottom panel open, or minimized to one line (never hidden): kept on this device, for every post's preview
+  const [footOpen, setFootOpen] = useState(() => load(FOOT_OPEN, true));
+  const showFoot = (open) => {
+    setFootOpen(open);
+    save(FOOT_OPEN, open);
+  };
+  const refresh = refreshing ? (
+    <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="Refreshing" />
+  ) : (
+    <Button
+      small
+      title="Refresh"
+      onPress={() => {
+        setRefreshing(true);
+        setFresh(Date.now());
+        // and its comments, hearts and views, here and on its card
+        onRefresh();
+      }}
+    />
+  );
+  // opens or minimizes the bottom panel
+  const footToggle = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={footOpen ? "Minimize the settings" : "Show the settings"}
+      onPress={() => showFoot(!footOpen)}
+      style={s.step}
+    >
+      <Icon name={footOpen ? "chevronDown" : "chevronUp"} color={colors["button-ink"]} size={20} />
+    </Pressable>
+  );
   const step = (by, label, icon, off) => (
     <Pressable
       accessibilityRole="button"
@@ -213,39 +251,38 @@ function Preview({
               )}
             </ScrollView>
           )}
-          <View style={s.cardFoot}>
-            {/* in the browser too, where every sign-in works; or the page here again, as it is on the site now */}
-            {!!url && (
-              <Row>
-                <Link href={url} title="Open on the site ›" />
-                {refreshing ? (
-                  <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="Refreshing" />
-                ) : (
-                  <Button
-                    small
-                    title="Refresh"
-                    onPress={() => {
-                      setRefreshing(true);
-                      setFresh(Date.now());
-                      // and its comments, hearts and views, here and on its card
-                      onRefresh();
-                    }}
-                  />
-                )}
-              </Row>
-            )}
-            <Body small>{`Comments · ${countLabel(count)}`}</Body>
-            {count > 0 && value !== "off" && (
-              <Body small mute>
-                Off is available once its comments are deleted on Remark42.
-              </Body>
-            )}
-            <Setting value={value} onChange={onChange} count={count} />
-            <View style={tw`flex-row items-center gap-2.5`}>
-              <Star value={featured} onChange={onFeatured} heading={heading} />
-              <Body small>{featured ? "Featured on Trackside" : "Not featured on Trackside"}</Body>
+          {!footOpen ? (
+            // minimized: what it's set to, Refresh, and the way to open it again
+            <View style={[tw`flex-row items-center gap-3`, s.cardFootMin]}>
+              <Text numberOfLines={1} style={[tw`flex-1`, s.footSummary]}>
+                {`Comments ${LABEL[value].toLowerCase()} · ${featured ? "Featured" : "Not featured"}`}
+              </Text>
+              {!!url && refresh}
+              {footToggle}
             </View>
-          </View>
+          ) : (
+            <View style={s.cardFoot}>
+              {/* in the browser too, where every sign-in works; or the page here again, as it is on the site now */}
+              <Row>
+                {url ? <Link href={url} title="Open on the site ›" /> : <View />}
+                <View style={tw`flex-row items-center gap-3`}>
+                  {!!url && refresh}
+                  {footToggle}
+                </View>
+              </Row>
+              <Body small>{`Comments · ${countLabel(count)}`}</Body>
+              {count > 0 && value !== "off" && (
+                <Body small mute>
+                  Off is available once its comments are deleted on Remark42.
+                </Body>
+              )}
+              <Setting value={value} onChange={onChange} count={count} />
+              <View style={tw`flex-row items-center gap-2.5`}>
+                <Star value={featured} onChange={onFeatured} heading={heading} />
+                <Body small>{featured ? "Featured on Trackside" : "Not featured on Trackside"}</Body>
+              </View>
+            </View>
+          )}
         </View>
       </SafeArea>
     </Modal>

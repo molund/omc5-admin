@@ -19,6 +19,8 @@ import { PostCard, Star, named, usePostStats } from "../components/PostCard.js";
 import { SafeArea } from "../components/SafeArea";
 
 const LABEL = { on: "On", off: "Off", readonly: "Read-only" };
+// a row's comments setting, on its card
+const ON_CARD = { on: "Comments on", off: "Comments off", readonly: "Comments read-only" };
 // /trackside/ always shows this many of the newest updates and blog posts, featured or not (PAGE_SIZE in molund/omc5's
 // trackside/TracksidePage.svelte)
 const NEWEST = 10;
@@ -27,13 +29,13 @@ const FILTERS = ["on", "off", "readonly"];
 const looks = (tw) => ({
   meta: tw`text-xs text-mute`,
   changedNote: tw`text-xs font-semibold text-accent`,
-  // the small name over each of a row's two settings
-  settingName: tw`text-xs font-semibold text-mute`,
+  // a row's comments setting, as it is now: changed in the preview
+  commentsSetting: tw`text-xs font-semibold text-mute`,
   list: tw`overflow-hidden rounded-lg border border-line`,
   bar: tw`gap-2.5 rounded-lg border border-line bg-panel p-3`,
   barCount: tw`text-sm font-semibold text-ink`,
-  // the filters, inset as far as a row's own setting is (the list's 1-point border, then the row's px-3), so On, Off and
-  // Read-only line up exactly with every row's
+  // the filters, inset as far as a row's text is (the list's 1-point border, then the row's px-3), so they line up
+  // exactly with every row's
   filterInset: [tw`px-3`, { marginHorizontal: 1 }],
   // the filters as one control: On, Off and Read-only over All and Changed, one of the five picked; All and Changed are
   // views rather than settings, so their row is lighter, in the link colour
@@ -88,18 +90,6 @@ function Setting({ value, onChange, count }) {
     disabled: v === "off" && value !== "off" && count !== 0,
   }));
   return <Segmented options={options} value={value} onChange={onChange} />;
-}
-
-/** A setting with its name over it. */
-function Named({ name, children }) {
-  const { tw } = useTw();
-  const s = useMemo(() => looks(tw), [tw]);
-  return (
-    <View style={tw`gap-1`}>
-      <Text style={s.settingName}>{name}</Text>
-      {children}
-    </View>
-  );
 }
 
 function Preview({ note, place, onStep, value, onChange, count, featured, onFeatured, onClose }) {
@@ -391,7 +381,7 @@ export function TracksideScreen({ onReview }) {
           {shown.map((note) => {
             const changed = changedKeys.includes(note);
             return (
-              // a press anywhere its own controls (the star, the setting, Undo) don't take opens the preview
+              // a press anywhere its own controls (the star, Undo) don't take opens the preview, which changes the setting
               <PostCard
                 key={note.key}
                 note={note}
@@ -403,12 +393,7 @@ export function TracksideScreen({ onReview }) {
                 changed={changed}
                 onPress={() => setPreviewKey(note.key)}
               >
-                {/* takes its own presses, so a greyed-out Off or the space around the setting doesn't open the preview */}
-                <View onStartShouldSetResponder={() => true}>
-                  <Named name="Comments">
-                    <Setting value={now(note)} onChange={(v) => setTo(note, v)} count={countOf(note)} />
-                  </Named>
-                </View>
+                <Text style={s.commentsSetting}>{ON_CARD[now(note)]}</Text>
                 {changed && (
                   <View style={tw`flex-row items-center justify-between`}>
                     <Text style={s.changedNote}>

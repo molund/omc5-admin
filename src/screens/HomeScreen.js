@@ -59,7 +59,7 @@ export function HomeScreen({ go, onEdit, onOpen }) {
             Nothing has been saved yet.
           </Body>
         )}
-        <Link title="All entries ›" onPress={() => go("entries")} />
+        <Link title="Positions ›" onPress={() => go("entries")} />
       </Panel>
       <Panel>
         <Label>Progress card</Label>

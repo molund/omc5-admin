@@ -1,6 +1,7 @@
-// Entries: everything already saved, newest first. Tap one to change or delete it, on its own page (EntryScreen.js). Either
-// way it's an ordinary change, so nothing leaves the site until it's pushed, and it can be discarded until then. Home shows
-// the newest few with EntryRows. Positions are left out unless Show positions is ticked.
+// Positions: the position records already saved, newest first (updates and blog posts are on the Posts page,
+// TracksideScreen.js). Tap one to change or delete it, on its own page (EntryScreen.js). Either way it's an ordinary change,
+// so nothing leaves the site until it's pushed, and it can be discarded until then. EntryRow is the Posts page's addendum
+// row too.
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -8,7 +9,7 @@ import { useDesk } from "../state/desk.js";
 import { listEntries, positionMemo, positionName, shorten, waitingAt } from "../lib/entries.js";
 import { clock, stamp } from "../lib/time.js";
 import { isDateTitle } from "../lib/titles.js";
-import { Body, Button, Checkbox, Label, Notice, Panel } from "../components/ui.js";
+import { Body, Button, Label, Notice, Panel } from "../components/ui.js";
 import { Icon } from "../components/Icon";
 
 const PAGE = 20;
@@ -122,31 +123,26 @@ export function EntriesScreen({ onOpen }) {
   const { tw } = useTw();
   const desk = useDesk();
   const [shown, setShown] = useState(PAGE);
-  const [positions, setPositions] = useState(false);
-  const all = listEntries(desk.parsed, desk.deskEntries);
-  const entries = positions ? all : all.filter((e) => e.type !== "position");
+  const entries = listEntries(desk.parsed, desk.deskEntries).filter((e) => e.type === "position");
 
   const intro = (
     <Body small mute>
-      Open any update, blog post, addendum or position record to fix its title, text, photos, gantry step or note to
-      self, or to delete it. Each change gets a review first, and nothing reaches the site until you push. Anything
-      still waiting to push can be changed here too.
+      Open any position record to fix its span, gantry step or note to self, or to delete it. Each change gets a review
+      first, and nothing reaches the site until you push. Anything still waiting to push can be changed here too.
     </Body>
   );
-  if (!all.length)
+  if (!entries.length)
     return (
       <View style={tw`gap-3`}>
         {intro}
-        <Notice>Nothing has been saved yet.</Notice>
+        <Notice>No positions have been saved yet.</Notice>
       </View>
     );
   return (
     <View style={tw`gap-3`}>
       {intro}
       <Panel>
-        <Label right={<Checkbox label="Show positions" value={positions} onChange={setPositions} />}>
-          {`Entries (${entries.length})`}
-        </Label>
+        <Label>{`Positions (${entries.length})`}</Label>
         <EntryRows entries={entries.slice(0, shown)} onOpen={onOpen} />
         {shown < entries.length && <Button title="Show more" onPress={() => setShown(shown + PAGE)} />}
       </Panel>

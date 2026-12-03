@@ -46,7 +46,7 @@ const PAGES = {
       "Updates and blog posts, newest first. Tap one to read it or edit it, change its star or comments, then send those all together.",
   },
   velocity: { title: "Velocity" },
-  entries: { title: "Entries" },
+  entries: { title: "Positions" },
   entry: { title: "Edit" },
   waiting: { title: "Waiting change" },
   settings: { title: "Settings" },

@@ -1,4 +1,4 @@
-// One saved entry, open to change or delete, on its own page over Entries or Home. Each entry keeps its own draft, so
+// One saved entry, open to change or delete, on its own page over Posts or Home. Each entry keeps its own draft, so
 // going back and opening it again finds the edits still there; saving anything clears them, as it clears every form.
 import { useDesk, useDraft } from "../state/desk.js";
 import { EntryEditor, seedFor } from "../components/EntryEditor.js";

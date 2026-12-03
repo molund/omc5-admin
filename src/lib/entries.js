@@ -1,4 +1,4 @@
-// What the Entries tab lists: every update and blog post in status.yaml, each with its follow-ups, and the position records:
+// The saved entries (the Posts page's, and Home's latest position): every update and blog post in status.yaml, each with its follow-ups, and the position records:
 // a gantry-cycles.yaml record with no post at its time stamp, or a note with no summary (an older position's note to self, which the
 // site doesn't show). Plain JS, no React.
 import { clock, compareKeys, dayOf, parseKey, toKey } from "./time.js";

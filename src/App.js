@@ -16,7 +16,6 @@ import { UpdateScreen } from "./screens/UpdateScreen.js";
 import { FollowUpScreen, NoUpdateWarning } from "./screens/FollowUpScreen.js";
 import { BlogScreen } from "./screens/BlogScreen.js";
 import { TracksideScreen } from "./screens/TracksideScreen.js";
-import { EntriesScreen } from "./screens/EntriesScreen.js";
 import { EntryScreen } from "./screens/EntryScreen.js";
 import { recentUpdates, waitingAt } from "./lib/entries.js";
 import { WaitingEditor } from "./components/WaitingEditor.js";
@@ -46,7 +45,6 @@ const PAGES = {
       "Updates and blog posts, newest first. Tap one to read it or edit it, change its star or comments, then send those all together.",
   },
   velocity: { title: "Velocity" },
-  entries: { title: "Positions" },
   entry: { title: "Edit" },
   waiting: { title: "Waiting change" },
   settings: { title: "Settings" },
@@ -100,7 +98,6 @@ function Desk() {
   if (top.page === "home") screen = <HomeScreen go={go} onEdit={reopen} onOpen={openEntry} onReview={startReview} />;
   else if (top.page === "settings") screen = <SettingsScreen />;
   else if (top.page === "velocity") screen = <VelocityPanel full />;
-  else if (top.page === "entries") screen = <EntriesScreen onOpen={openEntry} />;
   else if (top.page === "posts") screen = <TracksideScreen onReview={startReview} onOpen={openEntry} />;
   else if (top.page === "entry")
     screen = <EntryScreen key={top.target.key} target={top.target} onReview={startReview} onSwitch={replace} />;

@@ -18,13 +18,16 @@ export const photoUrl = (file) => `${SITE}images/sorry-im-a-shitty-photographer/
 
 /**
  * The comment counts of several notes, by slug: the kept ones while they're under an hour old and have every note.
+ * With `fresh`, always from the server (before comments are turned off), and kept with the others without making them
+ * look newer.
  * @param {string[]} slugs
+ * @param {{ fresh?: boolean }} [opts]
  * @returns {Promise<Map<string, number>>} A slug missing from it has no thread yet: no comments.
  * @throws When the server can't be reached or answers with an error.
  */
-export async function commentCounts(slugs) {
+export async function commentCounts(slugs, { fresh = false } = {}) {
   const cache = load(KEY, null);
-  if (cache && Date.now() - cache.fetchedAt < STALE_MS && slugs.every((s) => s in cache.counts))
+  if (!fresh && cache && Date.now() - cache.fetchedAt < STALE_MS && slugs.every((s) => s in cache.counts))
     return new Map(Object.entries(cache.counts));
   const res = await fetch(`${HOST}/api/v1/counts?site=${SITE_ID}`, {
     method: "POST",
@@ -34,6 +37,10 @@ export async function commentCounts(slugs) {
   if (!res.ok) throw new Error(`The comment server answered ${res.status}.`);
   const bySlug = new Map(slugs.map((s) => [threadUrl(s), s]));
   const counts = new Map((await res.json()).map((p) => [bySlug.get(p.url), p.count]));
-  save(KEY, { fetchedAt: Date.now(), counts: Object.fromEntries(slugs.map((s) => [s, counts.get(s) ?? 0])) });
+  const got = Object.fromEntries(slugs.map((s) => [s, counts.get(s) ?? 0]));
+  save(
+    KEY,
+    fresh && cache ? { ...cache, counts: { ...cache.counts, ...got } } : { fetchedAt: Date.now(), counts: got },
+  );
   return counts;
 }

@@ -336,7 +336,36 @@ export function TracksideScreen({ onReview }) {
     })),
   };
   const count = change.settings.length;
-  const review = () => onReview(change, { after: reset });
+  // Before a change that turns comments off is reviewed, the counts of those posts are checked on the server, as the kept
+  // ones can be up to an hour old: a post that has had a comment since keeps its setting, with a notice, and isn't sent
+  const [offCheck, setOffCheck] = useState(null);
+  const [checking, setChecking] = useState(false);
+  const review = async () => {
+    const goingOff = allNotes.filter((n) => commentsChanged(n) && changes[n.key] === "off");
+    if (!goingOff.length) return onReview(change, { after: reset });
+    setChecking(true);
+    setOffCheck(null);
+    try {
+      const now = await commentCounts(
+        goingOff.map((n) => slugs.get(n.key)),
+        { fresh: true },
+      );
+      setCounts((c) => new Map([...(c ?? []), ...now]));
+      const commented = goingOff.filter((n) => (now.get(slugs.get(n.key)) ?? 0) > 0);
+      if (!commented.length) return onReview(change, { after: reset });
+      const next = { ...changes };
+      for (const n of commented) delete next[n.key];
+      update({ changes: next, stars });
+      setOffCheck(
+        `${commented.map((n) => named(n).heading).join(", ")} ${commented.length === 1 ? "has" : "have"} comments now, so ` +
+          `${commented.length === 1 ? "its setting is" : "their settings are"} back as saved. Nothing was sent.`,
+      );
+    } catch (e) {
+      setOffCheck(`Couldn't check the comments before turning them off: ${e.message} Nothing was sent.`);
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const previewAt = shown.findIndex((n) => n.key === previewKey);
   const previewed = previewAt >= 0 ? shown[previewAt] : notes.find((n) => n.key === previewKey);
@@ -352,7 +381,7 @@ export function TracksideScreen({ onReview }) {
       <Button
         kind="green"
         title={count === 0 ? "Review and send" : `Review and send ${count === 1 ? "1 change" : `${count} changes`}`}
-        disabled={count === 0}
+        disabled={count === 0 || checking}
         onPress={review}
       />
     </View>
@@ -413,6 +442,7 @@ export function TracksideScreen({ onReview }) {
         {/* not on Highlights, which is what /trackside/ shows */}
         {kind !== "highlights" && <Checkbox value={featuredOnly} onChange={setFeaturedOnly} label="Featured only" />}
       </View>
+      {offCheck && <Notice tone="problem">{offCheck}</Notice>}
       {countError && (
         <Notice tone="problem">{`Couldn't get the comment counts: ${countError} Off stays greyed out.`}</Notice>
       )}

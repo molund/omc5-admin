@@ -1,7 +1,6 @@
 // Positions: the position records already saved, newest first (updates and blog posts are on the Posts page,
 // TracksideScreen.js). Tap one to change or delete it, on its own page (EntryScreen.js). Either way it's an ordinary change,
-// so nothing leaves the site until it's pushed, and it can be discarded until then. EntryRow is the Posts page's addendum
-// row too.
+// so nothing leaves the site until it's pushed, and it can be discarded until then.
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -21,7 +20,7 @@ const ICON = { update: "fileLines", blog: "file", position: "crosshair", followu
 const noteName = (n) => shorten(n.title && !isDateTitle(n.title) ? n.title : n.fields.summary);
 
 /** How many paragraphs and photos go with the summary: the note's photo and its blocks. */
-export const countsOf = (fields) => ({
+const countsOf = (fields) => ({
   paragraphs: fields.block.filter((b) => !b.photo).length,
   photos: (fields.photo?.file ? 1 : 0) + fields.block.filter((b) => b.photo).length,
 });
@@ -47,8 +46,7 @@ function Counts({ paragraphs = 0, photos = 0 }) {
   );
 }
 
-/** One entry in a list, with its icon; `nested` for an addendum under its post. */
-export function EntryRow({ type, name, memo, when, waiting, nested, counts, onPress }) {
+function EntryRow({ type, name, memo, when, waiting, nested, counts, onPress }) {
   const { tw, colors } = useTw();
   return (
     <Pressable

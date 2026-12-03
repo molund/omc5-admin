@@ -2,9 +2,9 @@
 // Highlights (what /trackside/ shows: the newest 10 and the older featured ones), every update, or every blog post, newest
 // first. Each card shows its comments, hearts and views, its comments setting (On, Off or Read-only) and its star: whether
 // it's featured on Trackside (/trackside/'s scroll shows it once it's older than the newest 10, which are always shown; an
-// update only with `featured: true`, a blog post unless it has `featured: false`), with its addendums under it, each
-// opening its editor. A press anywhere else on a card opens a preview (the photo, summary and addendums) that steps
-// through the list; its Edit opens the post's editor, and its settings change the star and comments. Those are sent all
+// update only with `featured: true`, a blog post unless it has `featured: false`). A press anywhere else on a card opens a
+// preview (the photo, summary and addendums) that steps through the list; its Edit opens the post's editor, each
+// addendum's Edit that addendum's (the only way to one), and its settings change the star and comments. Those are sent all
 // together as one change (`comments` in lib/changes.js). The filters show the posts by their saved comments setting, or
 // just the ones changed here, and Featured only (not on the Highlights tab) narrows any of them to the saved featured
 // ones. Off can't be picked for a post with comments: they'd vanish from Trackside while still on the server, so they're
@@ -13,8 +13,7 @@ import { useMemo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk, useDraft } from "../state/desk.js";
-import { listEntries, shorten, waitingAt } from "../lib/entries.js";
-import { followUpsNewestFirst } from "../lib/statusFile.js";
+import { listEntries, waitingAt } from "../lib/entries.js";
 import { clock, parseKey } from "../lib/time.js";
 import { slugsOf } from "../lib/titles.js";
 import { commentCounts, photoUrl } from "../services/remark42.js";
@@ -22,7 +21,6 @@ import { Body, Button, Checkbox, Link, Notice, Segmented } from "../components/u
 import { Icon } from "../components/Icon";
 import { PostCard, Star, Stats, named, usePostStats } from "../components/PostCard.js";
 import { SafeArea } from "../components/SafeArea";
-import { EntryRow, countsOf } from "./EntriesScreen.js";
 
 const LABEL = { on: "On", off: "Off", readonly: "Read-only" };
 // a row's comments setting, on its card
@@ -460,19 +458,6 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
                     />
                   </View>
                 )}
-                {/* its addendums, newest first, each opening its editor */}
-                {followUpsNewestFirst(note).map((f) => (
-                  <EntryRow
-                    key={f.key}
-                    nested
-                    type="followup"
-                    name={shorten(f.fields.summary)}
-                    when={clock(f.key)}
-                    waiting={!!waitingAt(desk.changes, f.key)}
-                    counts={countsOf(f.fields)}
-                    onPress={() => onOpen({ type: "followup", key: f.key, noteKey: note.key })}
-                  />
-                ))}
               </PostCard>
             );
           })}

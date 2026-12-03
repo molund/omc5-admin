@@ -16,6 +16,7 @@ import { useDesk, useDraft } from "../state/desk.js";
 import { listEntries, waitingAt } from "../lib/entries.js";
 import { clock, parseKey } from "../lib/time.js";
 import { slugsOf } from "../lib/titles.js";
+import { inline } from "../lib/inline.js";
 import { commentCounts, photoUrl } from "../services/remark42.js";
 import { Body, Button, Checkbox, Link, Notice, Segmented } from "../components/ui.js";
 import { Icon } from "../components/Icon";
@@ -78,10 +79,28 @@ const looks = (tw) => ({
   thumb: tw`h-14 w-20 rounded-md bg-code`,
   addendumTime: tw`text-xs font-semibold text-accent`,
   addendumText: tw`text-sm leading-snug text-ink`,
+  // the little markdown a post's text can have (lib/inline.js): bold, and links in the link colour
+  bold: tw`font-bold`,
+  link: tw`text-link`,
   cardFoot: tw`gap-2.5 border-t border-line px-4 py-3`,
 });
 
 const countLabel = (n) => (n == null ? "Comments not loaded" : n === 1 ? "1 comment" : `${n} comments`);
+
+/** A post's text with its bold and links as the site shows them; the links are only a picture, as in the card preview. */
+function Marked({ text, style }) {
+  const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  return (
+    <Text style={style}>
+      {inline(text).map((p, i) => (
+        <Text key={i} style={[p.bold && s.bold, p.href && s.link]}>
+          {p.text}
+        </Text>
+      ))}
+    </Text>
+  );
+}
 
 /** The note's photo and its blocks' photos, in order. */
 const photosOf = (fields) => [fields.photo?.file, ...fields.block.map((b) => b.photo?.file)].filter(Boolean);
@@ -150,18 +169,14 @@ function Preview({
             {!!headline && <Text style={s.cardHeadline}>{headline}</Text>}
             <Stats comments={count} hearts={hearts} />
             {photo && <Image source={{ uri: photoUrl(photo) }} resizeMode="cover" style={s.photo} />}
-            <Text style={s.summary}>{note.fields.summary}</Text>
+            <Marked text={note.fields.summary} style={s.summary} />
             {/* the paragraphs and photos under it, in order; the photo already shown at the top isn't shown twice */}
             {note.fields.block.map((b, i) =>
               b.photo?.file
                 ? b.photo.file !== photo && (
                     <Image key={i} source={{ uri: photoUrl(b.photo.file) }} resizeMode="cover" style={s.photo} />
                   )
-                : !!b.text && (
-                    <Text key={i} style={s.summary}>
-                      {b.text}
-                    </Text>
-                  ),
+                : !!b.text && <Marked key={i} text={b.text} style={s.summary} />,
             )}
             {note.followUps.length > 0 && (
               <View style={s.addendums}>
@@ -179,13 +194,11 @@ function Preview({
                           <Text style={s.addendumTime}>{clock(f.key)}</Text>
                           <Button small title="Edit ›" onPress={() => onEditAddendum(f)} />
                         </View>
-                        <Text style={s.addendumText}>{f.fields.summary}</Text>
+                        <Marked text={f.fields.summary} style={s.addendumText} />
                         {f.fields.block
                           .filter((b) => b.text)
                           .map((b, i) => (
-                            <Text key={i} style={s.addendumText}>
-                              {b.text}
-                            </Text>
+                            <Marked key={i} text={b.text} style={s.addendumText} />
                           ))}
                       </View>
                     </View>

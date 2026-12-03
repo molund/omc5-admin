@@ -21,6 +21,7 @@ import { commentCounts, photoUrl, threadUrl } from "../services/remark42.js";
 import { Body, Button, Checkbox, Link, Notice, Segmented } from "../components/ui.js";
 import { Icon } from "../components/Icon";
 import { PostCard, Star, Stats, named, usePostStats } from "../components/PostCard.js";
+import { PostFrame } from "../components/PostFrame";
 import { SafeArea } from "../components/SafeArea";
 
 const LABEL = { on: "On", off: "Off", readonly: "Read-only" };
@@ -164,53 +165,59 @@ function Preview({
               </Pressable>
             </View>
           </View>
-          <ScrollView style={tw`flex-1`} contentContainerStyle={s.cardBody}>
-            <Text style={s.meta}>{meta}</Text>
-            <Text style={s.cardHeading}>{heading}</Text>
-            {!!headline && <Text style={s.cardHeadline}>{headline}</Text>}
-            <Stats comments={count} hearts={hearts} />
-            {/* its own page on the site; none while it's waiting to push */}
-            {!!url && <Link href={url} title="Open on the site ›" />}
-            {photo && <Image source={{ uri: photoUrl(photo) }} resizeMode="cover" style={s.photo} />}
-            <Marked text={note.fields.summary} style={s.summary} />
-            {/* the paragraphs and photos under it, in order; the photo already shown at the top isn't shown twice */}
-            {note.fields.block.map((b, i) =>
-              b.photo?.file
-                ? b.photo.file !== photo && (
-                    <Image key={i} source={{ uri: photoUrl(b.photo.file) }} resizeMode="cover" style={s.photo} />
-                  )
-                : !!b.text && <Marked key={i} text={b.text} style={s.summary} />,
-            )}
-            {note.followUps.length > 0 && (
-              <View style={s.addendums}>
-                <Text style={s.addendumsLabel}>
-                  {note.followUps.length === 1 ? "1 addendum" : `${note.followUps.length} addendums`}
-                </Text>
-                {note.followUps.map((f) => {
-                  const thumb = photosOf(f.fields)[0];
-                  return (
-                    <View key={f.key} style={tw`flex-row items-start gap-2.5`}>
-                      {thumb && <Image source={{ uri: photoUrl(thumb) }} resizeMode="cover" style={s.thumb} />}
-                      <View style={tw`flex-1 gap-0.5`}>
-                        {/* its time, with Edit to open its own editor */}
-                        <View style={tw`flex-row items-center justify-between gap-2`}>
-                          <Text style={s.addendumTime}>{clock(f.key)}</Text>
-                          <Button small title="Edit ›" onPress={() => onEditAddendum(f)} />
+          {/* the post's own page on the site, with its comment box and all its controls, between the banners; drawn here
+              instead while it's waiting to push, as it has no page yet */}
+          {url ? (
+            <PostFrame url={url} style={tw`flex-1`} />
+          ) : (
+            <ScrollView style={tw`flex-1`} contentContainerStyle={s.cardBody}>
+              <Text style={s.meta}>{meta}</Text>
+              <Text style={s.cardHeading}>{heading}</Text>
+              {!!headline && <Text style={s.cardHeadline}>{headline}</Text>}
+              <Stats comments={count} hearts={hearts} />
+              {photo && <Image source={{ uri: photoUrl(photo) }} resizeMode="cover" style={s.photo} />}
+              <Marked text={note.fields.summary} style={s.summary} />
+              {/* the paragraphs and photos under it, in order; the photo already shown at the top isn't shown twice */}
+              {note.fields.block.map((b, i) =>
+                b.photo?.file
+                  ? b.photo.file !== photo && (
+                      <Image key={i} source={{ uri: photoUrl(b.photo.file) }} resizeMode="cover" style={s.photo} />
+                    )
+                  : !!b.text && <Marked key={i} text={b.text} style={s.summary} />,
+              )}
+              {note.followUps.length > 0 && (
+                <View style={s.addendums}>
+                  <Text style={s.addendumsLabel}>
+                    {note.followUps.length === 1 ? "1 addendum" : `${note.followUps.length} addendums`}
+                  </Text>
+                  {note.followUps.map((f) => {
+                    const thumb = photosOf(f.fields)[0];
+                    return (
+                      <View key={f.key} style={tw`flex-row items-start gap-2.5`}>
+                        {thumb && <Image source={{ uri: photoUrl(thumb) }} resizeMode="cover" style={s.thumb} />}
+                        <View style={tw`flex-1 gap-0.5`}>
+                          {/* its time, with Edit to open its own editor */}
+                          <View style={tw`flex-row items-center justify-between gap-2`}>
+                            <Text style={s.addendumTime}>{clock(f.key)}</Text>
+                            <Button small title="Edit ›" onPress={() => onEditAddendum(f)} />
+                          </View>
+                          <Marked text={f.fields.summary} style={s.addendumText} />
+                          {f.fields.block
+                            .filter((b) => b.text)
+                            .map((b, i) => (
+                              <Marked key={i} text={b.text} style={s.addendumText} />
+                            ))}
                         </View>
-                        <Marked text={f.fields.summary} style={s.addendumText} />
-                        {f.fields.block
-                          .filter((b) => b.text)
-                          .map((b, i) => (
-                            <Marked key={i} text={b.text} style={s.addendumText} />
-                          ))}
                       </View>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-          </ScrollView>
+                    );
+                  })}
+                </View>
+              )}
+            </ScrollView>
+          )}
           <View style={s.cardFoot}>
+            {/* in the browser too, where every sign-in works */}
+            {!!url && <Link href={url} title="Open on the site ›" />}
             <Body small>{`Comments · ${countLabel(count)}`}</Body>
             {count > 0 && value !== "off" && (
               <Body small mute>

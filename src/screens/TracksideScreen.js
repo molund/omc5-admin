@@ -368,8 +368,10 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
     }
   };
 
-  const previewAt = shown.findIndex((n) => n.key === previewKey);
-  const previewed = previewAt >= 0 ? shown[previewAt] : notes.find((n) => n.key === previewKey);
+  // what the preview steps through: the list as shown, or from Home's few, every post, newest first
+  const stepped = limit ? allNotes : shown;
+  const previewAt = stepped.findIndex((n) => n.key === previewKey);
+  const previewed = previewAt >= 0 ? stepped[previewAt] : notes.find((n) => n.key === previewKey);
 
   const sendBar = (
     <View style={s.bar}>
@@ -515,8 +517,8 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
       {previewed && (
         <Preview
           note={previewed}
-          place={{ at: previewAt, of: shown.length }}
-          onStep={(by) => shown[previewAt + by] && setPreviewKey(shown[previewAt + by].key)}
+          place={{ at: previewAt, of: stepped.length }}
+          onStep={(by) => stepped[previewAt + by] && setPreviewKey(stepped[previewAt + by].key)}
           value={now(previewed)}
           onChange={(v) => setTo(previewed, v)}
           count={countOf(previewed)}

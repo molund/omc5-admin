@@ -83,9 +83,8 @@ const looks = (tw) => ({
   bold: tw`font-bold`,
   link: tw`text-link`,
   cardFoot: tw`gap-2.5 border-t border-line px-4 py-3`,
-  // the bottom panel minimized: one line, what it's set to
+  // the bottom panel minimized: one line
   cardFootMin: tw`border-t border-line px-4 py-2`,
-  footSummary: tw`text-sm text-mute`,
 });
 
 // the storage key for whether the preview's bottom panel is open
@@ -252,11 +251,11 @@ function Preview({
             </ScrollView>
           )}
           {!footOpen ? (
-            // minimized: what it's set to, Refresh, and the way to open it again
+            // minimized: the page on the site, its star, Refresh, and the way to open it again (its comments setting only
+            // when it's open)
             <View style={[tw`flex-row items-center gap-3`, s.cardFootMin]}>
-              <Text numberOfLines={1} style={[tw`flex-1`, s.footSummary]}>
-                {`Comments ${LABEL[value].toLowerCase()} · ${featured ? "Featured" : "Not featured"}`}
-              </Text>
+              <View style={tw`flex-1`}>{!!url && <Link href={url} title="Open on the site ›" />}</View>
+              <Star value={featured} onChange={onFeatured} heading={heading} />
               {!!url && refresh}
               {footToggle}
             </View>

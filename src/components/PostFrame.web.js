@@ -4,13 +4,15 @@
 import { View } from "react-native";
 
 /**
- * @param {{ url: string, style?: object }} props The post's page (threadUrl in services/remark42.js), without a query.
+ * @param {{ url: string, fresh?: number, style?: object }} props The post's page (threadUrl in services/remark42.js),
+ *   without a query; a new `fresh` (Refresh, a time) loads it again from the site, past any cached copy.
  */
-export function PostFrame({ url, style }) {
+export function PostFrame({ url, fresh, style }) {
+  const src = `${url}?embed${fresh ? `&r=${fresh}` : ""}`;
   return (
     <View style={style}>
       <iframe
-        src={`${url}?embed`}
+        src={src}
         title="The post on the site"
         style={{ border: 0, width: "100%", height: "100%", display: "block" }}
       />

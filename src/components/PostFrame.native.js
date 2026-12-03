@@ -9,12 +9,14 @@ import { WebView } from "react-native-webview";
 const STAYS = ["https://comments.olund.ca/", "https://github.com/"];
 
 /**
- * @param {{ url: string, style?: object }} props The post's page (threadUrl in services/remark42.js), without a query.
+ * @param {{ url: string, fresh?: number, style?: object }} props The post's page (threadUrl in services/remark42.js),
+ *   without a query; a new `fresh` (Refresh, a time) loads it again from the site, past any cached copy.
  */
-export function PostFrame({ url, style }) {
+export function PostFrame({ url, fresh, style }) {
+  const src = `${url}?embed${fresh ? `&r=${fresh}` : ""}`;
   return (
     <WebView
-      source={{ uri: `${url}?embed` }}
+      source={{ uri: src }}
       style={style}
       // the sign-in kept between visits, as in a browser
       sharedCookiesEnabled

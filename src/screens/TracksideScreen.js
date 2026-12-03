@@ -19,7 +19,7 @@ import { clock, parseKey } from "../lib/time.js";
 import { slugsOf } from "../lib/titles.js";
 import { inline } from "../lib/inline.js";
 import { commentCounts, photoUrl, threadUrl } from "../services/remark42.js";
-import { Body, Button, Checkbox, Link, Notice, Segmented } from "../components/ui.js";
+import { Body, Button, Checkbox, Link, Notice, Row, Segmented } from "../components/ui.js";
 import { Icon } from "../components/Icon";
 import { PostCard, Star, Stats, named, usePostStats } from "../components/PostCard.js";
 import { PostFrame } from "../components/PostFrame";
@@ -123,6 +123,8 @@ function Preview({ note, place, onStep, value, onChange, count, hearts, url, fea
   const s = useMemo(() => looks(tw), [tw]);
   const { heading, headline, meta } = named(note);
   const photo = photosOf(note.fields)[0];
+  // when Refresh was last pressed: the page loads again from the site
+  const [fresh, setFresh] = useState(0);
   const step = (by, label, icon, off) => (
     <Pressable
       accessibilityRole="button"
@@ -155,7 +157,7 @@ function Preview({ note, place, onStep, value, onChange, count, hearts, url, fea
           {/* the post's own page on the site, with its comment box and all its controls, between the banners; drawn here
               instead while it's waiting to push, as it has no page yet */}
           {url ? (
-            <PostFrame url={url} style={tw`flex-1`} />
+            <PostFrame url={url} fresh={fresh} style={tw`flex-1`} />
           ) : (
             <ScrollView style={tw`flex-1`} contentContainerStyle={s.cardBody}>
               <Text style={s.meta}>{meta}</Text>
@@ -199,8 +201,13 @@ function Preview({ note, place, onStep, value, onChange, count, hearts, url, fea
             </ScrollView>
           )}
           <View style={s.cardFoot}>
-            {/* in the browser too, where every sign-in works */}
-            {!!url && <Link href={url} title="Open on the site ›" />}
+            {/* in the browser too, where every sign-in works; or the page here again, as it is on the site now */}
+            {!!url && (
+              <Row>
+                <Link href={url} title="Open on the site ›" />
+                <Button small title="Refresh" onPress={() => setFresh(Date.now())} />
+              </Row>
+            )}
             <Body small>{`Comments · ${countLabel(count)}`}</Body>
             {count > 0 && value !== "off" && (
               <Body small mute>

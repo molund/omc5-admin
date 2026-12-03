@@ -502,7 +502,6 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
                 newest={!limit && newest.has(note.key)}
                 changed={changed}
                 waiting={!!waitingAt(desk.changes, note.key)}
-                url={pageOf(note)}
                 onPress={() => setPreviewKey(note.key)}
               >
                 <Text style={s.commentsSetting}>{ON_CARD[now(note)]}</Text>

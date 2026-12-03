@@ -9,7 +9,6 @@ import { isDateTitle } from "../lib/titles.js";
 import { commentCounts } from "../services/remark42.js";
 import { cachedHearts, refreshHearts } from "../services/hearts.js";
 import { Icon } from "./Icon";
-import { Link } from "./ui.js";
 
 const looks = (tw) => ({
   row: tw`gap-2.5 border-b border-line bg-panel px-3 py-3`,
@@ -163,7 +162,6 @@ export function Star({ value, onChange, heading }) {
  * @param {boolean} [props.newest] In the newest 10, which /trackside/ shows starred or not.
  * @param {boolean} [props.changed] Changed here: the accent stripe.
  * @param {boolean} [props.waiting] Made by a change that hasn't been pushed yet, so it isn't on the site.
- * @param {string|null} [props.url] Its own page on the site, linked under its top row; none while it's waiting to push.
  * @param {() => void} props.onPress
  * @param {React.ReactNode} [props.children] What goes under the card's top row.
  */
@@ -176,7 +174,6 @@ export function PostCard({
   newest,
   changed,
   waiting,
-  url,
   onPress,
   children,
 }) {
@@ -212,8 +209,6 @@ export function PostCard({
         </View>
         <Star value={featured} onChange={onFeatured} heading={heading} />
       </View>
-      {/* outside the text VoiceOver reads as the card's button, so it can still be reached; it takes its own taps */}
-      {!!url && <Link href={url} title="Open on the site ›" />}
       {children}
     </Pressable>
   );

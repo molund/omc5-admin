@@ -22,6 +22,8 @@ const looks = (tw) => ({
   // its summary, cut to a few lines so the list stays quick to scan
   summary: tw`text-sm leading-snug text-mute`,
   meta: tw`text-xs text-mute`,
+  // the counts' line, set off a little from the text above it
+  countsLine: tw`mt-2`,
   // a count beside its icon (comments, hearts, views), on its own line under a row's meta
   stat: tw`text-xs text-mute`,
   // what the starburst means, in a dark tip above it while it's tapped open
@@ -259,14 +261,12 @@ export function PostCard({
               <Text style={s.meta}>{line[0].toUpperCase() + line.slice(1)}</Text>
             </View>
           )}
-          <Stats comments={comments} hearts={hearts} />
-          {/* only what isn't the usual: comments on have no pill */}
-          {setting !== "on" && (
-            <View style={tw`flex-row flex-wrap items-center gap-1.5`}>
-              {setting === "off" && <Pill tone="problem">Comments off</Pill>}
-              {setting === "readonly" && <Pill tone="warn">Read-only</Pill>}
-            </View>
-          )}
+          {/* the counts, and after them a pill when comments aren't on (the usual has none) */}
+          <View style={[tw`flex-row flex-wrap items-center gap-3`, s.countsLine]}>
+            <Stats comments={comments} hearts={hearts} />
+            {setting === "off" && <Pill tone="problem">Comments off</Pill>}
+            {setting === "readonly" && <Pill tone="warn">Read-only</Pill>}
+          </View>
         </View>
         {/* why it's on Highlights: starred, or new */}
         <View style={tw`items-center gap-1.5`}>

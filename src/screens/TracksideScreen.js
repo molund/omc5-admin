@@ -176,7 +176,7 @@ function Preview({
             <PostFrame url={url} fresh={fresh} onLoad={() => setRefreshing(false)} style={tw`flex-1`} />
           ) : (
             <ScrollView style={tw`flex-1`} contentContainerStyle={s.cardBody}>
-              <Text style={s.meta}>{meta}</Text>
+              {!!meta && <Text style={s.meta}>{meta}</Text>}
               <Text style={s.cardHeading}>{heading}</Text>
               {!!headline && <Text style={s.cardHeadline}>{headline}</Text>}
               <Stats comments={count} hearts={hearts} />

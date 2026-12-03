@@ -29,7 +29,10 @@ const looks = (tw) => ({
   starPressed: tw`opacity-60`,
 });
 
-/** What Trackside shows for it: a blog post's title; an update's date and time, with its headline unless it's the date title. */
+/**
+ * What Trackside shows for it: a blog post's title; an update's date and time, with its headline unless it's the date title.
+ * An update isn't called one: only a blog post is named as such (its meta), and each has its Add button's icon (Home).
+ */
 export function named(note) {
   const post = note.fields.post;
   const day = pageHeading(note.key).split(" at ")[0];
@@ -37,7 +40,8 @@ export function named(note) {
   return {
     heading: post ? note.title : pageHeading(note.key),
     headline,
-    meta: post ? `Blog post · ${day}` : "Update",
+    meta: post ? `Blog post · ${day}` : "",
+    icon: post ? "file" : "fileLines",
   };
 }
 
@@ -177,9 +181,13 @@ export function PostCard({
   onPress,
   children,
 }) {
-  const { tw } = useTw();
+  const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
-  const { heading, headline, meta } = named(note);
+  const { heading, headline, meta, icon } = named(note);
+  const blog = !!note.fields.post;
+  const line = [meta, waiting && "waiting to push"].filter(Boolean).join(" · ");
+  // its type's icon, on its date line: an update's heading, or a blog post's meta
+  const mark = <Icon name={icon} color={colors.mute} size={14} />;
   return (
     // a press anywhere its own controls don't take calls onPress; not one accessible element, so VoiceOver still reaches
     // those controls, with the text as the card's button
@@ -196,14 +204,26 @@ export function PostCard({
           onAccessibilityTap={onPress}
           style={tw`flex-1 gap-0.5`}
         >
-          <Text style={s.heading}>{heading}</Text>
+          {blog ? (
+            <Text style={s.heading}>{heading}</Text>
+          ) : (
+            <View style={tw`flex-row items-center gap-1.5`}>
+              {mark}
+              <Text style={s.heading}>{heading}</Text>
+            </View>
+          )}
           {!!headline && <Text style={s.headline}>{headline}</Text>}
           {!!note.fields.summary && (
             <Text numberOfLines={3} style={s.summary}>
               {note.fields.summary}
             </Text>
           )}
-          <Text style={s.meta}>{waiting ? `${meta} · waiting to push` : meta}</Text>
+          {!!line && (
+            <View style={tw`flex-row items-center gap-1.5`}>
+              {blog && mark}
+              <Text style={s.meta}>{line[0].toUpperCase() + line.slice(1)}</Text>
+            </View>
+          )}
           <Stats comments={comments} hearts={hearts} />
           {newest && <Text style={s.newestNote}>In the newest 10: shown anyway</Text>}
         </View>

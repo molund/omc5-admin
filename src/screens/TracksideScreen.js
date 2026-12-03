@@ -5,17 +5,17 @@
 // of them, then send them all together as one change (`comments` in lib/changes.js). The filters show the posts by their
 // saved comments setting, or just the ones changed here, and Featured only (not on the Highlights tab) narrows any of them to the saved featured ones; a press anywhere on a row but its controls opens a preview (the photo, summary and addendums) that steps through the list. Off can't be picked for a
 // post with comments: they'd vanish from Trackside while still on the server, so they're deleted there first.
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk, useDraft } from "../state/desk.js";
 import { listEntries } from "../lib/entries.js";
-import { clock, pageHeading, parseKey } from "../lib/time.js";
-import { isDateTitle, slugsOf } from "../lib/titles.js";
+import { clock, parseKey } from "../lib/time.js";
+import { slugsOf } from "../lib/titles.js";
 import { commentCounts, photoUrl } from "../services/remark42.js";
-import { cachedHearts, refreshHearts } from "../services/hearts.js";
 import { Body, Button, Checkbox, Link, Notice, Segmented } from "../components/ui.js";
 import { Icon } from "../components/Icon";
+import { PostCard, Star, named, usePostStats } from "../components/PostCard.js";
 import { SafeArea } from "../components/SafeArea";
 
 const LABEL = { on: "On", off: "Off", readonly: "Read-only" };
@@ -25,22 +25,10 @@ const NEWEST = 10;
 const FILTERS = ["on", "off", "readonly"];
 
 const looks = (tw) => ({
-  row: tw`gap-2.5 border-b border-line bg-panel px-3 py-3`,
-  // a row while it's pressed, opening its preview
-  rowPressed: tw`opacity-70`,
-  // a row changed here: a stripe in the accent colour down its left
-  changed: [tw`border-l-4 pl-2`, { borderLeftColor: tw.color("accent") }],
-  heading: tw`text-sm font-semibold leading-snug text-ink`,
-  headline: tw`text-sm leading-snug text-ink`,
   meta: tw`text-xs text-mute`,
-  // a count beside its icon (comments, hearts, views), on its own line under a row's meta
-  stat: tw`text-xs text-mute`,
   changedNote: tw`text-xs font-semibold text-accent`,
   // the small name over each of a row's two settings
   settingName: tw`text-xs font-semibold text-mute`,
-  eye: tw`h-11 w-11 items-center justify-center rounded-lg border border-line bg-panel`,
-  // the note on the newest 10, which the star doesn't change yet
-  newestNote: tw`text-xs italic text-mute`,
   list: tw`overflow-hidden rounded-lg border border-line`,
   bar: tw`gap-2.5 rounded-lg border border-line bg-panel p-3`,
   barCount: tw`text-sm font-semibold text-ink`,
@@ -87,32 +75,7 @@ const looks = (tw) => ({
   cardFoot: tw`gap-2.5 border-t border-line px-4 py-3`,
 });
 
-/** What Trackside shows for it: a blog post's title; an update's date and time, with its headline unless it's the date title. */
-function named(note) {
-  const post = note.fields.post;
-  const day = pageHeading(note.key).split(" at ")[0];
-  const headline = !post && note.title && !isDateTitle(note.title) ? note.title : "";
-  return {
-    heading: post ? note.title : pageHeading(note.key),
-    headline,
-    meta: post ? `Blog post · ${day}` : "Update",
-  };
-}
-
 const countLabel = (n) => (n == null ? "Comments not loaded" : n === 1 ? "1 comment" : `${n} comments`);
-const plural = (n, one) => (n === 1 ? `1 ${one}` : `${n} ${one}s`);
-
-/** One of a row's counts after its icon, as on Trackside: comments, hearts or views. */
-function Stat({ icon, value, label }) {
-  const { tw, colors } = useTw();
-  const s = useMemo(() => looks(tw), [tw]);
-  return (
-    <View accessible accessibilityLabel={label} style={tw`flex-row items-center gap-1`}>
-      <Icon name={icon} color={colors.mute} size={14} />
-      <Text style={s.stat}>{value}</Text>
-    </View>
-  );
-}
 
 /** The note's photo and its blocks' photos, in order. */
 const photosOf = (fields) => [fields.photo?.file, ...fields.block.map((b) => b.photo?.file)].filter(Boolean);
@@ -125,23 +88,6 @@ function Setting({ value, onChange, count }) {
     disabled: v === "off" && value !== "off" && count !== 0,
   }));
   return <Segmented options={options} value={value} onChange={onChange} />;
-}
-
-/** The star, for one post: outlined when it isn't featured on Trackside, filled in gold when it is; a press flips it. */
-function Star({ value, onChange, heading }) {
-  const { tw, colors } = useTw();
-  const s = useMemo(() => looks(tw), [tw]);
-  return (
-    <Pressable
-      accessibilityRole="switch"
-      accessibilityLabel={`Feature ${heading} on Trackside`}
-      accessibilityState={{ checked: value }}
-      onPress={() => onChange(!value)}
-      style={({ pressed }) => [s.eye, pressed && tw`opacity-60`]}
-    >
-      <Icon name={value ? "starFilled" : "star"} color={value ? colors.date : colors.mute} size={20} />
-    </Pressable>
-  );
 }
 
 /** A setting with its name over it. */
@@ -286,35 +232,8 @@ export function TracksideScreen({ onReview }) {
   const allNotes = all.map((e) => e.note);
   const slugs = useMemo(() => slugsOf(desk.parsed.notes), [desk.parsed]);
 
-  // the comment counts, once per visit: null until they come, and on failure
-  const [counts, setCounts] = useState(null);
-  const [countError, setCountError] = useState(null);
-  useEffect(() => {
-    let live = true;
-    commentCounts(allNotes.map((n) => slugs.get(n.key)))
-      .then((c) => live && setCounts(c))
-      .catch((e) => live && setCountError(e.message));
-    return () => {
-      live = false;
-    };
-    // the list only matters on the way in
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const countOf = (note) => (counts ? (counts.get(slugs.get(note.key)) ?? 0) : null);
-
-  // the hearts and views (services/hearts.js): the kept ones at once, fetched again at most about once an hour
-  const [hearts, setHearts] = useState(cachedHearts);
-  useEffect(() => {
-    let live = true;
-    refreshHearts(allNotes.map((n) => slugs.get(n.key))).then((h) => live && h && setHearts(h));
-    return () => {
-      live = false;
-    };
-    // the list only matters on the way in
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  // its hearts and views, or nulls before the hearts service's counts have ever come
-  const heartsOf = (note) => ({ h: hearts.hearts[slugs.get(note.key)], v: hearts.views[slugs.get(note.key)] });
+  // the comment counts, hearts and views of every post on the tabs
+  const { countOf, heartsOf, countError, addCounts } = usePostStats(allNotes, slugs);
 
   const saved = (note) => note.fields.comments ?? "on";
   const now = (note) => changes[note.key] ?? saved(note);
@@ -365,7 +284,7 @@ export function TracksideScreen({ onReview }) {
         goingOff.map((n) => slugs.get(n.key)),
         { fresh: true },
       );
-      setCounts((c) => new Map([...(c ?? []), ...now]));
+      addCounts(now);
       const commented = goingOff.filter((n) => (now.get(slugs.get(n.key)) ?? 0) > 0);
       if (!commented.length) return onReview(change, { after: reset });
       const next = { ...changes };
@@ -470,50 +389,20 @@ export function TracksideScreen({ onReview }) {
       ) : (
         <View style={s.list}>
           {shown.map((note) => {
-            const { heading, headline, meta } = named(note);
             const changed = changedKeys.includes(note);
             return (
-              // a press anywhere its own controls (the star, the setting, Undo) don't take opens the preview; not one
-              // accessible element, so VoiceOver still reaches those controls, with the text as the preview's button
-              <Pressable
+              // a press anywhere its own controls (the star, the setting, Undo) don't take opens the preview
+              <PostCard
                 key={note.key}
-                accessible={false}
+                note={note}
+                comments={countOf(note)}
+                hearts={heartsOf(note)}
+                featured={nowStar(note)}
+                onFeatured={(v) => setStarTo(note, v)}
+                newest={newest.has(note.key)}
+                changed={changed}
                 onPress={() => setPreviewKey(note.key)}
-                style={({ pressed }) => [s.row, changed && s.changed, pressed && s.rowPressed]}
               >
-                <View style={tw`flex-row items-start gap-3`}>
-                  <View
-                    accessible
-                    accessibilityRole="button"
-                    accessibilityLabel={`Preview ${heading}`}
-                    onAccessibilityTap={() => setPreviewKey(note.key)}
-                    style={tw`flex-1 gap-0.5`}
-                  >
-                    <Text style={s.heading}>{heading}</Text>
-                    {!!headline && <Text style={s.headline}>{headline}</Text>}
-                    <Text style={s.meta}>{meta}</Text>
-                    {/* comments, hearts and views in Trackside's order, with its icons, on a line of their own */}
-                    <View style={tw`flex-row flex-wrap items-center gap-3`}>
-                      <Stat
-                        icon="comment"
-                        value={countOf(note) ?? "–"}
-                        label={countOf(note) == null ? "Comments not loaded" : plural(countOf(note), "comment")}
-                      />
-                      {heartsOf(note).h != null && (
-                        <>
-                          <Stat icon="heart" value={heartsOf(note).h} label={plural(heartsOf(note).h, "heart")} />
-                          <Stat
-                            icon="eye"
-                            value={heartsOf(note).v ?? 0}
-                            label={plural(heartsOf(note).v ?? 0, "view")}
-                          />
-                        </>
-                      )}
-                    </View>
-                    {newest.has(note.key) && <Text style={s.newestNote}>In the newest 10: shown anyway</Text>}
-                  </View>
-                  <Star value={nowStar(note)} onChange={(v) => setStarTo(note, v)} heading={heading} />
-                </View>
                 {/* takes its own presses, so a greyed-out Off or the space around the setting doesn't open the preview */}
                 <View onStartShouldSetResponder={() => true}>
                   <Named name="Comments">
@@ -544,7 +433,7 @@ export function TracksideScreen({ onReview }) {
                     />
                   </View>
                 )}
-              </Pressable>
+              </PostCard>
             );
           })}
         </View>

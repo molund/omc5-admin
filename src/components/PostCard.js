@@ -1,0 +1,172 @@
+// A post's card, as the Trackside page lists them: its heading (a blog post's title, or an update's date with its
+// headline), what it is, its comments, hearts and views with the site's icons, and its star. A press anywhere the card's
+// own controls don't take calls onPress. usePostStats fetches the counts the cards show.
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { useTw } from "../theme/tw.js";
+import { pageHeading } from "../lib/time.js";
+import { isDateTitle } from "../lib/titles.js";
+import { commentCounts } from "../services/remark42.js";
+import { cachedHearts, refreshHearts } from "../services/hearts.js";
+import { Icon } from "./Icon";
+
+const looks = (tw) => ({
+  row: tw`gap-2.5 border-b border-line bg-panel px-3 py-3`,
+  // a row while it's pressed
+  rowPressed: tw`opacity-70`,
+  // a row changed here: a stripe in the accent colour down its left
+  changed: [tw`border-l-4 pl-2`, { borderLeftColor: tw.color("accent") }],
+  heading: tw`text-sm font-semibold leading-snug text-ink`,
+  headline: tw`text-sm leading-snug text-ink`,
+  meta: tw`text-xs text-mute`,
+  // a count beside its icon (comments, hearts, views), on its own line under a row's meta
+  stat: tw`text-xs text-mute`,
+  // the note on the newest 10, which the star doesn't change yet
+  newestNote: tw`text-xs italic text-mute`,
+  star: tw`h-11 w-11 items-center justify-center rounded-lg border border-line bg-panel`,
+  starPressed: tw`opacity-60`,
+});
+
+/** What Trackside shows for it: a blog post's title; an update's date and time, with its headline unless it's the date title. */
+export function named(note) {
+  const post = note.fields.post;
+  const day = pageHeading(note.key).split(" at ")[0];
+  const headline = !post && note.title && !isDateTitle(note.title) ? note.title : "";
+  return {
+    heading: post ? note.title : pageHeading(note.key),
+    headline,
+    meta: post ? `Blog post · ${day}` : "Update",
+  };
+}
+
+const plural = (n, one) => (n === 1 ? `1 ${one}` : `${n} ${one}s`);
+
+/**
+ * The comment counts (once per visit: null until they come, and on failure) and the hearts and views (the kept ones at
+ * once, fetched again at most about once an hour) of the given posts.
+ * @param {object[]} notes The posts whose counts are fetched, on the way in.
+ * @param {Map<string, string>} slugs Their slugs by note key (slugsOf in lib/titles.js).
+ */
+export function usePostStats(notes, slugs) {
+  const [counts, setCounts] = useState(null);
+  const [countError, setCountError] = useState(null);
+  useEffect(() => {
+    let live = true;
+    commentCounts(notes.map((n) => slugs.get(n.key)))
+      .then((c) => live && setCounts(c))
+      .catch((e) => live && setCountError(e.message));
+    return () => {
+      live = false;
+    };
+    // the list only matters on the way in
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [hearts, setHearts] = useState(cachedHearts);
+  useEffect(() => {
+    let live = true;
+    refreshHearts(notes.map((n) => slugs.get(n.key))).then((h) => live && h && setHearts(h));
+    return () => {
+      live = false;
+    };
+    // the list only matters on the way in
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return {
+    countError,
+    /** Its comment count, or null until the counts come. */
+    countOf: (note) => (counts ? (counts.get(slugs.get(note.key)) ?? 0) : null),
+    /** Its hearts and views, or nulls before the hearts service's counts have ever come. */
+    heartsOf: (note) => ({ h: hearts.hearts[slugs.get(note.key)], v: hearts.views[slugs.get(note.key)] }),
+    /** Fresher counts, by slug, over the ones there are. */
+    addCounts: (fresh) => setCounts((c) => new Map([...(c ?? []), ...fresh])),
+  };
+}
+
+/** One of a card's counts after its icon, as on Trackside: comments, hearts or views. */
+function Stat({ icon, value, label }) {
+  const { tw, colors } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  return (
+    <View accessible accessibilityLabel={label} style={tw`flex-row items-center gap-1`}>
+      <Icon name={icon} color={colors.mute} size={14} />
+      <Text style={s.stat}>{value}</Text>
+    </View>
+  );
+}
+
+/** The star, for one post: outlined when it isn't featured on Trackside, filled in gold when it is; a press flips it. */
+export function Star({ value, onChange, heading }) {
+  const { tw, colors } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={`Feature ${heading} on Trackside`}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      style={({ pressed }) => [s.star, pressed && s.starPressed]}
+    >
+      <Icon name={value ? "starFilled" : "star"} color={value ? colors.date : colors.mute} size={20} />
+    </Pressable>
+  );
+}
+
+/**
+ * @param {object} props
+ * @param {object} props.note The update or blog post.
+ * @param {number|null} props.comments Its comment count, or null before it's known.
+ * @param {{ h?: number, v?: number }} props.hearts Its hearts and views (usePostStats' heartsOf).
+ * @param {boolean} props.featured Its star, as it is now.
+ * @param {(on: boolean) => void} props.onFeatured
+ * @param {boolean} [props.newest] In the newest 10, which /trackside/ shows starred or not.
+ * @param {boolean} [props.changed] Changed here: the accent stripe.
+ * @param {() => void} props.onPress
+ * @param {React.ReactNode} [props.children] What goes under the card's top row.
+ */
+export function PostCard({ note, comments, hearts, featured, onFeatured, newest, changed, onPress, children }) {
+  const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  const { heading, headline, meta } = named(note);
+  return (
+    // a press anywhere its own controls don't take calls onPress; not one accessible element, so VoiceOver still reaches
+    // those controls, with the text as the card's button
+    <Pressable
+      accessible={false}
+      onPress={onPress}
+      style={({ pressed }) => [s.row, changed && s.changed, pressed && s.rowPressed]}
+    >
+      <View style={tw`flex-row items-start gap-3`}>
+        <View
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={`Preview ${heading}`}
+          onAccessibilityTap={onPress}
+          style={tw`flex-1 gap-0.5`}
+        >
+          <Text style={s.heading}>{heading}</Text>
+          {!!headline && <Text style={s.headline}>{headline}</Text>}
+          <Text style={s.meta}>{meta}</Text>
+          {/* comments, hearts and views in Trackside's order, with its icons, on a line of their own */}
+          <View style={tw`flex-row flex-wrap items-center gap-3`}>
+            <Stat
+              icon="comment"
+              value={comments ?? "–"}
+              label={comments == null ? "Comments not loaded" : plural(comments, "comment")}
+            />
+            {hearts.h != null && (
+              <>
+                <Stat icon="heart" value={hearts.h} label={plural(hearts.h, "heart")} />
+                <Stat icon="eye" value={hearts.v ?? 0} label={plural(hearts.v ?? 0, "view")} />
+              </>
+            )}
+          </View>
+          {newest && <Text style={s.newestNote}>In the newest 10: shown anyway</Text>}
+        </View>
+        <Star value={featured} onChange={onFeatured} heading={heading} />
+      </View>
+      {children}
+    </Pressable>
+  );
+}

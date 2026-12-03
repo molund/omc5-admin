@@ -17,7 +17,7 @@ import { listEntries, waitingAt } from "../lib/entries.js";
 import { clock, parseKey } from "../lib/time.js";
 import { slugsOf } from "../lib/titles.js";
 import { inline } from "../lib/inline.js";
-import { commentCounts, photoUrl } from "../services/remark42.js";
+import { commentCounts, photoUrl, threadUrl } from "../services/remark42.js";
 import { Body, Button, Checkbox, Link, Notice, Segmented } from "../components/ui.js";
 import { Icon } from "../components/Icon";
 import { PostCard, Star, Stats, named, usePostStats } from "../components/PostCard.js";
@@ -124,6 +124,7 @@ function Preview({
   onChange,
   count,
   hearts,
+  url,
   featured,
   onFeatured,
   onEdit,
@@ -168,6 +169,8 @@ function Preview({
             <Text style={s.cardHeading}>{heading}</Text>
             {!!headline && <Text style={s.cardHeadline}>{headline}</Text>}
             <Stats comments={count} hearts={hearts} />
+            {/* its own page on the site; none while it's waiting to push */}
+            {!!url && <Link href={url} title="Open on the site ›" />}
             {photo && <Image source={{ uri: photoUrl(photo) }} resizeMode="cover" style={s.photo} />}
             <Marked text={note.fields.summary} style={s.summary} />
             {/* the paragraphs and photos under it, in order; the photo already shown at the top isn't shown twice */}
@@ -266,6 +269,9 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
   const notes = ofKind(kind).map((e) => e.note);
   const allNotes = all.map((e) => e.note);
   const slugs = useMemo(() => slugsOf(desk.parsed.notes), [desk.parsed]);
+  // its own page on the site (the address its comment thread uses too), or null while it's waiting to push: no page yet
+  const pageOf = (note) =>
+    waitingAt(desk.changes, note.key) || !slugs.get(note.key) ? null : threadUrl(slugs.get(note.key));
 
   // the comment counts, hearts and views of every post on the tabs
   const { countOf, heartsOf, countError, addCounts } = usePostStats(allNotes, slugs);
@@ -444,6 +450,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
                 newest={!limit && newest.has(note.key)}
                 changed={changed}
                 waiting={!!waitingAt(desk.changes, note.key)}
+                url={pageOf(note)}
                 onPress={() => setPreviewKey(note.key)}
               >
                 <Text style={s.commentsSetting}>{ON_CARD[now(note)]}</Text>
@@ -488,6 +495,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
           onChange={(v) => setTo(previewed, v)}
           count={countOf(previewed)}
           hearts={heartsOf(previewed)}
+          url={pageOf(previewed)}
           featured={nowStar(previewed)}
           onFeatured={(v) => setStarTo(previewed, v)}
           // the star and comments changed here stay in their draft, so going off to edit the post loses nothing

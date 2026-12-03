@@ -96,6 +96,30 @@ function Stat({ icon, value, label }) {
   );
 }
 
+/**
+ * A post's comments, hearts and views in Trackside's order, with its icons, on a line of their own: on its card and in its
+ * preview. The hearts and views only once the hearts service's counts have come.
+ * @param {{ comments: number|null, hearts: { h?: number, v?: number } }} props
+ */
+export function Stats({ comments, hearts }) {
+  const { tw } = useTw();
+  return (
+    <View style={tw`flex-row flex-wrap items-center gap-3`}>
+      <Stat
+        icon="comment"
+        value={comments ?? "–"}
+        label={comments == null ? "Comments not loaded" : plural(comments, "comment")}
+      />
+      {hearts.h != null && (
+        <>
+          <Stat icon="heart" value={hearts.h} label={plural(hearts.h, "heart")} />
+          <Stat icon="eye" value={hearts.v ?? 0} label={plural(hearts.v ?? 0, "view")} />
+        </>
+      )}
+    </View>
+  );
+}
+
 /** The star, for one post: outlined when it isn't featured on Trackside, filled in gold when it is; a press flips it. */
 export function Star({ value, onChange, heading }) {
   const { tw, colors } = useTw();
@@ -160,20 +184,7 @@ export function PostCard({
           <Text style={s.heading}>{heading}</Text>
           {!!headline && <Text style={s.headline}>{headline}</Text>}
           <Text style={s.meta}>{waiting ? `${meta} · waiting to push` : meta}</Text>
-          {/* comments, hearts and views in Trackside's order, with its icons, on a line of their own */}
-          <View style={tw`flex-row flex-wrap items-center gap-3`}>
-            <Stat
-              icon="comment"
-              value={comments ?? "–"}
-              label={comments == null ? "Comments not loaded" : plural(comments, "comment")}
-            />
-            {hearts.h != null && (
-              <>
-                <Stat icon="heart" value={hearts.h} label={plural(hearts.h, "heart")} />
-                <Stat icon="eye" value={hearts.v ?? 0} label={plural(hearts.v ?? 0, "view")} />
-              </>
-            )}
-          </View>
+          <Stats comments={comments} hearts={hearts} />
           {newest && <Text style={s.newestNote}>In the newest 10: shown anyway</Text>}
         </View>
         <Star value={featured} onChange={onFeatured} heading={heading} />

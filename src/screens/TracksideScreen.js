@@ -20,7 +20,7 @@ import { slugsOf } from "../lib/titles.js";
 import { commentCounts, photoUrl } from "../services/remark42.js";
 import { Body, Button, Checkbox, Link, Notice, Segmented } from "../components/ui.js";
 import { Icon } from "../components/Icon";
-import { PostCard, Star, named, usePostStats } from "../components/PostCard.js";
+import { PostCard, Star, Stats, named, usePostStats } from "../components/PostCard.js";
 import { SafeArea } from "../components/SafeArea";
 import { EntryRow, countsOf } from "./EntriesScreen.js";
 
@@ -99,7 +99,7 @@ function Setting({ value, onChange, count }) {
 }
 
 /** The post as Trackside shows it, stepping through the list, with its settings under it and Edit to open its editor. */
-function Preview({ note, place, onStep, value, onChange, count, featured, onFeatured, onEdit, onClose }) {
+function Preview({ note, place, onStep, value, onChange, count, hearts, featured, onFeatured, onEdit, onClose }) {
   const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const { heading, headline, meta } = named(note);
@@ -137,6 +137,7 @@ function Preview({ note, place, onStep, value, onChange, count, featured, onFeat
             <Text style={s.meta}>{meta}</Text>
             <Text style={s.cardHeading}>{heading}</Text>
             {!!headline && <Text style={s.cardHeadline}>{headline}</Text>}
+            <Stats comments={count} hearts={hearts} />
             {photo && <Image source={{ uri: photoUrl(photo) }} resizeMode="cover" style={s.photo} />}
             <Text style={s.summary}>{note.fields.summary}</Text>
             {/* the paragraphs and photos under it, in order; the photo already shown at the top isn't shown twice */}
@@ -471,6 +472,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
           value={now(previewed)}
           onChange={(v) => setTo(previewed, v)}
           count={countOf(previewed)}
+          hearts={heartsOf(previewed)}
           featured={nowStar(previewed)}
           onFeatured={(v) => setStarTo(previewed, v)}
           // the star and comments changed here stay in their draft, so going off to edit the post loses nothing

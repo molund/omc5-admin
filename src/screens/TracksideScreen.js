@@ -10,8 +10,8 @@
 // just the ones changed here, and Featured only (not on the Highlights tab) narrows any of them to the saved featured
 // ones. Off can't be picked for a post with comments: they'd vanish from Trackside while still on the server, so they're
 // deleted there first.
-import { useMemo, useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, AppState, Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk, useDraft } from "../state/desk.js";
 import { listEntries, waitingAt } from "../lib/entries.js";
@@ -87,6 +87,10 @@ const looks = (tw) => ({
   cardFootMin: tw`border-t border-line px-4 py-2`,
 });
 
+// away from the app this long (in the background, or on another tab on the web) and the preview refreshes when it's back:
+// a web view left for hours can come back white
+const STALE_AFTER = 20 * 60 * 1000;
+
 // the storage key for whether the preview's bottom panel is open
 const FOOT_OPEN = "previewFootOpen";
 
@@ -150,23 +154,33 @@ function Preview({
     setFootOpen(open);
     save(FOOT_OPEN, open);
   };
+  // Refresh's own steps: the page again, and its comments, hearts and views, here and on its card
+  const reload = () => {
+    setRefreshing(true);
+    setFresh(Date.now());
+    onRefresh();
+  };
+  // back in the app after STALE_AFTER or more away: Refresh, as if pressed (the latest reload, so its onRefresh is current)
+  const reloadRef = useRef(reload);
+  reloadRef.current = reload;
+  useEffect(() => {
+    let left = null;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state !== "active") left ??= Date.now();
+      else {
+        if (left != null && Date.now() - left >= STALE_AFTER) reloadRef.current();
+        left = null;
+      }
+    });
+    return () => sub.remove();
+  }, []);
   // Refresh: a browser's reload arrow, a spinner in its place until the page has loaded again
   const refresh = refreshing ? (
     <View style={s.step}>
       <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="Refreshing" />
     </View>
   ) : (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Refresh"
-      onPress={() => {
-        setRefreshing(true);
-        setFresh(Date.now());
-        // and its comments, hearts and views, here and on its card
-        onRefresh();
-      }}
-      style={s.step}
-    >
+    <Pressable accessibilityRole="button" accessibilityLabel="Refresh" onPress={reload} style={s.step}>
       <Icon name="reload" color={colors["button-ink"]} size={20} />
     </Pressable>
   );

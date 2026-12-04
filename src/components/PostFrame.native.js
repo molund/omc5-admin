@@ -37,8 +37,10 @@ true;`;
 export function PostFrame({ url, fresh, onLoad, style }) {
   // when the post came back after a sign-in (SIGNED_IN)
   const [back, setBack] = useState(0);
-  // when this page was asked for: new for each post, each Refresh and each sign-in
-  const asked = useMemo(() => Date.now(), [url, fresh, back]);
+  // when iOS ended the web view's page while the app was away (it then comes back white)
+  const [ended, setEnded] = useState(0);
+  // when this page was asked for: new for each post, each Refresh, each sign-in and each time iOS ended it
+  const asked = useMemo(() => Date.now(), [url, fresh, back, ended]);
   // views=true: the page shows its views, which readers don't see yet (src/lib/hearts.js in molund/omc5)
   const src = `${url}?embed&views=true&r=${asked}`;
   return (
@@ -49,6 +51,8 @@ export function PostFrame({ url, fresh, onLoad, style }) {
       injectedJavaScriptBeforeContentLoaded={SCALED}
       // the page has loaded, or failed to: either way, it's done
       onLoadEnd={() => onLoad?.()}
+      // iOS ended the page's process (often in the background, to free memory): the page again, at a new address
+      onContentProcessDidTerminate={() => setEnded(Date.now())}
       // the sign-in kept between visits, as in a browser
       sharedCookiesEnabled
       // the post's page, what it loads in frames (the comment box), and the sign-in stay here; any other page the post

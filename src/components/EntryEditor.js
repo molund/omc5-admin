@@ -1,7 +1,7 @@
 // Changing something already saved: an update or blog post (its time stamp is locked, because its comment thread and page
 // anchor come from it), a follow-up, or a position record. It makes an ordinary change: reviewed, kept on this device and
 // not on the site until it's pushed.
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
@@ -24,6 +24,11 @@ import { TitleField, titleProblems } from "./TitleField.js";
 import { CommentsSwitch } from "./CommentsSwitch.js";
 import { emptyWalk, FilledNotice, unusedPhotos, WalkNotes, WalkSwitch } from "./WalkNotes.js";
 import { Body, Button, Confirm, Label, Notice, Panel, Row } from "./ui.js";
+
+const looks = (tw) => ({
+  // the list of addendums in the Editing card, under a line that sets it off from the post's own time stamp
+  addendums: tw`gap-2 border-t border-line pt-3`,
+});
 
 const TYPE = { update: "Update", blog: "Blog post", position: "Position", followup: "Addendum" };
 
@@ -87,6 +92,7 @@ function deleteWarning(target, note, address, fu) {
  */
 export function EntryEditor({ target, draft: d, update, onClose, onReview, noDelete, noBack, onSwitch, onOpen }) {
   const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
   const [asking, setAsking] = useState(false); // Delete was pressed, and wants its confirmation
   const [filled, setFilled] = useState(null); // the AI reply's problems, after filling in
@@ -107,6 +113,32 @@ export function EntryEditor({ target, draft: d, update, onClose, onReview, noDel
             {target.type === "position" ? "" : ". Locked: its comment thread and links come from it."}
           </Body>
         )
+      )}
+      {/* its addendums, oldest first as the site lists them, each opening its own editor (the edits here stay in this
+          page's draft meanwhile): in the card that says what's being edited, as it's either the post or one of these */}
+      {!gone && (target.type === "update" || target.type === "blog") && onOpen && note.followUps.length > 0 && (
+        <View style={s.addendums}>
+          <Label>{`Addendums (${note.followUps.length})`}</Label>
+          {[...note.followUps]
+            .sort((a, b) => compareKeys(a.key, b.key))
+            .map((f) => (
+              <Row key={f.key}>
+                <View style={tw`flex-1 gap-0.5`}>
+                  <Body small mute>
+                    {clock(f.key)}
+                  </Body>
+                  <Body small numberOfLines={2}>
+                    {plainText(f.fields.summary)}
+                  </Body>
+                </View>
+                <Button
+                  small
+                  title="Edit ›"
+                  onPress={() => onOpen({ type: "followup", key: f.key, noteKey: note.key })}
+                />
+              </Row>
+            ))}
+        </View>
       )}
     </Panel>
   );
@@ -286,32 +318,6 @@ export function EntryEditor({ target, draft: d, update, onClose, onReview, noDel
           onChange={(comments) => update({ comments })}
           editing
         />
-      )}
-      {/* its addendums, oldest first as the site lists them, each opening its own editor; the edits here stay in this
-          page's draft meanwhile */}
-      {(target.type === "update" || isPost) && onOpen && note.followUps.length > 0 && (
-        <Panel>
-          <Label>{`Addendums (${note.followUps.length})`}</Label>
-          {[...note.followUps]
-            .sort((a, b) => compareKeys(a.key, b.key))
-            .map((f) => (
-              <Row key={f.key}>
-                <View style={tw`flex-1 gap-0.5`}>
-                  <Body small mute>
-                    {clock(f.key)}
-                  </Body>
-                  <Body small numberOfLines={2}>
-                    {plainText(f.fields.summary)}
-                  </Body>
-                </View>
-                <Button
-                  small
-                  title="Edit ›"
-                  onPress={() => onOpen({ type: "followup", key: f.key, noteKey: note.key })}
-                />
-              </Row>
-            ))}
-        </Panel>
       )}
       {/* a blog post has no step, so its notes aren't in a step box */}
       {isPost && <NoteToSelf value={memo} onChange={(m) => update({ memo: m })} />}

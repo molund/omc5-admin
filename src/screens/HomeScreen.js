@@ -23,7 +23,6 @@ const looks = (tw) => ({
   postsFoot: tw`border-t border-line pt-3`,
   // Advanced's line: small and muted, so its pages stay out of the way
   advanced: tw`py-1 text-sm font-semibold text-mute`,
-  advancedLinks: tw`pl-4`,
 });
 
 /**
@@ -84,9 +83,9 @@ export function HomeScreen({ go, onOpen, onReview }) {
           <Text style={s.advanced}>{`${advanced ? "▾" : "▸"} Advanced`}</Text>
         </Pressable>
         {advanced && (
-          <View style={[tw`items-start`, s.advancedLinks]}>
-            <Button kind="link" small title="Edit card ›" onPress={() => go("editcard")} />
-            <Button kind="link" small title="Velocity details ›" onPress={() => go("velocity")} />
+          <View style={tw`mt-2 flex-row gap-2`}>
+            {add("Edit card", "editcard", "wrench")}
+            {add("Velocity details", "velocity", "hourglassLine")}
           </View>
         )}
       </View>

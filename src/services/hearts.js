@@ -1,7 +1,6 @@
 // The hearts and views of each update and blog post, from the site's hearts service (molund/omc5's hearts/, at
 // comments.olund.ca/hearts/), for the Trackside page. Kept on the phone so they show at once, and fetched again only when
-// they're over an hour old or a note is missing from them. Asks for the views (`"views": true`), which the service sends
-// whether or not they're public yet. Anywhere the request can't be made, the kept ones stay.
+// they're over an hour old or a note is missing from them. Anywhere the request can't be made, the kept ones stay.
 import { load, save } from "../platform/storage";
 
 const KEY = "hearts";
@@ -40,7 +39,7 @@ export async function refreshHearts(slugs, { fresh = false } = {}) {
       const res = await fetch(URL, {
         method: "POST",
         headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify({ slugs: batch, views: true }),
+        body: JSON.stringify({ slugs: batch }),
       });
       if (!res.ok) return null;
       const r = await res.json();

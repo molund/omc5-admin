@@ -31,7 +31,7 @@ const PING = `window.ReactNativeWebView.postMessage("alive"); true;`;
 
 /**
  * The page's HTML is never a copy kept on this device: each load (opening, stepping to another post, a new `fresh`) asks
- * for it at an address of its own, `?embed&views=true&r=<time>`. Its images, CSS and JS keep their own addresses, so
+ * for it at an address of its own, `?embed&r=<time>`. Its images, CSS and JS keep their own addresses, so
  * they still come from the cache. GitHub Pages' own cache (its CDN, up to 10 minutes) goes by the address without the
  * query, and can't be skipped from here.
  * @param {{ url: string, fresh?: number, onLoad?: () => void, style?: object }} props The post's page (threadUrl in
@@ -62,8 +62,7 @@ export function PostFrame({ url, fresh, onLoad, style }) {
       clearTimeout(waiting.current);
     };
   }, []);
-  // views=true: the page shows its views, which readers don't see yet (src/lib/hearts.js in molund/omc5)
-  const src = `${url}?embed&views=true&r=${asked}`;
+  const src = `${url}?embed&r=${asked}`;
   return (
     <WebView
       ref={view}

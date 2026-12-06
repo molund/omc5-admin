@@ -1,5 +1,5 @@
 // Home: where the Leash Log opens. The progress card as the site shows it now, with how long its text shows, a button for each way to add something, Advanced
-// (closed: Edit card and Velocity details), and the newest posts (the Posts page's cards), with the way to all of them. Each
+// (closed: Edit card and Velocity data), and the newest posts (the Posts page's cards), with the way to all of them. Each
 // button opens its page (App.js), and Back comes home again.
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";

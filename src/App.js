@@ -43,7 +43,7 @@ const PAGES = {
     about:
       "Updates and blog posts, newest first. Tap one to read it or edit it, change its star or comments, then send those all together.",
   },
-  velocity: { title: "Velocity details" },
+  velocity: { title: "Velocity data" },
   sync: { title: "GitHub sync" },
   entry: { title: "Edit" },
   waiting: { title: "Waiting change" },

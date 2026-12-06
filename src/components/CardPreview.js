@@ -50,7 +50,7 @@ function Figure({ children, textStyle, color, drop }) {
 // the site's card is 276 wide. With larger text (the phone's text size setting) the card grows by as much, so its lines break where
 // they do at the normal size: at 135%, the velocity line is 252 wide against the 248 inside a 276 card, and would wrap
 const CARD_WIDTH = 276;
-const cardWidth = () => Math.round(CARD_WIDTH * (Platform.OS === "web" ? 1 : Math.max(1, PixelRatio.getFontScale())));
+const cardWidth = () => Math.round(CARD_WIDTH * Math.max(1, PixelRatio.getFontScale()));
 
 // where the card's button goes on the site: the update's comments, or Trackside
 const buttonUrl = (card) =>

@@ -22,6 +22,13 @@
   body {
     min-height: 100%;
   }
+  /* on an iPhone, the root font is the system body size, which follows the Text Size setting: the app scales its text by it
+     (src/platform/reactNative.web.js) */
+  @supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+    html {
+      font: -apple-system-body;
+    }
+  }
   body {
     background: var(--bg);
     color: var(--ink);

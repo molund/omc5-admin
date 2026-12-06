@@ -23,7 +23,8 @@ await build({
   format: "iife",
   target: "es2020",
   outfile: `${root}dist/app.js`,
-  alias: { "react-native": "react-native-web" },
+  // react-native-web, with text that follows the iPhone's Text Size setting (src/platform/reactNative.web.js)
+  alias: { "react-native": "./src/platform/reactNative.web.js" },
   resolveExtensions: [".web.js", ".js", ".jsx", ".json"],
   // the header's logo goes in the bundle as a data URL, which react-native-web's Image takes as its source
   loader: { ".js": "jsx", ".png": "dataurl" },

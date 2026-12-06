@@ -1,4 +1,4 @@
-// Home: where the Leash Log opens. The progress card as the site shows it now, a button for each way to add something, Advanced
+// Home: where the Leash Log opens. The progress card as the site shows it now, with how long its text shows, a button for each way to add something, Advanced
 // (closed: Edit card and Velocity details), and the newest posts (the Posts page's cards), with the way to all of them. Each
 // button opens its page (App.js), and Back comes home again.
 import { useMemo, useState } from "react";
@@ -6,6 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
 import { recentUpdates } from "../lib/entries.js";
+import { shortDate, todayKey } from "../lib/time.js";
 import { Body, Button, Label, Panel } from "../components/ui.js";
 import { CardPreview } from "../components/CardPreview.js";
 import { cardFor } from "../lib/card.js";
@@ -36,6 +37,7 @@ export function HomeScreen({ go, onOpen, onReview }) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
+  const card = desk.text != null ? cardFor(desk.text, desk.deskText) : null;
   const [advanced, setAdvanced] = useState(advancedOpen);
   const toggleAdvanced = () => setAdvanced((advancedOpen = !advanced));
   // a follow-up adds to an update from today or yesterday (blog posts don't count)
@@ -45,8 +47,17 @@ export function HomeScreen({ go, onOpen, onReview }) {
   );
   return (
     <View style={tw`gap-3.5`}>
-      {/* the card as the working copy leaves it, drawn like the site's */}
-      {desk.text != null && <CardPreview card={cardFor(desk.text, desk.deskText)} label="" live />}
+      {/* the card as the working copy leaves it, drawn like the site's, and how long its text shows */}
+      {card && (
+        <View style={tw`gap-1.5`}>
+          <CardPreview card={card} label="" live />
+          <Body small mute>
+            {card.text
+              ? `Card text shows until the end of ${card.cardTextUntil === todayKey() ? "today" : shortDate(card.cardTextUntil)}`
+              : "No card text: the card shows only the figures"}
+          </Body>
+        </View>
+      )}
       <View style={tw`gap-2`}>
         <Label>Add</Label>
         <View style={tw`flex-row gap-2`}>

@@ -2,7 +2,8 @@
 // changes are: up to date, some waiting (with Push), on their way to main, live, or a problem. Pressing it opens the GitHub
 // sync panel (SyncPanel: the Outbox) at the top of whatever page is showing, pushing the page down, and pressing it again
 // closes it; its Push opens the panel on the push's confirmation, so a push still asks first (and on the phone, Face ID).
-// There's no Push during a review.
+// There's no Push during a review. While it waits for an answer (changes to push, a problem, or Done once they're live), the
+// panel opens by itself (useSyncState's `asks`), until it's closed.
 import { useContext, useEffect, useMemo } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -63,6 +64,22 @@ function stateOf(desk, landing) {
 }
 
 /**
+ * What the bar says now (stateOf), or null before the Leash Log's copy is read, with `asks`: whether it's waiting for an answer
+ * (Push, a problem, Done), and `key`, which changes with what it says.
+ */
+export function useSyncState() {
+  const desk = useDesk();
+  const landing = useContext(LandingContext);
+  if (!desk.ready) return null;
+  const st = stateOf(desk, landing);
+  return {
+    ...st,
+    asks: st.tone === "problem" || !!st.push || !!st.done,
+    key: `${st.tone}:${st.words}:${st.more ?? ""}`,
+  };
+}
+
+/**
  * @param {object} props
  * @param {boolean} props.open Whether the panel is open under it.
  * @param {() => void} props.onToggle Opens or closes the panel.
@@ -73,9 +90,8 @@ export function SyncBar({ open, onToggle, onPush, canPush = true }) {
   const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
-  const landing = useContext(LandingContext);
-  if (!desk.ready) return null;
-  const st = stateOf(desk, landing);
+  const st = useSyncState();
+  if (!st) return null;
   const problem = st.tone === "problem";
   const dot = problem ? s.dotProblem : st.tone === "going" ? s.dotOn : s.dot[st.tone];
   return (
@@ -102,13 +118,13 @@ export function SyncBar({ open, onToggle, onPush, canPush = true }) {
 }
 
 /**
- * The GitHub sync panel, at the top of the page under the bar: the Outbox. Opening it scrolls the page back to the top, where
- * it is. Its props are the Outbox's.
+ * The GitHub sync panel, at the top of the page under the bar: the Outbox. Opened from the bar (`toTop`), it scrolls the page
+ * back to the top, where it is; opening by itself, it leaves the page where it is. Its other props are the Outbox's.
  */
-export function SyncPanel(props) {
+export function SyncPanel({ toTop, ...props }) {
   const frame = useContext(BackContext);
   useEffect(() => {
-    frame?.toTop?.();
+    if (toTop) frame?.toTop?.();
   }, []);
   return <Outbox {...props} />;
 }

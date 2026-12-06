@@ -24,7 +24,7 @@ import { SettingsScreen } from "./screens/SettingsScreen.js";
 import { Icon } from "./components/Icon";
 import { useBack } from "./components/backContext.js";
 import { SyncFollower } from "./components/Outbox.js";
-import { SyncBar, SyncPanel } from "./components/SyncBar.js";
+import { SyncBar, SyncPanel, useSyncState } from "./components/SyncBar.js";
 
 // the pages over Home: their titles, and for the ways to add something, what each one is
 const PAGES = {
@@ -73,6 +73,14 @@ function Desk() {
   // the GitHub sync panel, open at the top of the page: { push } with `push` on the push's confirmation, and `n` to open it
   // afresh there when the bar's Push is pressed with the panel already open
   const [sync, setSync] = useState(null);
+  // while the bar waits for an answer, the panel is open by itself, unless it was closed while the bar said the same thing
+  const syncState = useSyncState();
+  const [closedAt, setClosedAt] = useState(null);
+  const syncOpen = sync ?? (syncState?.asks && closedAt !== syncState.key ? { push: false, n: 0, auto: true } : null);
+  const closeSync = () => {
+    setSync(null);
+    setClosedAt(syncState?.key ?? null);
+  };
   const reopened = top.page === "waiting" ? desk.changes.find((c) => c.id === top.id) : null;
   const startReview = (change, opts = {}) => setReview({ change, ...opts });
   const reopen = (change) => {
@@ -130,15 +138,15 @@ function Desk() {
   // the bar opens and closes its panel; its Push opens it on the push's confirmation
   const bar = (
     <SyncBar
-      open={!!sync}
-      onToggle={() => setSync(sync ? null : { push: false, n: 0 })}
+      open={!!syncOpen}
+      onToggle={() => (syncOpen ? closeSync() : setSync({ push: false, n: 0 }))}
       onPush={() => setSync({ push: true, n: (sync?.n ?? 0) + 1 })}
       canPush={!review}
     />
   );
   // the panel's own ways to another page close it on the way
   const leaveSync = (f) => (arg) => {
-    setSync(null);
+    closeSync();
     f(arg);
   };
 
@@ -147,10 +155,11 @@ function Desk() {
       <ZoomScope>
         <Back back={review || stack.length > 1 ? back : null} depth={stack.length - 1 + (review ? 1 : 0)} />
         <View style={[tw`w-full gap-3.5 self-center py-5`, { maxWidth: 640 }]}>
-          {sync && desk.ready && (
+          {syncOpen && desk.ready && (
             <SyncPanel
-              key={sync.n}
-              confirmPush={sync.push}
+              key={syncOpen.n}
+              toTop={!syncOpen.auto}
+              confirmPush={syncOpen.push}
               onSettings={leaveSync(() => go("settings"))}
               onEdit={leaveSync(reopen)}
             />

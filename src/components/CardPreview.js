@@ -3,10 +3,11 @@
 // the site's dark card when the app is light, and its light card when the app is dark. Nothing here is pressed, so it has
 // no close button, unlike the site's.
 import { useState } from "react";
-import { Image, PixelRatio, Platform, Text, View } from "react-native";
+import { Image, Linking, PixelRatio, Platform, Pressable, Text, View } from "react-native";
 import { ThemeContext, themes, useTw } from "../theme/tw.js";
 import { cardAsOf } from "../lib/time.js";
 import { inline } from "../lib/inline.js";
+import { threadUrl } from "../services/remark42.js";
 import { Icon } from "./Icon";
 import { Sparkline } from "./Sparkline";
 import { Label } from "./ui.js";
@@ -51,7 +52,14 @@ function Figure({ children, textStyle, color, drop }) {
 const CARD_WIDTH = 276;
 const cardWidth = () => Math.round(CARD_WIDTH * (Platform.OS === "web" ? 1 : Math.max(1, PixelRatio.getFontScale())));
 
-function Card({ card }) {
+// where the card's button goes on the site: the update's comments, or Trackside
+const buttonUrl = (card) =>
+  card.button === "comments" && card.cardTextFrom
+    ? `${threadUrl(card.cardTextFrom)}#comments`
+    : threadUrl("").slice(0, -1); // "…/trackside/"
+
+/** With `live`, its button opens that page on the site (Home's card); otherwise the card is only a picture. */
+function Card({ card, live }) {
   const { tw, colors } = useTw();
   const [logoFailed, setLogoFailed] = useState(false);
   const when = cardAsOf(card.updated);
@@ -136,31 +144,42 @@ function Card({ card }) {
           ))}
         </Text>
       ) : null}
-      {card.button === "comments" ? (
-        <View style={tw`mt-2.5 min-h-8 flex-row items-center gap-1.5 rounded-md border border-line bg-panel px-2.5`}>
-          <Icon name="comment" color={colors.ink} />
-          <Text style={tw`text-sm text-ink`}>Comments</Text>
-        </View>
-      ) : (
-        <View
-          style={tw`mt-2.5 min-h-8 flex-row items-center justify-center gap-1.5 rounded-md border border-button-line bg-button-bg px-2.5`}
-        >
-          <Text style={tw`text-sm font-semibold text-button-ink`}>Trackside</Text>
-          <Text style={tw`text-sm font-semibold text-button-ink`}>→</Text>
-        </View>
-      )}
+      {/* on Home it's a real button, to the same page as the site's */}
+      <Pressable
+        disabled={!live}
+        accessibilityRole={live ? "link" : undefined}
+        // on the web an <a> to a new tab, as ui.js's Link; the phone opens the URL itself
+        {...(live && Platform.OS === "web"
+          ? { href: buttonUrl(card), hrefAttrs: { target: "_blank", rel: "noopener" } }
+          : { onPress: () => Linking.openURL(buttonUrl(card)) })}
+        style={({ pressed }) => pressed && tw`opacity-60`}
+      >
+        {card.button === "comments" ? (
+          <View style={tw`mt-2.5 min-h-8 flex-row items-center gap-1.5 rounded-md border border-line bg-panel px-2.5`}>
+            <Icon name="comment" color={colors.ink} />
+            <Text style={tw`text-sm text-ink`}>Comments</Text>
+          </View>
+        ) : (
+          <View
+            style={tw`mt-2.5 min-h-8 flex-row items-center justify-center gap-1.5 rounded-md border border-button-line bg-button-bg px-2.5`}
+          >
+            <Text style={tw`text-sm font-semibold text-button-ink`}>Trackside</Text>
+            <Text style={tw`text-sm font-semibold text-button-ink`}>→</Text>
+          </View>
+        )}
+      </Pressable>
     </View>
   );
 }
 
-/** The card, under a label; `right` goes at the label's right end (Home's Debug link). */
-export function CardPreview({ card, label = "The card will show", right }) {
+/** The card, under a label; `right` goes at the label's right end (Home's Debug link); `live` makes its button work. */
+export function CardPreview({ card, label = "The card will show", right, live }) {
   const { tw, inverse } = useTw();
   return (
     <View style={tw`gap-1.5`}>
       <Label right={right}>{label}</Label>
       <ThemeContext.Provider value={inverse}>
-        <Card card={card} />
+        <Card card={card} live={live} />
       </ThemeContext.Provider>
     </View>
   );

@@ -46,6 +46,7 @@ export function HomeScreen({ go, onEdit, onOpen, onReview }) {
         <CardPreview
           card={cardFor(desk.text, desk.deskText)}
           label="The card shows"
+          live
           right={<Button kind="link" small title="Debug ›" onPress={() => go("velocity")} />}
         />
       )}

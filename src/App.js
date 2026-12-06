@@ -1,6 +1,6 @@
 // Clipper Leash Log: a little CMS for the Clayton Clipper site's status.yaml. It opens on Home (screens/HomeScreen.js),
 // and every form opens as its own page over it, on a stack: Back, or a swipe from the left edge, goes back one. The GitHub
-// sync bar (components/SyncBar.js) is pinned over every page but its own.
+// sync bar (components/SyncBar.js) is pinned over every page, and opens its panel at the top of whichever page is showing.
 import { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { ThemeContext, themes, useTw } from "./theme/tw.js";
@@ -23,8 +23,8 @@ import { WaitingEditor } from "./components/WaitingEditor.js";
 import { SettingsScreen } from "./screens/SettingsScreen.js";
 import { Icon } from "./components/Icon";
 import { useBack } from "./components/backContext.js";
-import { Outbox, SyncFollower } from "./components/Outbox.js";
-import { SyncBar } from "./components/SyncBar.js";
+import { SyncFollower } from "./components/Outbox.js";
+import { SyncBar, SyncPanel } from "./components/SyncBar.js";
 
 // the pages over Home: their titles, and for the ways to add something, what each one is
 const PAGES = {
@@ -44,7 +44,6 @@ const PAGES = {
       "Updates and blog posts, newest first. Tap one to read it or edit it, change its star or comments, then send those all together.",
   },
   velocity: { title: "Velocity data" },
-  sync: { title: "GitHub sync" },
   entry: { title: "Edit" },
   waiting: { title: "Waiting change" },
   settings: { title: "Settings" },
@@ -71,6 +70,9 @@ function Desk() {
   // edited hands the new page a seed: it starts from that, and keeps no draft
   const replace = (page, seed) => setStack((s) => [...s.slice(0, -1), { page, seed }]);
   const [review, setReview] = useState(null); // { change, after, cardLabel, warning }
+  // the GitHub sync panel, open at the top of the page: { push } with `push` on the push's confirmation, and `n` to open it
+  // afresh there when the bar's Push is pressed with the panel already open
+  const [sync, setSync] = useState(null);
   const reopened = top.page === "waiting" ? desk.changes.find((c) => c.id === top.id) : null;
   const startReview = (change, opts = {}) => setReview({ change, ...opts });
   const reopen = (change) => {
@@ -96,8 +98,6 @@ function Desk() {
   if (top.page === "home") screen = <HomeScreen go={go} onOpen={openEntry} onReview={startReview} />;
   else if (top.page === "settings") screen = <SettingsScreen />;
   else if (top.page === "velocity") screen = <VelocityPanel full />;
-  else if (top.page === "sync")
-    screen = <Outbox onSettings={() => go("settings")} onEdit={reopen} confirmPush={top.push} />;
   else if (top.page === "posts") screen = <TracksideScreen onReview={startReview} onOpen={openEntry} />;
   else if (top.page === "entry")
     screen = (
@@ -127,15 +127,34 @@ function Desk() {
     );
   }
 
-  // the bar opens its page; its Push opens it on the push's confirmation. From the page it's already on, Push asks there
-  const openSync = (opts = {}) => (top.page === "sync" ? null : go("sync", { push: !!opts.push }));
-  const bar = top.page === "sync" ? null : <SyncBar onOpen={openSync} canPush={!review} />;
+  // the bar opens and closes its panel; its Push opens it on the push's confirmation
+  const bar = (
+    <SyncBar
+      open={!!sync}
+      onToggle={() => setSync(sync ? null : { push: false, n: 0 })}
+      onPush={() => setSync({ push: true, n: (sync?.n ?? 0) + 1 })}
+      canPush={!review}
+    />
+  );
+  // the panel's own ways to another page close it on the way
+  const leaveSync = (f) => (arg) => {
+    setSync(null);
+    f(arg);
+  };
 
   return (
     <Frame top={bar}>
       <ZoomScope>
         <Back back={review || stack.length > 1 ? back : null} depth={stack.length - 1 + (review ? 1 : 0)} />
         <View style={[tw`w-full gap-3.5 self-center py-5`, { maxWidth: 640 }]}>
+          {sync && desk.ready && (
+            <SyncPanel
+              key={sync.n}
+              confirmPush={sync.push}
+              onSettings={leaveSync(() => go("settings"))}
+              onEdit={leaveSync(reopen)}
+            />
+          )}
           <View style={tw`flex-row items-end justify-between gap-2`}>
             <View style={tw`flex-1 gap-1`}>
               {home ? (

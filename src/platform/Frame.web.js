@@ -2,7 +2,7 @@
 // back (its button, or a swipe on a trackpad) goes back a page (useBack in components/backContext.js): each step the Leash Log
 // goes forward adds an entry to the browser's history, and the Leash Log going back by itself takes them off again. Each new
 // page, or a step back, starts at the top. `top` stays at the top of the window while the page scrolls under it (the GitHub sync
-// bar).
+// bar). `toTop` scrolls back to the top (the bar opening its panel there).
 import { useEffect, useMemo, useRef } from "react";
 import { View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -39,6 +39,7 @@ export function Frame({ children, top }) {
           // a frame that won't keep a history: the page's own Back is still there
         }
       },
+      toTop: () => window.scrollTo(0, 0),
     }),
     [],
   );

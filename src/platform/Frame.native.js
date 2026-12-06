@@ -1,7 +1,8 @@
 // The frame around the Leash Log on the phone: scrolling, clear of the notch and home bar, and lifted above the keyboard, with
 // the slot for the rich text toolbar on top of the keyboard. A swipe from the left edge goes back a page (useBack in
 // components/backContext.js): the page follows the finger, and goes when it's let go a third of the way across, or flicked.
-// Each new page, or a step back, starts at the top. `top` stays pinned above the scrolling page (the GitHub sync bar).
+// Each new page, or a step back, starts at the top. `top` stays pinned above the scrolling page (the GitHub sync bar), and `toTop`
+// scrolls back to the top (the bar opening its panel there).
 import { useMemo, useRef } from "react";
 import { Animated, PanResponder, ScrollView, View, useWindowDimensions } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -35,6 +36,7 @@ export function Frame({ children, top }) {
         if (d !== depth.current) scroll.current?.scrollTo({ y: 0, animated: false });
         depth.current = d;
       },
+      toTop: () => scroll.current?.scrollTo({ y: 0, animated: true }),
     }),
     [],
   );

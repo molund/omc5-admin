@@ -1,13 +1,15 @@
 // The GitHub sync bar: one line pinned to the top of every page (App.js hands it to the frame), saying where the Leash Log's
 // changes are: up to date, some waiting (with Push), on their way to main, live, or a problem. Pressing it opens the GitHub
-// sync page (the Outbox panel), which has the rest; its Push opens that page on the push's confirmation, so a push still
-// asks first (and on the phone, Face ID). It isn't shown on that page itself, and there's no Push during a review.
-import { useContext, useMemo } from "react";
+// sync panel (SyncPanel: the Outbox) at the top of whatever page is showing, pushing the page down, and pressing it again
+// closes it; its Push opens the panel on the push's confirmation, so a push still asks first (and on the phone, Face ID).
+// There's no Push during a review.
+import { useContext, useEffect, useMemo } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
 import { asOf, toKey } from "../lib/time.js";
-import { LandingContext } from "./Outbox.js";
+import { BackContext } from "./backContext.js";
+import { LandingContext, Outbox } from "./Outbox.js";
 import { Button } from "./ui.js";
 
 const PHONE = Platform.OS !== "web";
@@ -62,10 +64,12 @@ function stateOf(desk, landing) {
 
 /**
  * @param {object} props
- * @param {(opts?: { push: boolean }) => void} props.onOpen Opens the GitHub sync page, with `push` on the push's confirmation.
+ * @param {boolean} props.open Whether the panel is open under it.
+ * @param {() => void} props.onToggle Opens or closes the panel.
+ * @param {() => void} props.onPush Opens the panel on the push's confirmation.
  * @param {boolean} [props.canPush] False during a review: the bar shows no Push then.
  */
-export function SyncBar({ onOpen, canPush = true }) {
+export function SyncBar({ open, onToggle, onPush, canPush = true }) {
   const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
@@ -78,7 +82,8 @@ export function SyncBar({ onOpen, canPush = true }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`GitHub sync: ${st.words}${st.more ? `, ${st.more}` : ""}`}
-      onPress={() => onOpen()}
+      accessibilityState={{ expanded: open }}
+      onPress={onToggle}
       style={({ pressed }) => [problem ? s.problemBar : s.bar, pressed && s.pressed]}
     >
       <View style={tw`min-h-10 flex-row items-center gap-2`}>
@@ -88,10 +93,22 @@ export function SyncBar({ onOpen, canPush = true }) {
           {st.more ? <Text style={problem ? s.problemText : s.mute}>{` · ${st.more}`}</Text> : null}
         </Text>
         {st.busy && <ActivityIndicator size="small" color={colors.accent} />}
-        {st.push && canPush && <Button kind="green" small title="Push" onPress={() => onOpen({ push: true })} />}
+        {st.push && canPush && <Button kind="green" small title="Push" onPress={onPush} />}
         {st.done && <Button kind="link" small title="Done" onPress={() => desk.setPush(null)} />}
-        <Text style={s.chevron}>›</Text>
+        <Text style={s.chevron}>{open ? "▾" : "›"}</Text>
       </View>
     </Pressable>
   );
+}
+
+/**
+ * The GitHub sync panel, at the top of the page under the bar: the Outbox. Opening it scrolls the page back to the top, where
+ * it is. Its props are the Outbox's.
+ */
+export function SyncPanel(props) {
+  const frame = useContext(BackContext);
+  useEffect(() => {
+    frame?.toTop?.();
+  }, []);
+  return <Outbox {...props} />;
 }

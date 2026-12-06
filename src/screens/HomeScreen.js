@@ -85,7 +85,7 @@ export function HomeScreen({ go, onOpen, onReview }) {
         {advanced && (
           <View style={tw`mt-2 flex-row gap-2`}>
             {add("Edit card", "editcard", "wrench")}
-            {add("Velocity details", "velocity", "hourglassLine")}
+            {add("Velocity data", "velocity", "hourglassLine")}
           </View>
         )}
       </View>

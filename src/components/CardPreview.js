@@ -153,11 +153,12 @@ function Card({ card }) {
   );
 }
 
-export function CardPreview({ card, label = "The card will show" }) {
+/** The card, under a label; `right` goes at the label's right end (Home's Debug link). */
+export function CardPreview({ card, label = "The card will show", right }) {
   const { tw, inverse } = useTw();
   return (
     <View style={tw`gap-1.5`}>
-      <Label>{label}</Label>
+      <Label right={right}>{label}</Label>
       <ThemeContext.Provider value={inverse}>
         <Card card={card} />
       </ThemeContext.Provider>

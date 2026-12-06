@@ -1,4 +1,4 @@
-// Home: where the Leash Log opens. The gantry's velocity, GitHub sync (the Leash Log's copy and its waiting changes), a button for
+// Home: where the Leash Log opens. The progress card as the site shows it now (with a Debug link to the Velocity page), GitHub sync (the Leash Log's copy and its waiting changes), a button for
 // each way to add something, and the newest posts (the Posts page's cards), with the way to all of them, and the latest position to edit (older ones aren't edited here). Each button opens its page (App.js), and Back comes
 // home again.
 import { useMemo } from "react";
@@ -9,7 +9,8 @@ import { listEntries, positionName, recentUpdates } from "../lib/entries.js";
 import { stamp } from "../lib/time.js";
 import { Body, Button, Label, Panel } from "../components/ui.js";
 import { Outbox } from "../components/Outbox.js";
-import { VelocityPanel } from "../components/VelocityPanel.js";
+import { CardPreview } from "../components/CardPreview.js";
+import { cardFor } from "../lib/card.js";
 import { TracksideScreen } from "./TracksideScreen.js";
 
 const RECENT = 3; // the posts shown, newest first
@@ -40,7 +41,14 @@ export function HomeScreen({ go, onEdit, onOpen, onReview }) {
   );
   return (
     <View style={tw`gap-3.5`}>
-      <VelocityPanel onOpen={() => go("velocity")} />
+      {/* the card as the working copy leaves it, drawn like the site's; Debug opens the Velocity page */}
+      {desk.text != null && (
+        <CardPreview
+          card={cardFor(desk.text, desk.deskText)}
+          label="The card shows"
+          right={<Button kind="link" small title="Debug ›" onPress={() => go("velocity")} />}
+        />
+      )}
       <Outbox onSettings={() => go("settings")} onEdit={onEdit} />
       <View style={tw`gap-2`}>
         <Label>Add</Label>

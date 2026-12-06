@@ -14,6 +14,10 @@
 //   { id, kind: "desk-edit",     key, stage, noteToSelf }   a record in gantry-cycles.yaml with no post: only gantry-cycles.yaml changes
 //   { id, kind: "desk-delete",   key }                      the same, gone; the gantry's span and hung stay
 //   { id, kind: "card-text",     text, until }             the progress card's text on its own; "" takes it away
+//   { id, kind: "card-edit",     key, time, span, complete, cardText, cardTextUntil, stage, progress, noteToSelf }
+//       Edit card: the card's own lines in status.yaml (span, hung, its text and last day; card-text-from stays) and the
+//       newest record in gantry-cycles.yaml (`key`, null when there's none), moved to `time`. A post or addendum at that
+//       time stamp moves with it (moveStamp), and so does `updated` when it's the card's
 //   { id, kind: "comments",      settings: [{ noteKey, comments?, featured? }] }   several notes' Trackside settings at once
 //       (Trackside page): each with its new comments setting, whether it's featured, or both
 //
@@ -41,7 +45,7 @@
 import { cleanText } from "./cleanText.js";
 import { parseStatus, headerOf } from "./statusFile.js";
 import { compareKeys, clock, shortDate, longDate, dayOf } from "./time.js";
-import { slugsOf } from "./titles.js";
+import { dateTitle, slugsOf } from "./titles.js";
 import { stageOf } from "./stages.js";
 
 const DATE_TITLE = /^Clayton Clipper construction update for /;
@@ -442,6 +446,39 @@ function keepAddresses(doc, before) {
 }
 
 /**
+ * Moves the note or addendum at `from` to the time stamp `to` (Edit card). A note goes to its new place among the notes; its
+ * date title follows the new day, and then a `slug:` it kept from an earlier title goes too, so its address follows the
+ * title. Every other note keeps its address. Returns the moved note's address before and after, or null for an addendum
+ * or when nothing is there.
+ */
+function moveStamp(doc, from, to) {
+  const parsed = doc.parsed;
+  const note = parsed.notes.find((n) => n.key === from);
+  if (note) {
+    if (parsed.notes.some((n) => n.key === to)) throw new Conflict(`status.yaml already has a note at ${to}.`);
+    const addresses = slugsOf(parsed.notes);
+    const title = note.title === dateTitle(from) ? dateTitle(to) : note.title;
+    const lines = doc.lines.slice(note.start, note.end + 1);
+    lines[0] = title === note.title ? lines[0].replace(from, to) : `  - ${to}: ${q(title)}`;
+    const moved = lines.filter((l, i) => !(i > 0 && title !== note.title && /^ {4}slug:/.test(l)));
+    doc.replace(note.start, note.end - note.start + 1, []);
+    insertNote(doc, to, moved);
+    const old = addresses.get(from);
+    addresses.delete(from);
+    keepAddresses(doc, addresses);
+    return { from: old, to: slugsOf(doc.parsed.notes).get(to) };
+  }
+  const parent = parsed.notes.find((n) => n.followUps.some((f) => f.key === from));
+  if (parent) {
+    if (parent.followUps.some((f) => f.key === to))
+      throw new Conflict(`That note already has an addendum at ${clock(to)}.`);
+    const fu = parent.followUps.find((f) => f.key === from);
+    doc.replace(fu.start, 1, [doc.lines[fu.start].replace(from, to)]);
+  }
+  return null;
+}
+
+/**
  * When what the card showed is gone, `updated` goes back to the newest time left: a status update, a follow-up or a
  * record in gantry-cycles.yaml (a position). Blog posts never set it. With nothing left, it stays. Span and hung don't change.
  */
@@ -570,6 +607,16 @@ export function applyChange(text, change, { deskKeys = [] } = {}) {
     case "card-text":
       setCardText(doc, { text: change.text, until: change.until, from: head.cardTextFrom });
       break;
+    case "card-edit": {
+      const moved = change.key && change.time !== change.key ? moveStamp(doc, change.key, change.time) : null;
+      if (change.key && change.time !== change.key && head.updated === change.key)
+        setHeader(doc, { updated: change.time });
+      setHeader(doc, { span: change.span, complete: change.complete });
+      // the Comments button stays on its update, at the update's new address when it was the one moved
+      const from = moved && head.cardTextFrom === moved.from ? moved.to : head.cardTextFrom;
+      setCardText(doc, { text: change.cardText, until: change.cardTextUntil, from });
+      break;
+    }
     case "desk-edit":
       break;
     case "desk-delete":
@@ -666,6 +713,19 @@ export function commitMessage(change, before) {
         : v === "off"
           ? `Turn comments off on ${what}`
           : `Make the comments read-only on ${what}`;
+    }
+    case "card-edit": {
+      const parts = [];
+      if (change.span !== head.span) parts.push(`span ${change.span}`);
+      if (!!change.complete !== !!head.complete)
+        parts.push(`span ${change.span} ${change.complete ? "hung" : "not hung"}`);
+      const text = cleanText(change.cardText ?? "").trim();
+      if (text !== (head.cardText ?? "")) parts.push(text ? "its text" : "no text");
+      else if (text && change.cardTextUntil !== head.cardTextUntil)
+        parts.push(`its text until ${monthDay(change.cardTextUntil)}`);
+      if (change.key && change.time !== change.key)
+        parts.push(`the ${clock(change.key)} record moved to ${clock(change.time)} on ${monthDay(change.time)}`);
+      return parts.length ? `Edit the progress card: ${parts.join(", ")}` : "Edit the progress card's latest record";
     }
     case "desk-edit":
       return `Edit the ${clock(change.key)} position record from ${monthDay(change.key)}`;

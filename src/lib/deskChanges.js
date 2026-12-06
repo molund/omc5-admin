@@ -120,6 +120,19 @@ export function applyDeskChange(deskText, change, statusBefore) {
       }
       break;
     }
+    case "card-edit": {
+      // Edit card: the newest record, moved to its new time stamp, with exactly the span, step, completion and note given
+      if (!change.key) break;
+      if (!entries.some((e) => e.key === change.key))
+        throw new Conflict(`The record from ${change.key} isn't in gantry-cycles.yaml any more.`);
+      if (change.time !== change.key && entries.some((e) => e.key === change.time))
+        throw new Conflict(`gantry-cycles.yaml already has a record at ${change.time}.`);
+      entries = moveEntry(entries, change.key, change.time);
+      if (stage) entries = replaceStage(entries, change.time, stage, change.span, change.progress);
+      entries = entries.map((e) => (e.key === change.time ? { ...e, span: change.span } : e));
+      entries = setEntry(entries, change.time, { noteToSelf: change.noteToSelf });
+      break;
+    }
     case "blog":
     case "comments":
     case "card-text":

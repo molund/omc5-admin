@@ -8,7 +8,7 @@ import { useDesk, useDraft } from "../state/desk.js";
 import { reopenAs } from "../lib/entries.js";
 import { headerOf } from "../lib/statusFile.js";
 import { BlogScreen } from "../screens/BlogScreen.js";
-import { CardTextScreen } from "../screens/CardTextScreen.js";
+import { EditCardScreen } from "../screens/EditCardScreen.js";
 import { FollowUpScreen } from "../screens/FollowUpScreen.js";
 import { MoveScreen } from "../screens/MoveScreen.js";
 import { UpdateScreen } from "../screens/UpdateScreen.js";
@@ -20,7 +20,7 @@ const SCREENS = {
   update: UpdateScreen,
   followup: FollowUpScreen,
   blog: BlogScreen,
-  cardtext: CardTextScreen,
+  editcard: EditCardScreen,
 };
 
 function SavedEntry({ target, seed, onCancel, onReview }) {

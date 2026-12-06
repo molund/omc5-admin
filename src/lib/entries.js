@@ -176,8 +176,24 @@ export function reopenAs(change, head) {
           ...recorded,
         },
       };
+    // a card text change from before Edit card reopens there, and is saved as an Edit card change
     case "card-text":
-      return { screen: "cardtext", seed: { text: change.text, until: change.until } };
+      return { screen: "editcard", seed: { cardText: change.text, cardTextUntil: change.until } };
+    case "card-edit":
+      return {
+        screen: "editcard",
+        seed: {
+          span: change.span,
+          complete: change.complete,
+          cardText: change.cardText,
+          cardTextUntil: change.cardTextUntil,
+          time: change.time,
+          moving: change.time !== change.key,
+          memo: change.noteToSelf ?? "",
+          stage,
+          ...recorded,
+        },
+      };
     case "desk-edit":
       return {
         screen: "entry",

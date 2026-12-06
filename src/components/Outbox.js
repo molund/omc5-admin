@@ -30,6 +30,7 @@ const KIND = {
   "desk-delete": "Position record delete",
   comments: "Trackside",
   "card-text": "Card text",
+  "card-edit": "Card edit",
 };
 
 /** What went wrong, the platform's own words, and the request to send by hand. */

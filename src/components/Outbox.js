@@ -2,7 +2,7 @@
 // Push and Refresh save a request into the Leash Log's outbox, and the Leash Log starts a Claude Code session to answer it
 // (see services/outbox.js). The Leash Log reloads when that session publishes the new copy. On the phone, Push asks for Face ID
 // and goes straight to GitHub (services/phonePush.js); the Leash Log then follows the site's check until main has the changes.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, AppState, Platform, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
@@ -135,9 +135,28 @@ function Starting() {
   );
 }
 
+/** What following a push from the phone has found so far, for the bar and the panel: { status, problem, check, tooOld }. */
+export const LandingContext = createContext(null);
+
+/**
+ * Follows a push from the phone, wherever the Leash Log is (it's around every page, in App.js), so the GitHub sync bar and
+ * its page both see how it's landing.
+ */
+export function SyncFollower({ children }) {
+  const desk = useDesk();
+  const p = desk.push;
+  const [landing, setLanding] = useState(null);
+  return (
+    <LandingContext.Provider value={p?.via === "github" ? landing : null}>
+      {/* keyed by the push, so a new one starts its own */}
+      {p?.via === "github" && <Follow key={p.head} p={p} onState={setLanding} />}
+      {children}
+    </LandingContext.Provider>
+  );
+}
+
 /** On the phone, after a push: follows the site's "Land Leash Log changes" run until main has the changes. */
-function Landing({ p }) {
-  const { tw } = useTw();
+function Follow({ p, onState }) {
   const desk = useDesk();
   const [status, setStatus] = useState({ stage: p.landed ? "deploying" : "waiting", url: null });
   const [problem, setProblem] = useState(null);
@@ -197,6 +216,18 @@ function Landing({ p }) {
   // the push isn't followed any more (done, or Stop waiting): the token goes
   useEffect(() => () => stopFollowing(p.head), [p.head]);
 
+  useEffect(() => onState({ status, problem, check, tooOld }), [status, problem, check]);
+  useEffect(() => () => onState(null), []);
+  return null;
+}
+
+/** The push from the phone, as it lands (SyncFollower follows it). */
+function Landing({ p }) {
+  const { tw } = useTw();
+  const desk = useDesk();
+  const landing = useContext(LandingContext);
+  if (!landing) return null;
+  const { status, problem, check, tooOld } = landing;
   const when = asOf(toKey(new Date(p.requestedAt)));
   const text = {
     waiting: `Pushed to the desk branch ${when}. Waiting for GitHub to start landing it on main.`,
@@ -230,10 +261,11 @@ function Landing({ p }) {
   );
 }
 
-export function Outbox({ onSettings, onEdit }) {
+/** `confirmPush` opens it on the push's confirmation (the bar's Push). */
+export function Outbox({ onSettings, onEdit, confirmPush }) {
   const { tw, colors } = useTw();
   const desk = useDesk();
-  const [confirm, setConfirm] = useState(null); // "push" | "refresh"
+  const [confirm, setConfirm] = useState(confirmPush ? "push" : null); // "push" | "refresh"
   const [refreshing, setRefreshing] = useState(false);
   const [discarding, setDiscarding] = useState(null); // the waiting change Discard was pressed on, wanting its confirmation
 
@@ -400,8 +432,7 @@ export function Outbox({ onSettings, onEdit }) {
           Sending…
         </Body>
       )}
-      {/* keyed by the push, so a new one starts its own */}
-      {p?.via === "github" && <Landing key={p.head} p={p} />}
+      {p?.via === "github" && <Landing p={p} />}
       {p && p.via !== "github" && (
         <View style={tw`gap-1.5 rounded-md bg-bg p-2.5`}>
           <Body small>

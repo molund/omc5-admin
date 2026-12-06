@@ -1,5 +1,6 @@
 // Clipper Leash Log: a little CMS for the Clayton Clipper site's status.yaml. It opens on Home (screens/HomeScreen.js),
-// and every form opens as its own page over it, on a stack: Back, or a swipe from the left edge, goes back one.
+// and every form opens as its own page over it, on a stack: Back, or a swipe from the left edge, goes back one. The GitHub
+// sync bar (components/SyncBar.js) is pinned over every page but its own.
 import { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { ThemeContext, themes, useTw } from "./theme/tw.js";
@@ -22,6 +23,8 @@ import { WaitingEditor } from "./components/WaitingEditor.js";
 import { SettingsScreen } from "./screens/SettingsScreen.js";
 import { Icon } from "./components/Icon";
 import { useBack } from "./components/backContext.js";
+import { Outbox, SyncFollower } from "./components/Outbox.js";
+import { SyncBar } from "./components/SyncBar.js";
 
 // the pages over Home: their titles, and for the ways to add something, what each one is
 const PAGES = {
@@ -45,6 +48,7 @@ const PAGES = {
       "Updates and blog posts, newest first. Tap one to read it or edit it, change its star or comments, then send those all together.",
   },
   velocity: { title: "Velocity" },
+  sync: { title: "GitHub sync" },
   entry: { title: "Edit" },
   waiting: { title: "Waiting change" },
   settings: { title: "Settings" },
@@ -88,16 +92,16 @@ function Desk() {
     if (review) return setReview(null);
     setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
   };
-  // the frame's swipe from the left edge does the same, while there's somewhere to go back to
-  useBack(review || stack.length > 1 ? back : null, stack.length - 1 + (review ? 1 : 0));
   const home = top.page === "home";
   const page = PAGES[top.page];
   const canFollowUp = recentUpdates(desk.parsed).length > 0;
 
   let screen = null;
-  if (top.page === "home") screen = <HomeScreen go={go} onEdit={reopen} onOpen={openEntry} onReview={startReview} />;
+  if (top.page === "home") screen = <HomeScreen go={go} onOpen={openEntry} onReview={startReview} />;
   else if (top.page === "settings") screen = <SettingsScreen />;
   else if (top.page === "velocity") screen = <VelocityPanel full />;
+  else if (top.page === "sync")
+    screen = <Outbox onSettings={() => go("settings")} onEdit={reopen} confirmPush={top.push} />;
   else if (top.page === "posts") screen = <TracksideScreen onReview={startReview} onOpen={openEntry} />;
   else if (top.page === "entry")
     screen = (
@@ -127,82 +131,97 @@ function Desk() {
     );
   }
 
+  // the bar opens its page; its Push opens it on the push's confirmation. From the page it's already on, Push asks there
+  const openSync = (opts = {}) => (top.page === "sync" ? null : go("sync", { push: !!opts.push }));
+  const bar = top.page === "sync" ? null : <SyncBar onOpen={openSync} canPush={!review} />;
+
   return (
-    <View style={[tw`w-full gap-3.5 self-center py-5`, { maxWidth: 640 }]}>
-      <View style={tw`flex-row items-end justify-between gap-2`}>
-        <View style={tw`flex-1 gap-1`}>
-          {home ? (
-            <Text style={tw`text-xs font-bold uppercase tracking-widest text-mute`}>Clayton Clipper Tracker</Text>
-          ) : (
-            <Button kind="link" small title="‹ Back" style={tw`self-start py-0`} onPress={back} />
-          )}
-          <View style={tw`flex-row items-center gap-2.5`}>
-            <Image source={LOGO} style={tw`h-10 w-10`} />
-            <Text accessibilityRole="header" style={tw`flex-1 text-2xl font-bold text-ink`}>
-              {review
-                ? "Review"
-                : home
-                  ? "Leash Log"
-                  : top.page === "entry"
-                    ? `Edit ${EDITS[top.target.type]}`
-                    : page.title}
-            </Text>
+    <Frame top={bar}>
+      <ZoomScope>
+        <Back back={review || stack.length > 1 ? back : null} depth={stack.length - 1 + (review ? 1 : 0)} />
+        <View style={[tw`w-full gap-3.5 self-center py-5`, { maxWidth: 640 }]}>
+          <View style={tw`flex-row items-end justify-between gap-2`}>
+            <View style={tw`flex-1 gap-1`}>
+              {home ? (
+                <Text style={tw`text-xs font-bold uppercase tracking-widest text-mute`}>Clayton Clipper Tracker</Text>
+              ) : (
+                <Button kind="link" small title="‹ Back" style={tw`self-start py-0`} onPress={back} />
+              )}
+              <View style={tw`flex-row items-center gap-2.5`}>
+                <Image source={LOGO} style={tw`h-10 w-10`} />
+                <Text accessibilityRole="header" style={tw`flex-1 text-2xl font-bold text-ink`}>
+                  {review
+                    ? "Review"
+                    : home
+                      ? "Leash Log"
+                      : top.page === "entry"
+                        ? `Edit ${EDITS[top.target.type]}`
+                        : page.title}
+                </Text>
+              </View>
+              {!review && page?.about && (
+                <Body small mute>
+                  {page.about}
+                </Body>
+              )}
+            </View>
+            {home && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Settings"
+                onPress={() => go("settings")}
+                style={({ pressed, hovered }) => [
+                  tw`h-10 w-10 items-center justify-center rounded-md border border-button-line bg-button-bg`,
+                  (pressed || hovered) && tw`opacity-80`,
+                ]}
+              >
+                <Icon name="gear" color={colors.ink} size={20} />
+              </Pressable>
+            )}
           </View>
-          {!review && page?.about && (
-            <Body small mute>
-              {page.about}
-            </Body>
+
+          {desk.error && (
+            <View style={tw`gap-2`}>
+              <Notice tone="problem">{desk.error}</Notice>
+              <Button title="Try again" onPress={desk.reload} />
+            </View>
+          )}
+          {!desk.ready && !desk.error && <Body mute>Reading the Leash Log's copy of status.yaml…</Body>}
+
+          {(desk.ready || top.page === "settings") && (
+            <>
+              {review && (
+                <InReview id={reopened?.id}>
+                  <ReviewSheet
+                    change={review.change}
+                    cardLabel={review.cardLabel}
+                    warning={review.warning}
+                    onBack={() => setReview(null)}
+                    onSave={(message) => {
+                      if (reopened) desk.replaceChange(reopened.id, review.change, message);
+                      else desk.addChange(review.change, message);
+                      review.after?.();
+                      setReview(null);
+                      // saved: back to where the page was opened from (saving clears every form's draft)
+                      setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+                    }}
+                  />
+                </InReview>
+              )}
+              {/* the page stays mounted under the review, so going back to it keeps it as it was */}
+              <View style={[tw`gap-3`, review && { display: "none" }]}>{screen}</View>
+            </>
           )}
         </View>
-        {home && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Settings"
-            onPress={() => go("settings")}
-            style={({ pressed, hovered }) => [
-              tw`h-10 w-10 items-center justify-center rounded-md border border-button-line bg-button-bg`,
-              (pressed || hovered) && tw`opacity-80`,
-            ]}
-          >
-            <Icon name="gear" color={colors.ink} size={20} />
-          </Pressable>
-        )}
-      </View>
-
-      {desk.error && (
-        <View style={tw`gap-2`}>
-          <Notice tone="problem">{desk.error}</Notice>
-          <Button title="Try again" onPress={desk.reload} />
-        </View>
-      )}
-      {!desk.ready && !desk.error && <Body mute>Reading the Leash Log's copy of status.yaml…</Body>}
-
-      {(desk.ready || top.page === "settings") && (
-        <>
-          {review && (
-            <InReview id={reopened?.id}>
-              <ReviewSheet
-                change={review.change}
-                cardLabel={review.cardLabel}
-                warning={review.warning}
-                onBack={() => setReview(null)}
-                onSave={(message) => {
-                  if (reopened) desk.replaceChange(reopened.id, review.change, message);
-                  else desk.addChange(review.change, message);
-                  review.after?.();
-                  setReview(null);
-                  // saved: back to where the page was opened from (saving clears every form's draft)
-                  setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
-                }}
-              />
-            </InReview>
-          )}
-          {/* the page stays mounted under the review, so going back to it keeps it as it was */}
-          <View style={[tw`gap-3`, review && { display: "none" }]}>{screen}</View>
-        </>
-      )}
-    </View>
+      </ZoomScope>
+    </Frame>
   );
+}
+
+/** Hands the frame the way back: the frame's swipe from the left edge does what Back does, while there's somewhere to go. */
+function Back({ back, depth }) {
+  useBack(back, depth);
+  return null;
 }
 
 export default function App() {
@@ -210,11 +229,9 @@ export default function App() {
   return (
     <ThemeContext.Provider value={themes[scheme] ?? themes.light}>
       <DeskProvider>
-        <Frame>
-          <ZoomScope>
-            <Desk />
-          </ZoomScope>
-        </Frame>
+        <SyncFollower>
+          <Desk />
+        </SyncFollower>
       </DeskProvider>
     </ThemeContext.Provider>
   );

@@ -1,11 +1,21 @@
 // The frame around the Leash Log. On the web the page scrolls by itself, and web/index.html sets the side gutter. The browser's
 // back (its button, or a swipe on a trackpad) goes back a page (useBack in components/backContext.js): each step the Leash Log
 // goes forward adds an entry to the browser's history, and the Leash Log going back by itself takes them off again. Each new
-// page, or a step back, starts at the top.
+// page, or a step back, starts at the top. `top` stays at the top of the window while the page scrolls under it (the GitHub sync
+// bar).
 import { useEffect, useMemo, useRef } from "react";
+import { View } from "react-native";
+import { useTw } from "../theme/tw.js";
+
+const looks = (tw) => ({
+  // on the page's background, so what scrolls under it doesn't show through; above the page
+  top: [tw`z-10 bg-bg pt-2`, { position: "sticky", top: 0 }],
+});
 import { BackContext } from "../components/backContext.js";
 
-export function Frame({ children }) {
+export function Frame({ children, top }) {
+  const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
   const back = useRef(null);
   const shown = useRef(0); // the Leash Log's entries in the browser's history
   const at = useRef(0); // how many steps back the Leash Log is, to start a new page at the top
@@ -42,5 +52,10 @@ export function Frame({ children }) {
     window.addEventListener("popstate", popped);
     return () => window.removeEventListener("popstate", popped);
   }, []);
-  return <BackContext.Provider value={frame}>{children}</BackContext.Provider>;
+  return (
+    <BackContext.Provider value={frame}>
+      {top ? <View style={s.top}>{top}</View> : null}
+      {children}
+    </BackContext.Provider>
+  );
 }

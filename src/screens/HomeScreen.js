@@ -1,4 +1,4 @@
-// Home: where the Leash Log opens. The progress card as the site shows it now (with a Debug link to the Velocity page), GitHub sync (the Leash Log's copy and its waiting changes), a button for
+// Home: where the Leash Log opens. The progress card as the site shows it now (with a Debug link to the Velocity page), a button for
 // each way to add something, and the newest posts (the Posts page's cards), with the way to all of them, and the latest position to edit (older ones aren't edited here). Each button opens its page (App.js), and Back comes
 // home again.
 import { useMemo } from "react";
@@ -8,7 +8,6 @@ import { useDesk } from "../state/desk.js";
 import { listEntries, positionName, recentUpdates } from "../lib/entries.js";
 import { stamp } from "../lib/time.js";
 import { Body, Button, Label, Panel } from "../components/ui.js";
-import { Outbox } from "../components/Outbox.js";
 import { CardPreview } from "../components/CardPreview.js";
 import { cardFor } from "../lib/card.js";
 import { TracksideScreen } from "./TracksideScreen.js";
@@ -24,11 +23,10 @@ const looks = (tw) => ({
  * @param {object} props
  * @param {(page: string) => void} props.go Opens a page: "move", "update", "followup", "blog", "cardtext", "velocity", "posts" or
  *   "settings".
- * @param {(change: object) => void} props.onEdit Reopens a waiting change.
  * @param {(target: object) => void} props.onOpen Opens a saved entry.
  * @param {(change: object, opts: object) => void} props.onReview Reviews the posts' star and comments changes.
  */
-export function HomeScreen({ go, onEdit, onOpen, onReview }) {
+export function HomeScreen({ go, onOpen, onReview }) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
@@ -50,7 +48,6 @@ export function HomeScreen({ go, onEdit, onOpen, onReview }) {
           right={<Button kind="link" small title="Debug ›" onPress={() => go("velocity")} />}
         />
       )}
-      <Outbox onSettings={() => go("settings")} onEdit={onEdit} />
       <View style={tw`gap-2`}>
         <Label>Add</Label>
         <View style={tw`flex-row gap-2`}>

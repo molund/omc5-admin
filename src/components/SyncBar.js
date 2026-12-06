@@ -1,0 +1,97 @@
+// The GitHub sync bar: one line pinned to the top of every page (App.js hands it to the frame), saying where the Leash Log's
+// changes are: up to date, some waiting (with Push), on their way to main, live, or a problem. Pressing it opens the GitHub
+// sync page (the Outbox panel), which has the rest; its Push opens that page on the push's confirmation, so a push still
+// asks first (and on the phone, Face ID). It isn't shown on that page itself, and there's no Push during a review.
+import { useContext, useMemo } from "react";
+import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
+import { useTw } from "../theme/tw.js";
+import { useDesk } from "../state/desk.js";
+import { asOf, toKey } from "../lib/time.js";
+import { LandingContext } from "./Outbox.js";
+import { Button } from "./ui.js";
+
+const PHONE = Platform.OS !== "web";
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+const looks = (tw) => ({
+  bar: tw`min-h-10 rounded-md border border-line bg-panel px-3`,
+  problemBar: tw`min-h-10 rounded-md border border-del-ink bg-del px-3`,
+  pressed: tw`opacity-70`,
+  text: tw`text-sm text-ink`,
+  strong: tw`text-sm font-semibold text-ink`,
+  mute: tw`text-sm text-mute`,
+  problemText: tw`text-sm font-semibold text-del-ink`,
+  chevron: tw`text-base text-mute`,
+  // the dot before the words: green when there's nothing to do, gold when changes wait, blue on the way, red for a problem
+  dot: { ok: tw`h-2 w-2 rounded-full bg-green`, waiting: tw`h-2 w-2 rounded-full bg-date` },
+  dotOn: tw`h-2 w-2 rounded-full bg-accent`,
+  dotProblem: tw`h-2 w-2 rounded-full bg-del-ink`,
+});
+
+/** What the bar says now: { tone: "ok" | "waiting" | "going" | "problem", words, more, push, done, busy }. */
+function stateOf(desk, landing) {
+  const p = desk.push;
+  const count = desk.changes.length;
+  const waiting = `${count} change${count === 1 ? "" : "s"} waiting`;
+  if (!desk.kept) return { tone: "problem", words: "Not kept on this device", more: "push before closing" };
+  if (desk.changes.some((c) => desk.results.get(c.id)?.ok === false))
+    return { tone: "problem", words: "A change doesn't fit", more: "tap for details" };
+  if (p?.via === "github") {
+    const stage = landing?.status.stage ?? (p.landed ? "deploying" : "waiting");
+    if (stage === "failed") return { tone: "problem", words: "Push failed", more: "tap for details" };
+    if (stage === "deploy-failed")
+      return { tone: "problem", words: "The site's deploy failed", more: "tap for details" };
+    if (stage === "live") return { tone: "ok", words: "Live on the site", done: true };
+    // landed changes have gone from the list, so what's left can be pushed on top while the site deploys
+    if (stage === "deploying")
+      return count
+        ? { tone: "waiting", words: waiting, push: true }
+        : { tone: "going", words: "On main · deploying…", busy: true };
+    return { tone: "going", words: "Landing on main…", busy: true };
+  }
+  if (p)
+    return { tone: "going", words: p.kind === "push" ? "Sent to Claude Code…" : "Refreshing from main…", busy: true };
+  if (PHONE && desk.tokenInfo?.expiresAt && new Date(desk.tokenInfo.expiresAt) - Date.now() < WEEK)
+    return count
+      ? { tone: "waiting", words: waiting, more: "token expiring", push: true }
+      : { tone: "waiting", words: "GitHub token expiring", more: "see Settings" };
+  if (count) return { tone: "waiting", words: waiting, push: true };
+  const from = desk.meta?.syncedAt ? asOf(toKey(new Date(desk.meta.syncedAt))) : null;
+  return { tone: "ok", words: "Up to date", more: from ? `copy from ${from}` : "" };
+}
+
+/**
+ * @param {object} props
+ * @param {(opts?: { push: boolean }) => void} props.onOpen Opens the GitHub sync page, with `push` on the push's confirmation.
+ * @param {boolean} [props.canPush] False during a review: the bar shows no Push then.
+ */
+export function SyncBar({ onOpen, canPush = true }) {
+  const { tw, colors } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  const desk = useDesk();
+  const landing = useContext(LandingContext);
+  if (!desk.ready) return null;
+  const st = stateOf(desk, landing);
+  const problem = st.tone === "problem";
+  const dot = problem ? s.dotProblem : st.tone === "going" ? s.dotOn : s.dot[st.tone];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`GitHub sync: ${st.words}${st.more ? `, ${st.more}` : ""}`}
+      onPress={() => onOpen()}
+      style={({ pressed }) => [problem ? s.problemBar : s.bar, pressed && s.pressed]}
+    >
+      <View style={tw`min-h-10 flex-row items-center gap-2`}>
+        <View style={dot} />
+        <Text numberOfLines={1} style={[tw`flex-1`, problem ? s.problemText : st.tone === "ok" ? s.text : s.strong]}>
+          {st.words}
+          {st.more ? <Text style={problem ? s.problemText : s.mute}>{` · ${st.more}`}</Text> : null}
+        </Text>
+        {st.busy && <ActivityIndicator size="small" color={colors.accent} />}
+        {st.push && canPush && <Button kind="green" small title="Push" onPress={() => onOpen({ push: true })} />}
+        {st.done && <Button kind="link" small title="Done" onPress={() => desk.setPush(null)} />}
+        <Text style={s.chevron}>›</Text>
+      </View>
+    </Pressable>
+  );
+}

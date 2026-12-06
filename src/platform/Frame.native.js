@@ -1,9 +1,9 @@
 // The frame around the Leash Log on the phone: scrolling, clear of the notch and home bar, and lifted above the keyboard, with
 // the slot for the rich text toolbar on top of the keyboard. A swipe from the left edge goes back a page (useBack in
 // components/backContext.js): the page follows the finger, and goes when it's let go a third of the way across, or flicked.
-// Each new page, or a step back, starts at the top.
+// Each new page, or a step back, starts at the top. `top` stays pinned above the scrolling page (the GitHub sync bar).
 import { useMemo, useRef } from "react";
-import { Animated, PanResponder, ScrollView, useWindowDimensions } from "react-native";
+import { Animated, PanResponder, ScrollView, View, useWindowDimensions } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { useTw } from "../theme/tw.js";
@@ -12,8 +12,14 @@ import { BackContext } from "../components/backContext.js";
 
 const EDGE = 24; // how near the left edge a swipe starts
 
-export function Frame({ children }) {
+const looks = (tw) => ({
+  // the pinned bar's room, in line with the page's sides
+  top: tw`px-4 pt-1`,
+});
+
+export function Frame({ children, top }) {
   const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
   const { width } = useWindowDimensions();
   const back = useRef(null);
   const x = useRef(new Animated.Value(0)).current;
@@ -57,6 +63,7 @@ export function Frame({ children }) {
       <KeyboardBarHost scroll={scroll} offset={offset}>
         <SafeAreaView style={tw`flex-1 bg-bg`}>
           <BackContext.Provider value={frame}>
+            {top ? <View style={s.top}>{top}</View> : null}
             <Animated.View style={[tw`flex-1`, { transform: [{ translateX: x }] }]} {...swipe.panHandlers}>
               <ScrollView
                 ref={scroll}

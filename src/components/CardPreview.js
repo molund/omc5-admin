@@ -172,12 +172,12 @@ function Card({ card, live }) {
   );
 }
 
-/** The card, under a label; `right` goes at the label's right end (Home's Debug link); `live` makes its button work. */
+/** The card, under a label (none when it's empty); `right` goes at the label's right end; `live` makes its button work. */
 export function CardPreview({ card, label = "The card will show", right, live }) {
   const { tw, inverse } = useTw();
   return (
     <View style={tw`gap-1.5`}>
-      <Label right={right}>{label}</Label>
+      {label || right ? <Label right={right}>{label}</Label> : null}
       <ThemeContext.Provider value={inverse}>
         <Card card={card} live={live} />
       </ThemeContext.Provider>

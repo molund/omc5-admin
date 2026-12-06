@@ -1,8 +1,8 @@
-// Home: where the Leash Log opens. The progress card as the site shows it now (with a Debug link to the Velocity page), a button for
-// each way to add something, and the newest posts (the Posts page's cards), with the way to all of them, and Edit card. Each button opens its page (App.js), and Back comes
-// home again.
-import { useMemo } from "react";
-import { View } from "react-native";
+// Home: where the Leash Log opens. The progress card as the site shows it now, a button for each way to add something, Advanced
+// (closed: Edit card and Velocity details), and the newest posts (the Posts page's cards), with the way to all of them. Each
+// button opens its page (App.js), and Back comes home again.
+import { useMemo, useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
 import { recentUpdates } from "../lib/entries.js";
@@ -13,9 +13,16 @@ import { TracksideScreen } from "./TracksideScreen.js";
 
 const RECENT = 3; // the posts shown, newest first
 
+// whether Advanced is open: kept while the Leash Log runs, so it's still open on the way back from its pages, and closed
+// again the next time it opens
+let advancedOpen = false;
+
 const looks = (tw) => ({
   // the Posts panel's way to all of them, set off under its few posts by a line
   postsFoot: tw`border-t border-line pt-3`,
+  // Advanced's line: small and muted, so its pages stay out of the way
+  advanced: tw`py-1 text-xs text-mute`,
+  advancedLinks: tw`pl-4`,
 });
 
 /**
@@ -29,6 +36,8 @@ export function HomeScreen({ go, onOpen, onReview }) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
+  const [advanced, setAdvanced] = useState(advancedOpen);
+  const toggleAdvanced = () => setAdvanced((advancedOpen = !advanced));
   // a follow-up adds to an update from today or yesterday (blog posts don't count)
   const canFollowUp = recentUpdates(desk.parsed).length > 0;
   const add = (title, page, icon, disabled) => (
@@ -36,15 +45,8 @@ export function HomeScreen({ go, onOpen, onReview }) {
   );
   return (
     <View style={tw`gap-3.5`}>
-      {/* the card as the working copy leaves it, drawn like the site's; Debug opens the Velocity page */}
-      {desk.text != null && (
-        <CardPreview
-          card={cardFor(desk.text, desk.deskText)}
-          label=""
-          live
-          right={<Button kind="link" small title="Debug ›" onPress={() => go("velocity")} />}
-        />
-      )}
+      {/* the card as the working copy leaves it, drawn like the site's */}
+      {desk.text != null && <CardPreview card={cardFor(desk.text, desk.deskText)} label="" live />}
       <View style={tw`gap-2`}>
         <Label>Add</Label>
         <View style={tw`flex-row gap-2`}>
@@ -61,19 +63,28 @@ export function HomeScreen({ go, onOpen, onReview }) {
           </Body>
         )}
       </View>
+      <View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: advanced }}
+          onPress={toggleAdvanced}
+          style={tw`self-start`}
+        >
+          <Text style={s.advanced}>{`${advanced ? "▾" : "▸"} Advanced`}</Text>
+        </Pressable>
+        {advanced && (
+          <View style={[tw`items-start`, s.advancedLinks]}>
+            <Button kind="link" small title="Edit card ›" onPress={() => go("editcard")} />
+            <Button kind="link" small title="Velocity details ›" onPress={() => go("velocity")} />
+          </View>
+        )}
+      </View>
       <Panel>
         <Label>Posts</Label>
         <TracksideScreen limit={RECENT} onReview={onReview} onOpen={onOpen} />
         <View style={s.postsFoot}>
           <Button title="All posts ›" onPress={() => go("posts")} />
         </View>
-      </Panel>
-      <Panel>
-        <Label>Progress card</Label>
-        <Body small mute>
-          The card's span, Hung and text, and the newest record in gantry-cycles.yaml, without posting anything.
-        </Body>
-        <Button title="Edit card ›" onPress={() => go("editcard")} />
       </Panel>
     </View>
   );

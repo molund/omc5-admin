@@ -146,6 +146,7 @@ export function reopenAs(change, head) {
           blocks: change.blocks,
           span: change.gantry?.span ?? head.span,
           complete: change.gantry?.complete ?? head.complete,
+          cardText: !!change.cardText,
           stage,
           ...recorded,
         },

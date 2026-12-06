@@ -5,7 +5,7 @@
 //   { id, kind: "move",          time, span, complete, noteToSelf?, stage, cardText?, cardTextUntil? }
 //   { id, kind: "update",        time, span, complete, title, blocks, comments?, retitle? }
 //       retitle: [{ key, title, slug }] is only on older waiting changes: the Leash Log no longer asks to retitle another update
-//   { id, kind: "followup",      noteKey, time, blocks, gantry: { span, complete } | null }
+//   { id, kind: "followup",      noteKey, time, blocks, gantry: { span, complete } | null, cardText? }
 //   { id, kind: "followup-edit", noteKey, fuKey, time, blocks }
 //   { id, kind: "blog",          date, title, blocks, comments? }
 //   { id, kind: "note-edit",     noteKey, title, blocks, comments? }   the note's own text; its time stamp is locked (comments follow it)
@@ -27,8 +27,9 @@
 // featured leaves it on its page of updates only. An update isn't featured unless it has `featured: true`, a blog post is
 // unless it has `featured: false`; the line is written only where it differs from that. Only the Trackside page sets it.
 //
-// The progress card's text is status.yaml's `card-text:` (setCardText): an update or addendum that moves the card's time
-// stamp writes its summary there, until the end of its day, from its update; a position writes its own words (cardText,
+// The progress card's text is status.yaml's `card-text:` (setCardText): an update that moves the card's time stamp writes
+// its summary there, until the end of its day, from its update, and so does an addendum with cardText: true (off unless
+// Mike turns it on); a position writes its own words (cardText,
 // until cardTextUntil, a BC date), or none, which takes the card text away. A position starts with the card's text while it
 // still shows, and one that keeps it unchanged keeps the update it came from. An edit to the summary the card shows, of
 // the update it came from or its addendum, carries over (followSummary); card text written by hand stays. Blog posts,
@@ -513,8 +514,8 @@ export function applyChange(text, change, { deskKeys = [] } = {}) {
       const lines = followUpLines(change.time, change.blocks);
       if (note.fuLine >= 0) doc.replace(note.fuEnd + 1, 0, lines);
       else doc.replace(note.end + 1, 0, ["    follow-up:", ...lines]);
-      // the card's text is its summary, unless it's older than the card
-      if (compareKeys(change.time, head.updated) >= 0)
+      // the card's text is its summary when Mike asked for that, unless it's older than the card
+      if (change.cardText && compareKeys(change.time, head.updated) >= 0)
         setCardText(doc, {
           text: summaryOf(change.blocks),
           until: dayOf(change.time),

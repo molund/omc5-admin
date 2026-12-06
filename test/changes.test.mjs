@@ -149,7 +149,13 @@ test("an update or addendum writes its summary as the card text, until the end o
     time: "2026-11-05T07:00-07:00",
     blocks: [{ type: "summary", text: "Five segments are hung." }],
     gantry: null,
+    cardText: true,
   };
+  // an addendum leaves the card's text as it is unless it's asked to write it
+  const { cardText: _, ...leaves } = fu;
+  const s0 = headerOf(parseStatus(withNote));
+  const s1 = headerOf(parseStatus(applyChange(withNote, leaves).text));
+  assert.deepEqual([s1.cardText, s1.cardTextUntil, s1.cardTextFrom], [s0.cardText, s0.cardTextUntil, s0.cardTextFrom]);
   const withFu = applyChange(withNote, fu).text;
   s = await site(withFu);
   assert.deepEqual(
@@ -231,6 +237,7 @@ test("an edit to the summary the card shows carries over to the card; card text 
     time: fuKey,
     blocks: [{ type: "summary", text: "Five segments are hung." }],
     gantry: null,
+    cardText: true,
   }).text;
   const fuEdit = {
     kind: "followup-edit",
@@ -334,6 +341,7 @@ test("follow-ups: added to a note with a list, to one without, and edited", asyn
     time: "2026-11-03T22:00-07:00",
     blocks: blocks.slice(0, 3),
     gantry: null,
+    cardText: true,
   };
   let s = await site(applyChange(BASE, add).text);
   assert.equal(s.followUps.length, 3);
@@ -604,6 +612,7 @@ test("deleting a follow-up: one of several, the last one, and the one the card s
     noteKey: one.key,
     time: fuTime,
     blocks: [{ type: "summary", text: "x" }],
+    cardText: true,
   });
   const before = headerOf(parseStatus(BASE));
   const undone = applyChange(added.text, { kind: "followup-delete", noteKey: one.key, fuKey: fuTime });

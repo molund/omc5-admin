@@ -1,5 +1,6 @@
 // Follow-up: pick today's or yesterday's update, then add a follow-up or edit one it has. A new follow-up becomes the card's newest
-// word; the Move controls are folded in, since follow-ups often report a move.
+// word; its summary becomes the card's text only when Update the card text is on (off by default). The Move controls are
+// folded in, since follow-ups often report a move.
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -24,7 +25,19 @@ import { StagePicker, progressToPost, stageToPost } from "../components/StagePic
 import { memoAt, postedStage, stageBefore } from "../lib/deskFile.js";
 import { addendumProblems, recentUpdates } from "../lib/entries.js";
 import { floorStage, stageFloor } from "../lib/stages.js";
-import { Body, Button, Confirm, Label, Link, Notice, Panel, Row, useTapAway, Warning } from "../components/ui.js";
+import {
+  Body,
+  Button,
+  Confirm,
+  Label,
+  Link,
+  Notice,
+  Panel,
+  Row,
+  Toggle,
+  useTapAway,
+  Warning,
+} from "../components/ui.js";
 
 // a date title says no more than the time stamp beside it, so those show the start of their summary
 const noteName = (n) =>
@@ -61,6 +74,7 @@ export function FollowUpScreen({ onReview, onSwitch, draftKey = "followup", seed
     blocks: emptyBlocks(),
     span: head.span,
     complete: head.complete,
+    cardText: false, // whether its summary becomes the card's text
   });
   const [d, update, reset] = useDraft(draftKey, () => seed ?? fresh(first?.key));
   const [picking, setPicking] = useState(false);
@@ -109,6 +123,7 @@ export function FollowUpScreen({ onReview, onSwitch, draftKey = "followup", seed
         time: d.time,
         blocks: d.blocks,
         gantry: gantryChanged ? { span: d.span, complete: d.complete } : null,
+        ...(d.cardText && { cardText: true }),
         ...withMemo,
       };
   const problems = [...addendumProblems(note, d.time, d.editing), ...blockProblems(d.blocks)];
@@ -283,6 +298,12 @@ export function FollowUpScreen({ onReview, onSwitch, draftKey = "followup", seed
       </View>
 
       <StyleHints texts={blockTexts(d.blocks)} />
+      {/* a new addendum leaves the card's text as it is unless this is turned on */}
+      {!d.editing && (
+        <Panel>
+          <Toggle label="Update the card text" value={!!d.cardText} onChange={(cardText) => update({ cardText })} />
+        </Panel>
+      )}
       <CardPreview card={cardFor(preview.text, preview.deskText)} />
       {problems.map((p) => (
         <Notice key={p} tone="problem">

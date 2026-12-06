@@ -22,7 +22,7 @@ const looks = (tw) => ({
   // the Posts panel's way to all of them, set off under its few posts by a line
   postsFoot: tw`border-t border-line pt-3`,
   // Advanced's line: small and muted, so its pages stay out of the way
-  advanced: tw`py-1 text-xs text-mute`,
+  advanced: tw`py-1 text-sm font-semibold text-mute`,
   advancedLinks: tw`pl-4`,
 });
 

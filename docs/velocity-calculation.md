@@ -22,7 +22,7 @@ are constants at the top of `velocity.js`; if the job changes, that's where to c
 Spans per week is written on every push, to two decimals, each change its own commit, in two places:
 
 - **`gantry-cycles.yaml`**, above `entries:` (`setDeskVelocity` in `changes.js`): `spans-per-week`, and under it
-  `calculated-chart-data`, the figure at each step of **the past 96 hours** (`HISTORY_HOURS`, counted back from the latest
+  `calculated-chart-data`, the figure at each step of **the past 60 days** (`HISTORY_HOURS`, counted back from the latest
   step), newest first. Its first point is `spans-per-week` itself, at the latest step's time; the chart doesn't draw it twice.
   (It was `spans-per-week-previous` before, the earlier values only, each with the span and stage of its step; nothing read
   those two, so they're gone. Both forms are read, and the file takes the new one on the next push.)
@@ -34,15 +34,20 @@ Spans per week is written on every push, to two decimals, each change its own co
     - 2026-11-06T22:00-07:00: 2.81
   ```
 
-- **`status.yaml`**, after `hung:`, a copy of `spans-per-week` alone (`setVelocity`): the figure the site's card shows.
+- **`status.yaml`**, after `hung:`, a copy of `spans-per-week` alone (`setVelocity`): the figure the site's card shows. Its
+  `ahead:` line, the spans past the gantry built by cranes (`CRANE_BUILT` in `card.js`), is rewritten for the span on
+  every push too (`setAhead`), when the file has one.
 
 - **Recalculated, not remembered.** On every push the list is worked out again from `gantry-cycles.yaml`'s entries
   (`velocityHistory`): the velocity at each earlier step, from the steps logged by then. So it backfills itself, a step
-  logged late lands where its time stamp puts it, and values more than 96 hours before the latest step are pruned.
+  logged late lands where its time stamp puts it, and values more than 60 days before the latest step are pruned (96 hours
+  until Dec. 7, 2026).
 - **The chart.** The site's build (`src/lib/velocityChart.js` and `trackside/prerender.js` in molund/omc5) reads
-  `gantry-cycles.yaml`'s velocity and draws `velocity.svg` for the progress card, in place of an arrow: `calculated-chart-data`, spaced by time, the y axis zoomed to their range (a tenth more each side),
+  `gantry-cycles.yaml`'s velocity and draws `velocity.svg` for the progress card, in place of an arrow: the last 96 hours of
+  `calculated-chart-data`, spaced by time, the y axis zoomed to their range (a tenth more each side),
   no labels, green when the last is above the first, red below, grey the same. The Leash Log's card preview draws the same
-  (`chartFor` in `card.js`).
+  (`chartFor` in `card.js`, trimmed to 96 hours by `velocityPoints`). Trackside's velocity chart (`trackside/velocityData.js`
+  in molund/omc5) draws all 60 days, with axis labels.
 - **The arrow** on the Leash Log's own velocity panel compares the figure with the newest earlier value; equal, no arrow.
 - **Earlier forms.** On Nov. 7, 2026 the earlier values were in `status.yaml`: as a list (for 96 hours, then for the
   current span and the one before it), as a single value, with underscored keys (`spans_per_week` and so on), and with

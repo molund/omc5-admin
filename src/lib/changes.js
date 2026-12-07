@@ -47,6 +47,7 @@ import { parseStatus, headerOf } from "./statusFile.js";
 import { compareKeys, clock, shortDate, longDate, dayOf } from "./time.js";
 import { dateTitle, slugsOf } from "./titles.js";
 import { stageOf } from "./stages.js";
+import { figuresFor } from "./card.js";
 
 const DATE_TITLE = /^Clayton Clipper construction update for /;
 /** "Nov. 4", for commit messages */
@@ -210,8 +211,8 @@ function followSummary(doc, head, noteKey, oldSummary, blocks) {
 const VELOCITY_COMMENT = [
   "# the Clayton Clipper's velocity, written by the Leash Log on every push: spans per week, from how far the gantry got in",
   "# the week up to the latest step reported (the weekly shutdown allowed for). calculated-chart-data is the figure at each",
-  "# step of the past 96 hours, newest first, the first being spans-per-week itself; the site's build draws it as the progress",
-  "# card's chart. status.yaml has a copy of spans-per-week",
+  "# step of the past 60 days, newest first, the first being spans-per-week itself; the site's build draws it as Trackside's",
+  "# velocity chart, and the last 96 hours of it as the progress card's. status.yaml has a copy of spans-per-week",
 ];
 // status.yaml's copy
 const COPY_COMMENT = [
@@ -224,6 +225,13 @@ const OLD_VELOCITY_START = [
   "# spans per week, from how far the gantry got in the week up to the latest step reported (the weekly shutdown allowed",
 ];
 const OLD_VELOCITY_COMMENTS = [
+  // while calculated-chart-data held 96 hours
+  [
+    "# the Clayton Clipper's velocity, written by the Leash Log on every push: spans per week, from how far the gantry got in",
+    "# the week up to the latest step reported (the weekly shutdown allowed for). calculated-chart-data is the figure at each",
+    "# step of the past 96 hours, newest first, the first being spans-per-week itself; the site's build draws it as the progress",
+    "# card's chart. status.yaml has a copy of spans-per-week",
+  ],
   [
     "# the Clayton Clipper's velocity, written by the Leash Log on every push from gantry-cycles.yaml: working days per span over the",
     "# last three spans, and spans per week once the weekly shutdown is allowed for",
@@ -312,8 +320,24 @@ export function setVelocity(text, v) {
 }
 
 /**
+ * Writes status.yaml's count of the spans ahead built by cranes (card.js's figuresFor, from its `span:`) on its `ahead:` line.
+ * A file without the line is left as it is (it was added by hand), and so is one where it's already right.
+ * @param {string} text status.yaml
+ * @returns {{ text: string, hunks: object[] }}
+ */
+export function setAhead(text) {
+  const doc = new Doc(text);
+  const { header } = doc.parsed;
+  const span = header.span ? +header.span.value : null;
+  if (!span) return { text, hunks: [] };
+  const line = `ahead: ${figuresFor(span).ahead}`;
+  if (header.ahead && doc.lines[header.ahead.line] !== line) doc.replace(header.ahead.line, 1, [line]);
+  return { text: doc.text, hunks: doc.hunks };
+}
+
+/**
  * Writes gantry-cycles.yaml's velocity block, above `entries:`, or where it already is: spans per week, with its values at the
- * earlier steps of the past 96 hours under it, newest first, as a `- time: value` list, each with the span and stage of
+ * earlier steps of the past 60 days under it, newest first, as a `- time: value` list, each with the span and stage of
  * the step it was timed by (lib/velocity.js's velocityHistory). It's written again from them each time, so older values
  * drop out and missing ones are filled in.
  * @param {string} deskText

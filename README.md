@@ -106,8 +106,8 @@ to self. A change writes both files in the same commit.
 - **Velocity.** The Velocity panel on Home shows spans per week: how far the gantry got in the week up to the step
   reported most recently, part-spans included, with the weekly shutdown (Saturday 3 p.m. to Sunday 8 p.m.) allowed for.
   Opened, it shows each stage's share of the cycle, how long the gantry has been on its span, and each step with the
-  working time to the next, logged or estimated. Every push writes the figure and its values over the past 96 hours to
-  `gantry-cycles.yaml`, and a copy of the figure to `status.yaml`. The calculation is in `src/lib/velocity.js`; every assumption
+  working time to the next, logged or estimated. Every push writes the figure and its values over the past 60 days to
+  `gantry-cycles.yaml`, and a copy of the figure to `status.yaml`, with the spans ahead built by cranes on its `ahead:` line. The calculation is in `src/lib/velocity.js`; every assumption
   is in [`docs/velocity-calculation.md`](docs/velocity-calculation.md).
 
 ## How changes reach the site

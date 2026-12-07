@@ -41,8 +41,9 @@ const scoped =
 export const WINDOW = 3;
 // the velocity's reach back from the latest step: a week, which always holds exactly one shutdown
 const WEEK_HOURS = 168;
-// how far back gantry-cycles.yaml keeps the velocity's earlier values (velocityHistory), from the latest step
-export const HISTORY_HOURS = 96;
+// how far back gantry-cycles.yaml keeps the velocity's earlier values (velocityHistory), from the latest step: 60 days, for the
+// velocity chart on the site's Trackside page (the progress card's mini chart shows the last 96 hours of them)
+export const HISTORY_HOURS = 60 * 24;
 const HOUR = 3600 * 1000;
 const DAY = 24 * HOUR;
 // the shutdown, as [start, hours], the start in hours from the start of a BC week (Sunday 00:00): Friday 18:00 to
@@ -498,8 +499,8 @@ export const sinceArrival = scoped(function sinceArrival(entries) {
 });
 
 /**
- * The velocity at each earlier step of the 96 hours before the latest one (`HISTORY_HOURS`), worked out again from the
- * steps logged by then, as if it were that moment: [{ key, spansPerWeek }], newest first. Older ones aren't in it, so a push keeps only the last 96 hours; steps logged late are counted
+ * The velocity at each earlier step of the 60 days before the latest one (`HISTORY_HOURS`), worked out again from the
+ * steps logged by then, as if it were that moment: [{ key, spansPerWeek }], newest first. Older ones aren't in it, so a push keeps only the last 60 days; steps logged late are counted
  * where their time stamps put them.
  */
 export const velocityHistory = scoped(function velocityHistory(entries) {

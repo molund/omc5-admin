@@ -11,7 +11,7 @@
 // "hung" with the span hung (floorStage). Changes waiting on a device from before may have `stages: [...]` instead, read as the furthest.
 import { parseStatus, headerOf } from "./statusFile.js";
 import { dropRepeats, formatDesk, moveEntry, parseDesk, removeEntries, replaceStage, setEntry } from "./deskFile.js";
-import { applyChange, Conflict, setDeskVelocity, setVelocity } from "./changes.js";
+import { applyChange, Conflict, setAhead, setDeskVelocity, setVelocity } from "./changes.js";
 import { velocity, velocityHistory } from "./velocity.js";
 import { atLeast, floorStage, stageOf } from "./stages.js";
 import { parseKey } from "./time.js";
@@ -165,12 +165,13 @@ export function applyDeskChange(deskText, change, statusBefore) {
 export function applyBoth(files, change) {
   const s = applyChange(files.status, change, { deskKeys: parseDesk(files.desk).map((e) => e.key) });
   const d = applyDeskChange(files.desk, change, files.status);
-  // the velocity with this change's steps in it, and its values at the earlier steps of the past 96 hours, at the top of
+  // the velocity with this change's steps in it, and its values at the earlier steps of the past 60 days, at the top of
   // gantry-cycles.yaml (applyDeskChange writes the entries alone, so it's put back), and its copy near the top of status.yaml
   const entries = parseDesk(d.text, files.schedule);
   const v = velocity(entries);
   const desk = setDeskVelocity(d.text, v, velocityHistory(entries)).text;
-  const status = setVelocity(s.text, v);
+  // and the spans ahead built by cranes, for the span the change leaves
+  const status = setAhead(setVelocity(s.text, v).text);
   // the review's hunks from the files before and after, so a line rewritten the same isn't shown as changed
   return { status: status.text, desk, hunks: diff(files.status, status.text), deskHunks: diff(files.desk, desk) };
 }

@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import prettier from "prettier";
-import { applyChange, applyAll, commitMessage } from "../src/lib/changes.js";
+import { applyChange, applyAll, commitMessage, setAhead } from "../src/lib/changes.js";
 import { parseStatus, newestFirst, headerOf } from "../src/lib/statusFile.js";
 import { slugFor, slugsOf, titleAdvice, dateTitle } from "../src/lib/titles.js";
 import { cardAsOf, compareKeys, pageHeading, parseKey, toKey } from "../src/lib/time.js";
@@ -909,4 +909,12 @@ test("a Trackside page batch's commit message names what it did", () => {
   assert.equal(commitMessage({ kind: "comments", settings: two }, BASE), "Make the comments read-only on 2 updates");
   const one = [{ noteKey: notes[0].key, comments: "on" }];
   assert.match(commitMessage({ kind: "comments", settings: one }, BASE), /^Turn comments back on for (the|")/);
+});
+
+test("status.yaml's spans ahead built by cranes follow its span, on the line it has, and a file without one is left alone", () => {
+  const status = (ahead) => `updated: 2026-12-06T19:30-07:00\nspan: 46\nhung: false\n${ahead}notes:\n`;
+  // past span 46, the crane-built spans are 47, 52, 53 and 54
+  assert.equal(setAhead(status("ahead: 8\n")).text, status("ahead: 4\n"));
+  assert.deepEqual(setAhead(status("ahead: 4\n")).hunks, []);
+  assert.equal(setAhead(status("")).text, status(""));
 });

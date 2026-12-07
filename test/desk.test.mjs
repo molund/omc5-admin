@@ -1043,8 +1043,9 @@ test("which way a velocity figure went: against gantry-cycles.yaml's newest earl
   assert.equal(trendOf("2.83", null, "spans-per-week"), null);
 });
 
-test("the velocity's history: as worked out at each earlier step of the last 96 hours", () => {
-  const entries = runOfCycles();
+test("the velocity's history: as worked out at each earlier step of the last 60 days", () => {
+  // the run of cycles, and a step from long before it, older than the history keeps
+  const entries = [{ key: toKey(at("2026-08-31T07:00-07:00")), span: 39, stage: "arrived at span" }, ...runOfCycles()];
   let t = parseKey(entries.at(-1).key);
   const names = Object.keys(LENGTHS);
   for (const stage of names.slice(0, 4)) {
@@ -1055,7 +1056,7 @@ test("the velocity's history: as worked out at each earlier step of the last 96 
   const within = (at) => at < last && last - at <= HISTORY_HOURS * 3600 * 1000;
   const history = velocityHistory(entries);
   assert.ok(history.length > 0);
-  // newest first, all before the latest step and within 96 hours of it, whatever their span
+  // newest first, all before the latest step and within 60 days of it, whatever their span
   for (const [i, h] of history.entries()) {
     const at = parseKey(h.key);
     assert.ok(within(at), h.key);
@@ -1066,7 +1067,7 @@ test("the velocity's history: as worked out at each earlier step of the last 96 
     // no span or stage: nothing reads them
     assert.deepEqual(Object.keys(h), ["key", "spansPerWeek"]);
   }
-  // every earlier step of those 96 hours with a velocity by then is in it, and none older
+  // every earlier step of those 60 days with a velocity by then is in it, and none older
   const kept = entries.filter(
     (e) =>
       e.stage &&

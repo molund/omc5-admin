@@ -20,8 +20,12 @@ export const figuresFor = (span) => ({
   percent: Math.min(100, ((span ?? 0) / TOTAL_SPANS) * 100),
 });
 
+// how far back the progress card's chart goes from its newest point: gantry-cycles.yaml keeps 60 days, for Trackside's
+// velocity chart, and the site's build draws the last 96 hours of them on the card (trackside/prerender.js in molund/omc5)
+const CARD_CHART_HOURS = 96;
+
 /**
- * The velocity chart's points, oldest first: gantry-cycles.yaml's `calculated-chart-data` (the older `spans-per-week-previous` plus the figure now
+ * The velocity chart's points, oldest first, over the 96 hours up to the newest: gantry-cycles.yaml's `calculated-chart-data` (the older `spans-per-week-previous` plus the figure now
  * at its newest entry's time stamp, until the file has the new list), as the site's build draws them (src/lib/velocityChart.js in molund/omc5). A gantry-cycles.yaml without the velocity yet
  * (before Nov. 8, 2026) has none.
  * @returns {{ key: string, value: number }[]}
@@ -35,7 +39,9 @@ export function velocityPoints(deskText) {
   // the new list holds the figure now as its first point, so it isn't added again
   const data = list("calculated-chart-data");
   const points = data.length ? data : [{ key: newest, value: +now }, ...list("spans-per-week-previous")];
-  return points.filter((p, i) => points.findIndex((q) => q.key === p.key) === i).reverse();
+  const once = points.filter((p, i) => points.findIndex((q) => q.key === p.key) === i).reverse();
+  const newestTime = once.length ? parseKey(once.at(-1).key).getTime() : 0;
+  return once.filter((p) => parseKey(p.key).getTime() >= newestTime - CARD_CHART_HOURS * 3600 * 1000);
 }
 
 /**

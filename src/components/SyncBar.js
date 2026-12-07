@@ -1,4 +1,4 @@
-// The GitHub sync bar: one line pinned to the top of every page (App.js hands it to the frame), saying where the Leash Log's
+// The GitHub sync bar: pinned to the top of every page (App.js hands it to the frame), saying where the Leash Log's
 // changes are: up to date, some waiting (with Push), on their way to main, live, or a problem. Pressing it opens the GitHub
 // sync panel (SyncPanel: the Outbox) at the top of whatever page is showing, pushing the page down, and pressing it again
 // closes it; its Push opens the panel on the push's confirmation, so a push still asks first (and on the phone, Face ID).
@@ -22,7 +22,9 @@ const looks = (tw) => ({
   pressed: tw`opacity-70`,
   text: tw`text-sm text-ink`,
   strong: tw`text-sm font-semibold text-ink`,
-  mute: tw`text-sm text-mute`,
+  // the detail, on a line of its own under the words, so nothing's ever cut off
+  more: tw`text-xs text-mute`,
+  problemMore: tw`text-xs text-del-ink`,
   problemText: tw`text-sm font-semibold text-del-ink`,
   chevron: tw`text-base text-mute`,
   // the dot before the words: green when there's nothing to do, gold when changes wait, blue on the way, red for a problem
@@ -102,12 +104,14 @@ export function SyncBar({ open, onToggle, onPush, canPush = true }) {
       onPress={onToggle}
       style={({ pressed }) => [problem ? s.problemBar : s.bar, pressed && s.pressed]}
     >
-      <View style={tw`min-h-10 flex-row items-center gap-2`}>
+      <View style={tw`min-h-10 flex-row items-center gap-2 py-1`}>
         <View style={dot} />
-        <Text numberOfLines={1} style={[tw`flex-1`, problem ? s.problemText : st.tone === "ok" ? s.text : s.strong]}>
-          {st.words}
-          {st.more ? <Text style={problem ? s.problemText : s.mute}>{` · ${st.more}`}</Text> : null}
-        </Text>
+        <View style={tw`flex-1`}>
+          <Text style={problem ? s.problemText : st.tone === "ok" ? s.text : s.strong}>{st.words}</Text>
+          {st.more ? (
+            <Text style={problem ? s.problemMore : s.more}>{st.more[0].toUpperCase() + st.more.slice(1)}</Text>
+          ) : null}
+        </View>
         {st.busy && <ActivityIndicator size="small" color={colors.accent} />}
         {st.push && canPush && <Button kind="green" small title="Push" onPress={onPush} />}
         {st.done && <Button kind="link" small title="Done" onPress={() => desk.setPush(null)} />}

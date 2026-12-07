@@ -2,9 +2,9 @@
 // changes are: up to date, some waiting (with Push), on their way to main, live, or a problem, with the GitHub mark and a
 // badge on it in the state's colour. Pressing it opens the GitHub sync panel (SyncPanel: the Outbox) at the top of whatever
 // page is showing, pushing the page down, and pressing it again closes it; its Push opens the panel on the push's
-// confirmation, so a push still asks first (and on the phone, Face ID). There's no Push during a review. While it waits for
-// an answer (changes to push, a problem, or Done once they're live), the panel opens by itself (useSyncState's `asks`),
-// until it's closed.
+// confirmation, so a push still asks first (and on the phone, Face ID). There's no Push during a review, nor while the
+// panel's open (its own button pushes). While it waits for an answer (changes to push, a problem, or Done once they're
+// live), the panel opens by itself (useSyncState's `asks`), until it's closed.
 import { useContext, useEffect, useMemo } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -119,7 +119,8 @@ export function SyncBar({ open, onToggle, onPush, canPush = true }) {
           ) : null}
         </View>
         {st.busy && <ActivityIndicator size="small" color={colors.accent} />}
-        {st.push && canPush && <Button kind="green" small title="Push" onPress={onPush} />}
+        {/* with the panel open, its own button pushes */}
+        {st.push && canPush && !open && <Button kind="green" small title="Push" onPress={onPush} />}
         {st.done && <Button kind="link" small title="Done" onPress={() => desk.setPush(null)} />}
         <Text style={s.chevron}>{open ? "▾" : "›"}</Text>
       </View>

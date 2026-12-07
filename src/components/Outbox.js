@@ -458,15 +458,18 @@ export function Outbox({ onSettings, onEdit, confirmPush }) {
       )}
       {error && <Failure error={error} onSettings={onSettings} onCopied={(copied) => setError({ ...error, copied })} />}
       {/* a push already on main can still be deploying, and on the phone one GitHub has can still be landing: the next one
-          can go meanwhile */}
-      {(!p || p.landed || onTop) && !sending && (onTop ? toPush.length > 0 : desk.changes.length > 0) && (
-        <Button
-          kind="green"
-          title={`Push ${toPush.length} change${toPush.length === 1 ? "" : "s"} to main`}
-          disabled={!toPush.length}
-          onPress={() => setConfirm(confirm === "push" ? null : "push")}
-        />
-      )}
+          can go meanwhile. Not while the push's confirmation is showing: its own button is the one that pushes */}
+      {confirm !== "push" &&
+        (!p || p.landed || onTop) &&
+        !sending &&
+        (onTop ? toPush.length > 0 : desk.changes.length > 0) && (
+          <Button
+            kind="green"
+            title={`Push ${toPush.length} change${toPush.length === 1 ? "" : "s"} to main`}
+            disabled={!toPush.length}
+            onPress={() => setConfirm("push")}
+          />
+        )}
     </Panel>
   );
 }

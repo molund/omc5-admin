@@ -1,5 +1,5 @@
-// Home: where the Leash Log opens. The progress card as the site shows it now, with how long its text shows, Advanced under it
-// (closed: Edit card and Velocity data), and the Posts panel: Add + in its header (a menu of the ways to add something), the
+// Home: where the Leash Log opens. The progress card as the site shows it now, with how long its text shows, Add position, Advanced
+// (closed: Edit card and Velocity data), and the Posts panel: Add + in its header (a menu of the kinds of post to add), the
 // newest posts (the Posts page's cards), and the way to all of them. Each button opens its page (App.js), and Back comes home
 // again.
 import { useMemo, useState } from "react";
@@ -55,7 +55,6 @@ export function HomeScreen({ go, onOpen, onReview }) {
     <Button title={title} icon={icon} disabled={disabled} style={tw`flex-1`} onPress={() => go(page)} />
   );
   const ADDS = [
-    { title: "Position", page: "move", icon: "crosshair" },
     { title: "Update", page: "update", icon: "fileLines" },
     {
       title: "Addendum",
@@ -78,6 +77,8 @@ export function HomeScreen({ go, onOpen, onReview }) {
           </Body>
         </View>
       )}
+      {/* the one thing added most, and not a post: its own button, by the card it moves */}
+      <Button title="Add position" icon="crosshair" onPress={() => go("move")} />
       <View>
         <Pressable
           accessibilityRole="button"

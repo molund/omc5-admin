@@ -1,7 +1,8 @@
 // Clipper Leash Log: a little CMS for the Clayton Clipper site's status.yaml. It opens on Home (screens/HomeScreen.js),
 // and every form opens as its own page over it, on a stack: Back, or a swipe from the left edge, goes back one. The GitHub
-// sync bar (components/SyncBar.js) is pinned over every page, and opens its panel at the top of whichever page is showing.
-import { useState } from "react";
+// sync bar (components/SyncBar.js) is pinned over every page, and opens its panel at the top of whichever page is showing; on
+// every page but Home, the back button is pinned beside it.
+import { useMemo, useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import { ThemeContext, themes, useTw } from "./theme/tw.js";
 import { Frame } from "./platform/Frame";
@@ -60,6 +61,12 @@ const LOGO = require("../assets/logo.png");
 const EDITS = { update: "update", blog: "blog post", position: "check-in", followup: "addendum" };
 
 /** The review of a reopened waiting change sees the files as they were before it, as its editor does. */
+const looks = (tw) => ({
+  // the back button, pinned at the left of the sync bar: a square like Home's gear, as tall as the bar
+  backButton: tw`w-10 items-center justify-center rounded-md border border-button-line bg-button-bg`,
+  pressed: tw`opacity-80`,
+});
+
 const InReview = ({ id, children }) => (id ? <BeforeChange id={id}>{children}</BeforeChange> : children);
 
 function Desk() {
@@ -148,6 +155,16 @@ function Desk() {
       canPush={!review}
     />
   );
+  // with somewhere to go back to, the back button beside the bar, pinned with it
+  const canBack = !!review || stack.length > 1;
+  const pinned = canBack ? (
+    <View style={tw`flex-row gap-2`}>
+      <BackButton onPress={back} />
+      <View style={tw`flex-1`}>{bar}</View>
+    </View>
+  ) : (
+    bar
+  );
   // the panel's own ways to another page close it on the way
   const leaveSync = (f) => (arg) => {
     closeSync();
@@ -155,9 +172,9 @@ function Desk() {
   };
 
   return (
-    <Frame top={bar}>
+    <Frame top={pinned}>
       <ZoomScope>
-        <Back back={review || stack.length > 1 ? back : null} depth={stack.length - 1 + (review ? 1 : 0)} />
+        <Back back={canBack ? back : null} depth={stack.length - 1 + (review ? 1 : 0)} />
         <View style={[tw`w-full gap-3.5 self-center py-5`, { maxWidth: 640 }]}>
           {syncOpen && desk.ready && (
             <SyncPanel
@@ -170,10 +187,8 @@ function Desk() {
           )}
           <View style={tw`flex-row items-end justify-between gap-2`}>
             <View style={tw`flex-1 gap-1`}>
-              {home ? (
+              {home && (
                 <Text style={tw`text-xs font-bold uppercase tracking-widest text-mute`}>Clayton Clipper Tracker</Text>
-              ) : (
-                <Button kind="link" small title="‹ Back" style={tw`self-start py-0`} onPress={back} />
               )}
               <View style={tw`flex-row items-center gap-2.5`}>
                 <Image source={LOGO} style={tw`h-10 w-10`} />
@@ -243,6 +258,22 @@ function Desk() {
         </View>
       </ZoomScope>
     </Frame>
+  );
+}
+
+/** The back button, pinned beside the sync bar: a square with a chevron, like Home's gear. */
+function BackButton({ onPress }) {
+  const { tw, colors } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      onPress={onPress}
+      style={({ pressed, hovered }) => [s.backButton, (pressed || hovered) && s.pressed]}
+    >
+      <Icon name="chevronLeft" color={colors.ink} size={20} />
+    </Pressable>
   );
 }
 

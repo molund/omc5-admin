@@ -121,6 +121,19 @@ night-shift-off:
   any of them fails the site's deploy.
 - **The Velocity page** lists them, and puts a dashed box among the steps at the first night's 8 p.m.
 
+## Day shift off
+
+The other way round: stretches of days with no day shift, while the night shift works alone, like the Clayton Clipper's
+crossing of Highway 15 from Dec. 1, 2026, done only at night. They go under `day-shift-off:` in `shift-schedule.yaml`, read by
+the same code (`parseDaysOff` in `lib/nightsOff.js`), and follow the same rules: `start` is the first day off, the day shift
+from 7 a.m. that day, `end` the last; the shift clock leaves those day shifts out; the lost days count against the pace; the
+same mistakes are checked. The Velocity page lists them and boxes them at the first day's 7 a.m.
+
+```yaml
+day-shift-off:
+  - start: 2026-12-01
+```
+
 ## The weekly shutdown
 
 - **3 p.m. Saturday to 8 p.m. Sunday**, 29 hours, every week (`SHUTDOWN_START`, `SHUTDOWN_HOURS`). The site works 24/6.
@@ -193,10 +206,10 @@ irregular-shutdowns:
 
 The code keeps two clocks, and they don't agree on the gaps between shifts:
 
-| Used for                         | Clock        | Counts                                                                                                       |
-| -------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------ |
-| Cycle lengths, spans per week    | Working time | Every hour except the weekly shutdown and holidays (up to 24 h each)                                         |
-| Stage shares, estimated arrivals | Shift hours  | Only the hours inside a day or night shift, none in an irregular shutdown, and no night shift on a night off |
+| Used for                         | Clock        | Counts                                                                                                                                  |
+| -------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Cycle lengths, spans per week    | Working time | Every hour except the weekly shutdown and holidays (up to 24 h each)                                                                    |
+| Stage shares, estimated arrivals | Shift hours  | Only the hours inside a day or night shift, none in an irregular shutdown, no night shift on a night off, and no day shift on a day off |
 
 So the cycle lengths and spans per week include the shift-change gaps, and the shares don't.
 

@@ -338,6 +338,22 @@ test("afterShiftHours skips a night off, and an open stretch never ends the day 
   assert.ok(after(open, "2026-11-16T07:00-07:00", 500) instanceof Date, "weeks of day shifts still come");
 });
 
+// days off: Tuesday, Dec. 1, 2026 on, the day shift stood down, the night shift working alone (the Highway 15 crossing)
+const withDays = (list) => parseDesk(REAL, `day-shift-off:\n${list}\n`);
+
+test("the shift clock leaves out a day off's day shift, and keeps its night shift", () => {
+  const hours = (entries, a, b) => in_(entries, () => shiftHours(D(a), D(b)));
+  const today = withDays("  - start: 2026-12-01\n    end: 2026-12-01");
+  // Tuesday's day shift, its night shift, Wednesday's day shift
+  assert.equal(hours(plain, "2026-12-01T07:00-07:00", "2026-12-02T17:00-07:00"), 30);
+  assert.equal(hours(today, "2026-12-01T07:00-07:00", "2026-12-02T17:00-07:00"), 20, "Tuesday's day shift is off");
+  const open = withDays("  - start: 2026-12-01");
+  assert.equal(hours(open, "2026-12-01T07:00-07:00", "2026-12-02T17:00-07:00"), 10, "open: only the night shift");
+  // from 4 a.m. Wednesday: two hours of the night shift, then Wednesday's night from 8 p.m.
+  const after = in_(open, () => afterShiftHours(D("2026-12-02T04:00-07:00"), 3));
+  assert.equal(after.getTime(), D("2026-12-02T21:00-07:00").getTime());
+});
+
 test("working time doesn't change with nights off: the lost nights count against the pace", () => {
   const [a, b] = [D("2026-11-16T07:00-07:00"), D("2026-11-20T17:00-07:00")];
   assert.equal(

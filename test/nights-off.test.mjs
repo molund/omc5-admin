@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkNightsOff, nightRangesOf, parseNightsOff } from "../src/lib/nightsOff.js";
+import { checkDaysOff, checkNightsOff, nightRangesOf, parseDaysOff, parseNightsOff } from "../src/lib/nightsOff.js";
 import { EMPTY_DESK, parseDesk } from "../src/lib/deskFile.js";
 import { parseKey } from "../src/lib/time.js";
 
@@ -96,7 +96,30 @@ test("the check script fails on a bad stretch, on its line, and passes a good on
   assert.equal(out.status, 1);
   const line = bad.split("\n").findIndex((l) => l.includes("start: tomorrow")) + 1;
   assert.match(out.stdout, new RegExp(`line=${line}::Night shift off from tomorrow: start "tomorrow" isn't a date`));
-  assert.match(out.stdout, /nights off, so nothing is deployed/);
+  assert.match(out.stdout, /nights off or days off, so nothing is deployed/);
   const good = run(withNights("  - start: 2026-11-16"));
   assert.equal(good.status, 0, good.stdout);
+  // the day-shift-off list is checked too
+  const badDay = `night-shift-off:\n  - start: 2026-11-16\n    end: 2026-11-30\nday-shift-off:\n  - start: 2026-12-01\n    end: 2026-11-01\n`;
+  const dayOut = run(badDay);
+  assert.equal(dayOut.status, 1);
+  assert.match(dayOut.stdout, /line=5::Day shift off from 2026-12-01: end is before start/);
+});
+
+test("the day-shift-off list is read beside the nights off, each list on its own", () => {
+  const text = `night-shift-off:\n  - start: 2026-11-16\n    end: 2026-11-30\nday-shift-off:\n  - start: 2026-12-01\n`;
+  const nights = parseNightsOff(text);
+  const days = parseDaysOff(text);
+  assert.deepEqual(
+    nights.map((n) => [n.start, n.end, n.nights]),
+    [["2026-11-16", "2026-11-30", 15]],
+  );
+  assert.deepEqual(
+    days.map((d) => [d.label, d.start, d.open, d.errors]),
+    [["Day shift off from 2026-12-01", "2026-12-01", true, []]],
+  );
+  assert.deepEqual(checkDaysOff(text), []);
+  const desk = parseDesk(EMPTY_DESK, text);
+  assert.equal(desk.daysOff.length, 1);
+  assert.equal(desk.nightsOff.length, 1);
 });

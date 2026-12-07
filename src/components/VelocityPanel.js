@@ -80,14 +80,16 @@ const looks = (tw) => ({
   durationIn: tw`border-ink`,
   durationOut: tw`border-transparent`,
   durationTotal: tw`font-semibold`,
-  // the night-shift-off list, ruled off from what's above it
+  // the night-shift-off and day-shift-off lists, ruled off from what's above them
   section: tw`border-t border-line pt-2`,
-  // a stretch of nights off that can't be counted
+  // a stretch of nights or days off that can't be counted
   invalid: tw`text-del-ink`,
 });
 
 // a night off's night shift starts at 8 p.m., BC time, on its date (lib/velocity.js's NIGHT_SHIFT)
 const NIGHT_START_HOURS = 20;
+// and a day off's day shift at 7 a.m. (DAY_SHIFT)
+const DAY_START_HOURS = 7;
 
 /** What an irregular shutdown does to the week, in a sentence or two. */
 function shutdownNote(e, window) {
@@ -158,6 +160,7 @@ export function VelocityPanel({ full, onOpen }) {
   // it began, or at the end when no step has come since
   const effects = shutdownEffects(desk.deskEntries, v);
   const nightsOff = desk.deskEntries.nightsOff ?? [];
+  const daysOff = desk.deskEntries.daysOff ?? [];
   const firstAt = recent.length ? parseKey(recent[0].key).getTime() : Infinity;
   const boxesBefore = new Map();
   const boxesAfter = [];
@@ -166,6 +169,9 @@ export function VelocityPanel({ full, onOpen }) {
     ...nightsOff
       .filter((n) => n.errors.length === 0)
       .map((night) => ({ at: night.startMs + NIGHT_START_HOURS * 3600000, night })),
+    ...daysOff
+      .filter((d) => d.errors.length === 0)
+      .map((day) => ({ at: day.startMs + DAY_START_HOURS * 3600000, day })),
   ].sort((a, b) => a.at - b.at);
   for (const b of boxed.filter((b) => b.at >= firstAt)) {
     const next = recent.find((t) => parseKey(t.key).getTime() > b.at);
@@ -287,7 +293,10 @@ export function VelocityPanel({ full, onOpen }) {
   const checkinNewDay = !!checkin && dayOf(checkin.key) !== lastDay;
   const num = { fontVariant: ["tabular-nums"] };
   // whether the night shift is off now
-  const nightOffNow = nightsOff.some((n) => n.errors.length === 0 && n.startMs <= Date.now() && Date.now() < n.endMs);
+  const offNow = (list) => list.some((n) => n.errors.length === 0 && n.startMs <= Date.now() && Date.now() < n.endMs);
+  const nightOffNow = offNow(nightsOff);
+  // whether the day shift is off now, the night shift working alone
+  const dayOffNow = !nightOffNow && offNow(daysOff);
   // the two column headings, small enough that "Observed" and "Estimated" fit their columns at large text sizes
   const header = { fontSize: 9, lineHeight: 12 };
   const cycleHours = v.spansPerWeek ? (WORKING_DAYS_PER_WEEK * 24) / v.spansPerWeek : null;
@@ -364,11 +373,53 @@ export function VelocityPanel({ full, onOpen }) {
       </Body>
     </View>
   );
-  // an irregular shutdown's box, a night off's or a marker, under the day it's on when that's a new one
+  // a stretch of days off, at its first day's 7 a.m., the same way
+  const dayBox = (d, key) => (
+    <View key={key} style={s.marker}>
+      <Body small mute style={num}>
+        {`Day shift off · ${d.open ? "still going" : `through ${weekdayShort(d.end)} ${Number(d.end.slice(8))}`} · counts against the pace`}
+      </Body>
+    </View>
+  );
+  // the stretches of nights or days off, newest first, under a heading
+  const offList = (title, list, unit, what) =>
+    list.length > 0 && (
+      <View style={[tw`gap-2`, s.section]}>
+        <Body small mute>
+          {title}
+        </Body>
+        {[...list]
+          .sort((a, b) => (b.startMs || 0) - (a.startMs || 0))
+          .map((n, i) => {
+            const valid = n.errors.length === 0;
+            const when = !valid
+              ? null
+              : n.open
+                ? `From ${stamp(n.start)} · still going`
+                : `${stamp(n.start)} to ${stamp(n.end)} · ${n.nights} ${unit}${n.nights === 1 ? "" : "s"}`;
+            const note = valid
+              ? [`${what} Counts against the pace.`, ...n.warnings].join(" ")
+              : `Left out: ${n.errors.join("; ")}.`;
+            return (
+              <View key={i} style={tw`gap-0.5`}>
+                {when && (
+                  <Body small style={num}>
+                    {when}
+                  </Body>
+                )}
+                <Body small mute={valid} style={valid ? null : s.invalid}>
+                  {note}
+                </Body>
+              </View>
+            );
+          })}
+      </View>
+    );
+  // an irregular shutdown's box, a night off's, a day off's or a marker, under the day it's on when that's a new one
   const irregularBox = (b, k) => (
     <Fragment key={k}>
       {b.newDay && dayLabel(toKey(new Date(b.at)))}
-      {b.e ? shutdownBox(b.e, k) : b.night ? nightBox(b.night, k) : markerBox(b.mark, k)}
+      {b.e ? shutdownBox(b.e, k) : b.night ? nightBox(b.night, k) : b.day ? dayBox(b.day, k) : markerBox(b.mark, k)}
     </Fragment>
   );
   // a step's row: its name, when it started and how long it ran
@@ -425,7 +476,7 @@ export function VelocityPanel({ full, onOpen }) {
           </View>
           {open && (
             <Body small mute>
-              {`How far the gantry got in the week (168 hours) up to the latest step reported (${stageName(v.stage).toLowerCase()} on span ${v.window.span}). It allows for the weekly shutdown, Friday and Saturday nights and Sunday's day shift. A statutory holiday extends the week by its hours without gantry work, up to ${HOLIDAY_CAP_HOURS} each; any other irregular shutdown counts against the pace. A step reported during one is counted at its start.${nightsOff.length ? " Nights with the night shift off count against the pace too." : ""}`}
+              {`How far the gantry got in the week (168 hours) up to the latest step reported (${stageName(v.stage).toLowerCase()} on span ${v.window.span}). It allows for the weekly shutdown, Friday and Saturday nights and Sunday's day shift. A statutory holiday extends the week by its hours without gantry work, up to ${HOLIDAY_CAP_HOURS} each; any other irregular shutdown counts against the pace. A step reported during one is counted at its start.${nightsOff.length ? " Nights with the night shift off count against the pace too." : ""}${daysOff.length ? " So do days with the day shift off." : ""}`}
             </Body>
           )}
         </View>
@@ -488,38 +539,9 @@ export function VelocityPanel({ full, onOpen }) {
           </Body>
         </View>
       )}
-      {open && nightsOff.length > 0 && (
-        <View style={[tw`gap-2`, s.section]}>
-          <Body small mute>
-            Night shift off, newest first
-          </Body>
-          {[...nightsOff]
-            .sort((a, b) => (b.startMs || 0) - (a.startMs || 0))
-            .map((n, i) => {
-              const valid = n.errors.length === 0;
-              const when = !valid
-                ? null
-                : n.open
-                  ? `From ${stamp(n.start)} · still going`
-                  : `${stamp(n.start)} to ${stamp(n.end)} · ${n.nights} night${n.nights === 1 ? "" : "s"}`;
-              const note = valid
-                ? ["No night shift on the shift clock from 8 PM. Counts against the pace.", ...n.warnings].join(" ")
-                : `Left out: ${n.errors.join("; ")}.`;
-              return (
-                <View key={i} style={tw`gap-0.5`}>
-                  {when && (
-                    <Body small style={num}>
-                      {when}
-                    </Body>
-                  )}
-                  <Body small mute={valid} style={valid ? null : s.invalid}>
-                    {note}
-                  </Body>
-                </View>
-              );
-            })}
-        </View>
-      )}
+      {open &&
+        offList("Night shift off, newest first", nightsOff, "night", "No night shift on the shift clock from 8 PM.")}
+      {open && offList("Day shift off, newest first", daysOff, "day", "No day shift on the shift clock from 7 AM.")}
       {open && (
         <View style={tw`gap-0.5 border-t border-line pt-2`}>
           <Body small style={tw`font-bold`}>
@@ -527,14 +549,16 @@ export function VelocityPanel({ full, onOpen }) {
           </Body>
           <Body small mute>
             {v.spansPerWeek
-              ? `The percentages add up to one whole cycle: one span, from arriving at it to arriving at the next. The hours add up to ${hours(cycleHours)}, the time one span takes at ${v.spansPerWeek.toFixed(2)} spans a week (the ${hours(WORKING_DAYS_PER_WEEK * 24)} of a week outside the weekend shutdown, divided by that). They're elapsed hours, like the steps below, not shift hours: the crews work ${nightOffNow ? "58 hours a week while the night shift is off" : "108 hours a week, day and night shifts"}.`
+              ? `The percentages add up to one whole cycle: one span, from arriving at it to arriving at the next. The hours add up to ${hours(cycleHours)}, the time one span takes at ${v.spansPerWeek.toFixed(2)} spans a week (the ${hours(WORKING_DAYS_PER_WEEK * 24)} of a week outside the weekend shutdown, divided by that). They're elapsed hours, like the steps below, not shift hours: the crews work ${nightOffNow ? "58 hours a week while the night shift is off" : dayOffNow ? "50 hours a week while the day shift is off" : "108 hours a week, day and night shifts"}.`
               : "The percentages add up to one whole cycle: one span, from arriving at it to arriving at the next."}
           </Body>
           <Body small mute>
             Hourglass: a short pause. Too quick to see on most visits, so its length is set in advance, in shift hours
             {nightOffNow
               ? "(the 7–5 shift alone while the night shift is off, 10 of every 24 hours). Here it shows as elapsed hours, about 2.4 times longer."
-              : "(the 7–5 and 8–6 shifts, 20 of every 24 hours). Here it shows as elapsed hours, about 1.2 times longer."}
+              : dayOffNow
+                ? "(the 8–6 shift alone while the day shift is off, 10 of every 24 hours). Here it shows as elapsed hours, about 2.4 times longer."
+                : "(the 7–5 and 8–6 shifts, 20 of every 24 hours). Here it shows as elapsed hours, about 1.2 times longer."}
           </Body>
           {v.shares.map((s) => (
             <View key={s.stage} style={tw`flex-row items-center gap-2`}>

@@ -50,7 +50,7 @@ export const asProgress = (v) => {
  * @param {string} text gantry-cycles.yaml
  * @param {string} [scheduleText] shift-schedule.yaml (lib/scheduleFile.js), "" when there's none
  * @returns {DeskEntry[]} Newest first. It also carries the schedule's irregular shutdowns (lib/shutdowns.js) as a `shutdowns`
- * property and its nights off (lib/nightsOff.js) as `nightsOff`, which don't show up when it's copied or looped over, which the
+ * property and its nights off and days off (lib/nightsOff.js) as `nightsOff` and `daysOff`, which don't show up when it's copied or looped over, which the
  * velocity's calculations read.
  */
 export function parseDesk(text, scheduleText = "") {
@@ -82,9 +82,10 @@ export function parseDesk(text, scheduleText = "") {
     else if (k === "note") cur.noteToSelf = unquote(v);
   }
   const sorted = sortEntries(entries);
-  const { shutdowns, nightsOff } = parseSchedule(scheduleText);
+  const { shutdowns, nightsOff, daysOff } = parseSchedule(scheduleText);
   Object.defineProperty(sorted, "shutdowns", { value: shutdowns, enumerable: false });
   Object.defineProperty(sorted, "nightsOff", { value: nightsOff, enumerable: false });
+  Object.defineProperty(sorted, "daysOff", { value: daysOff, enumerable: false });
   return sorted;
 }
 

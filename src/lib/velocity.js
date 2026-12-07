@@ -12,20 +12,25 @@ import { parseKey, toKey } from "./time.js";
 import { STAGES } from "./stages.js";
 import { isDoubleGirder } from "./doubleGirder.js";
 import { HOLIDAY_CAP_HOURS, rangesOf, typeInfo } from "./shutdowns.js";
-import { nightRangesOf } from "./nightsOff.js";
+import { dayRangesOf, nightRangesOf } from "./nightsOff.js";
 
 // The irregular shutdowns of the file being worked on (lib/shutdowns.js), as time ranges in ms, while a calculation runs:
 // `off` are all of them (no gantry work in them: the shift clock leaves them out, and a step reported in one is counted at its
 // start), `excused` the holidays (which leave working time too). It's set from the entries' `shutdowns` (what parseDesk
 // returns carries them) by the calculations that take entries; a copy of the entries that has lost them (a filter) keeps
 // whatever the caller set. `nightsOff` are the nights with no night shift (lib/nightsOff.js), from the entries' `nightsOff`:
-// [the first night's BC midnight, the midnight after the last's), which the shift clock leaves the night shifts out of.
-let calendar = { off: [], excused: [], nightsOff: [] };
-/** Runs a calculation with the entries' irregular shutdowns and nights off in force. */
+// [the first night's BC midnight, the midnight after the last's), which the shift clock leaves the night shifts out of;
+// `daysOff` the same for the days with no day shift, from the entries' `daysOff`.
+let calendar = { off: [], excused: [], nightsOff: [], daysOff: [] };
+/** Runs a calculation with the entries' irregular shutdowns, nights off and days off in force. */
 export function withCalendar(entries, fn) {
-  if (!entries?.shutdowns && !entries?.nightsOff) return fn();
+  if (!entries?.shutdowns && !entries?.nightsOff && !entries?.daysOff) return fn();
   const before = calendar;
-  calendar = { ...rangesOf(entries.shutdowns), nightsOff: nightRangesOf(entries.nightsOff) };
+  calendar = {
+    ...rangesOf(entries.shutdowns),
+    nightsOff: nightRangesOf(entries.nightsOff),
+    daysOff: dayRangesOf(entries.daysOff),
+  };
   try {
     return fn();
   } finally {
@@ -116,8 +121,10 @@ function* rawShiftsFrom(from) {
   let midnight = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate()) + 7 * HOUR - DAY;
   for (; ; midnight += DAY) {
     const weekday = bc(new Date(midnight)).getUTCDay();
-    if (weekday !== 0) yield (weekday === 6 ? SATURDAY_DAY_SHIFT : DAY_SHIFT).map((h) => midnight + h * HOUR);
-    // a night off has no night shift; the day shift still works
+    // a day off has no day shift, and a night off no night shift; the other shift still works
+    const dayOff = calendar.daysOff.some(([s, e]) => s <= midnight && midnight < e);
+    if (weekday !== 0 && !dayOff)
+      yield (weekday === 6 ? SATURDAY_DAY_SHIFT : DAY_SHIFT).map((h) => midnight + h * HOUR);
     const off = calendar.nightsOff.some(([s, e]) => s <= midnight && midnight < e);
     if (weekday !== 5 && weekday !== 6 && !off) yield NIGHT_SHIFT.map((h) => midnight + h * HOUR);
   }

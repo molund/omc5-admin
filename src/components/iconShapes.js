@@ -71,6 +71,18 @@ export const ICONS = {
   ],
   // an upward chevron, for opening the preview's minimized bottom panel
   chevronUp: [["path", { d: "M6 14.5l6-6 6 6", fill: "none" }]],
+  // the GitHub mark (Octicons' mark-github), filled, for the GitHub sync bar; scaled from its 16-unit grid to this 24-unit one.
+  // GitHub's brand rules keep it one plain colour: the bar shows its state with a badge beside it, not by recolouring it
+  github: [
+    [
+      "path",
+      {
+        d: "M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385 0.6 0.105 0.825 -0.255 0.825 -0.57 0 -0.285 -0.015 -1.23 -0.015 -2.235 -3.015 0.555 -3.795 -0.735 -4.035 -1.41 -0.135 -0.345 -0.72 -1.41 -1.23 -1.695 -0.42 -0.225 -1.02 -0.78 -0.015 -0.795 0.945 -0.015 1.62 0.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495 0.99 0.105 -0.78 0.42 -1.305 0.765 -1.605 -2.67 -0.3 -5.46 -1.335 -5.46 -5.925 0 -1.305 0.465 -2.385 1.23 -3.225 -0.12 -0.3 -0.54 -1.53 0.12 -3.18 0 0 1.005 -0.315 3.3 1.23 0.96 -0.27 1.98 -0.405 3 -0.405 1.02 0 2.04 0.135 3 0.405 2.295 -1.56 3.3 -1.23 3.3 -1.23 0.66 1.65 0.24 2.88 0.12 3.18 0.765 0.84 1.23 1.905 1.23 3.225 0 4.605 -2.805 5.625 -5.475 5.925 0.435 0.375 0.81 1.095 0.81 2.22 0 1.605 -0.015 2.895 -0.015 3.3 0 0.315 0.225 0.69 0.825 0.57A12.02 12.02 0 0 0 24 12c0 -6.63 -5.37 -12 -12 -12z",
+        fill: "currentColor",
+        stroke: "none",
+      },
+    ],
+  ],
   // left and right chevrons, for stepping back and on (the Trackside page's preview)
   chevronLeft: [["path", { d: "M14.5 6l-6 6 6 6", fill: "none" }]],
   chevronRight: [["path", { d: "M9.5 6l6 6-6 6", fill: "none" }]],

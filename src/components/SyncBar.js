@@ -1,9 +1,10 @@
 // The GitHub sync bar: pinned to the top of every page (App.js hands it to the frame), saying where the Leash Log's
-// changes are: up to date, some waiting (with Push), on their way to main, live, or a problem. Pressing it opens the GitHub
-// sync panel (SyncPanel: the Outbox) at the top of whatever page is showing, pushing the page down, and pressing it again
-// closes it; its Push opens the panel on the push's confirmation, so a push still asks first (and on the phone, Face ID).
-// There's no Push during a review. While it waits for an answer (changes to push, a problem, or Done once they're live), the
-// panel opens by itself (useSyncState's `asks`), until it's closed.
+// changes are: up to date, some waiting (with Push), on their way to main, live, or a problem, with the GitHub mark and a
+// badge on it in the state's colour. Pressing it opens the GitHub sync panel (SyncPanel: the Outbox) at the top of whatever
+// page is showing, pushing the page down, and pressing it again closes it; its Push opens the panel on the push's
+// confirmation, so a push still asks first (and on the phone, Face ID). There's no Push during a review. While it waits for
+// an answer (changes to push, a problem, or Done once they're live), the panel opens by itself (useSyncState's `asks`),
+// until it's closed.
 import { useContext, useEffect, useMemo } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -12,6 +13,7 @@ import { asOf, toKey } from "../lib/time.js";
 import { BackContext } from "./backContext.js";
 import { LandingContext, Outbox } from "./Outbox.js";
 import { Button } from "./ui.js";
+import { Icon } from "./Icon";
 
 const PHONE = Platform.OS !== "web";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -27,10 +29,11 @@ const looks = (tw) => ({
   problemMore: tw`text-xs text-del-ink`,
   problemText: tw`text-sm font-semibold text-del-ink`,
   chevron: tw`text-base text-mute`,
-  // the dot before the words: green when there's nothing to do, gold when changes wait, blue on the way, red for a problem
-  dot: { ok: tw`h-2 w-2 rounded-full bg-green`, waiting: tw`h-2 w-2 rounded-full bg-date` },
-  dotOn: tw`h-2 w-2 rounded-full bg-accent`,
-  dotProblem: tw`h-2 w-2 rounded-full bg-del-ink`,
+  // the badge on the GitHub mark's corner: green when there's nothing to do, gold when changes wait, blue on the way, red for
+  // a problem. Ringed in the bar's own colour, so it stands clear of the mark
+  badge: [tw`absolute h-3 w-3 rounded-full border-2 border-panel`, { right: -3, bottom: -3 }],
+  badgeProblem: tw`border-del`,
+  tone: { ok: tw`bg-green`, waiting: tw`bg-date`, going: tw`bg-accent`, problem: tw`bg-del-ink` },
 });
 
 /** What the bar says now: { tone: "ok" | "waiting" | "going" | "problem", words, more, push, done, busy }. */
@@ -95,7 +98,6 @@ export function SyncBar({ open, onToggle, onPush, canPush = true }) {
   const st = useSyncState();
   if (!st) return null;
   const problem = st.tone === "problem";
-  const dot = problem ? s.dotProblem : st.tone === "going" ? s.dotOn : s.dot[st.tone];
   return (
     <Pressable
       accessibilityRole="button"
@@ -105,7 +107,11 @@ export function SyncBar({ open, onToggle, onPush, canPush = true }) {
       style={({ pressed }) => [problem ? s.problemBar : s.bar, pressed && s.pressed]}
     >
       <View style={tw`min-h-10 flex-row items-center gap-2 py-1`}>
-        <View style={dot} />
+        {/* the GitHub mark in the text colour, with the state's badge */}
+        <View style={tw`relative`}>
+          <Icon name="github" color={problem ? colors["del-ink"] : colors.ink} size={20} />
+          <View style={[s.badge, problem && s.badgeProblem, s.tone[st.tone]]} />
+        </View>
         <View style={tw`flex-1`}>
           <Text style={problem ? s.problemText : st.tone === "ok" ? s.text : s.strong}>{st.words}</Text>
           {st.more ? (

@@ -416,28 +416,8 @@ export function TracksideScreen({ onReview, onOpen, limit, header }) {
 
   // what the preview steps through: the list as shown, or from Home's few, every post, newest first
   const stepped = limit ? allNotes : shown;
-  // every post's comments, hearts and views afresh (not only those shown: the kept counts are every post's)
-  const refreshAll = refreshingAll ? (
-    <ActivityIndicator
-      size="small"
-      color={colors.accent}
-      accessibilityLabel="Refreshing counts"
-      style={tw`self-start`}
-    />
-  ) : (
-    <Button
-      kind="link"
-      small
-      title="Refresh counts"
-      style={tw`self-start`}
-      onPress={() => {
-        setRefreshingAll(true);
-        refresh(allNotes).finally(() => setRefreshingAll(false));
-      }}
-    />
-  );
-
-  // the same, as a browser's reload arrow: in Home's panel's header
+  // every post's comments, hearts and views afresh (not only those shown: the kept counts are every post's), from a browser's
+  // reload arrow: in Home's panel's header, and by the filters on the Posts page
   const startRefreshAll = () => {
     setRefreshingAll(true);
     refresh(allNotes).finally(() => setRefreshingAll(false));
@@ -532,14 +512,18 @@ export function TracksideScreen({ onReview, onOpen, limit, header }) {
                 </View>
               ))}
             </View>
-            {/* not on Highlights, which is what /trackside/ shows */}
-            {kind !== "highlights" && (
-              <Checkbox value={featuredOnly} onChange={setFeaturedOnly} label="Featured only" />
-            )}
+            {/* Featured only (not on Highlights, which is what /trackside/ shows), and the reload arrow at the right */}
+            <View style={tw`flex-row items-center justify-between gap-2`}>
+              {kind !== "highlights" ? (
+                <Checkbox value={featuredOnly} onChange={setFeaturedOnly} label="Featured only" />
+              ) : (
+                <View />
+              )}
+              {reloadIcon}
+            </View>
           </View>
         </>
       )}
-      {!limit && refreshAll}
       {offCheck && <Notice tone="problem">{offCheck}</Notice>}
       {countError && (
         <Notice tone="problem">{`Couldn't get the comment counts: ${countError} Off stays greyed out.`}</Notice>
@@ -600,8 +584,6 @@ export function TracksideScreen({ onReview, onOpen, limit, header }) {
         </View>
       )}
 
-      {/* on Home without a header, under its few posts, just above its All posts › */}
-      {!!limit && !header && refreshAll}
       {!limit && sendBar}
 
       {previewed && (

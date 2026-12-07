@@ -53,6 +53,10 @@ versions, no `capabilities` (they carry forward) and only these `files`:
   `shift-schedule.yaml` is never changed by a push, but it's sent every time, so the Leash Log's copy follows main.
 - `copy.json`: `{"commit": "<main's sha>", "syncedAt": "<now, ISO>", "handled": "<the request's id>"}`.
 - `pushed.json`: `{"pushed": [<ids committed>]}` for a push; `{"pushed": []}` for a refresh.
+- `live.json`: the comment counts, hearts and views, and weather, which the artifact can't fetch itself. Save the artifact's
+  `live.json` (if it has one) to a scratch file, then, from omc5,
+  `NODE_USE_ENV_PROXY=1 node <omc5-admin>/tools/fetch-live.mjs status.yaml <that file>`: it writes the file afresh, keeping
+  a source's last figures when it can't be reached (say which in the report). Send it with `contentType: "application/json"`.
 - `outbox.json` and each `outbox/photos/<file>`: `null`, to remove them.
 
 The Leash Log reloads to the new version, drops the changes in `pushed.json` and stops waiting. A publish refused because the

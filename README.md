@@ -169,11 +169,16 @@ under `outbox/photos/` into the Leash Log's own artifact. Then it starts the "An
    `shift-schedule.yaml` for the velocity);
 3. runs Prettier and `npm run build`, then makes one commit per change, as Mike Olund (Claude app);
 4. pushes;
-5. republishes the Leash Log with main's new `status.yaml`, `gantry-cycles.yaml` and `shift-schedule.yaml`, `copy.json` (with `handled`: the request's id)
-   and `pushed.json` (the ids it committed), and removes the outbox.
+5. republishes the Leash Log with main's new `status.yaml`, `gantry-cycles.yaml` and `shift-schedule.yaml`, `copy.json` (with `handled`: the request's id),
+   `pushed.json` (the ids it committed) and `live.json` (below), and removes the outbox.
 
 The Leash Log reloads with the new copy and drops the changes listed in `pushed.json`. Refresh from main saves a refresh
 request the same way.
+
+The artifact can't reach outside servers either, so the session also saves what the phone app fetches itself: every
+post's comment count and hearts and views (comments.olund.ca) and the last 31 days' rain or snow (Open-Meteo), as
+`live.json`, with `tools/fetch-live.mjs`. The artifact shows them as of the last push or refresh; the reload arrow reads
+the file again. A source the session can't reach keeps its last figures.
 
 - If the Leash Log can't save to itself (opened outside the Claude app, say), it offers the request as text to paste into a
   new Claude Code chat.
@@ -219,7 +224,8 @@ node scripts/build.mjs --status path/to/status.yaml --commit <sha>
 
 `gantry-cycles.yaml` and `shift-schedule.yaml` are copied from beside `status.yaml`. Then publish `dist/index.html` as the
 artifact page, with `app.js`, `status.yaml`, `gantry-cycles.yaml`, `shift-schedule.yaml`, `copy.json` and
-`tools/apply-changes.mjs` beside it, and the source under `source/`. Its
+`tools/apply-changes.mjs` beside it, and the source under `source/`. `live.json` comes from the push session (keep the
+artifact's). Its
 capabilities:
 
 | Capability | What for                                                                                   |

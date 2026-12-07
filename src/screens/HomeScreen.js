@@ -96,41 +96,54 @@ export function HomeScreen({ go, onOpen, onReview }) {
         )}
       </View>
       <Panel>
-        <Label
-          right={<Button small title={adding ? "Add −" : "Add +"} label="Add" onPress={() => setAdding((a) => !a)} />}
-        >
-          Posts
-        </Label>
-        {adding && (
-          <View style={s.addMenu} accessibilityRole="menu">
-            {ADDS.map((a, i) => (
-              <Pressable
-                key={a.page}
-                accessibilityRole="menuitem"
-                disabled={!!a.off}
-                onPress={() => go(a.page)}
-                style={({ pressed, hovered }) => [
-                  i ? s.addOption : s.addOptionFirst,
-                  (pressed || hovered) && !a.off && s.pressed,
-                  a.off && s.off,
-                ]}
-              >
-                <View style={tw`flex-row items-center gap-2`}>
-                  <Icon name={a.icon} size={16} color={colors["button-ink"]} />
-                  <View style={tw`flex-1`}>
-                    <Text style={s.addOptionText}>{a.title}</Text>
-                    {a.off && (
-                      <Body small mute>
-                        {a.off}
-                      </Body>
-                    )}
+        <TracksideScreen
+          limit={RECENT}
+          onReview={onReview}
+          onOpen={onOpen}
+          header={(reload) => (
+            <>
+              <Label
+                right={
+                  <View style={tw`flex-row items-center gap-1.5`}>
+                    {reload}
+                    <Button small title={adding ? "Add −" : "Add +"} label="Add" onPress={() => setAdding((a) => !a)} />
                   </View>
+                }
+              >
+                Posts
+              </Label>
+              {adding && (
+                <View style={s.addMenu} accessibilityRole="menu">
+                  {ADDS.map((a, i) => (
+                    <Pressable
+                      key={a.page}
+                      accessibilityRole="menuitem"
+                      disabled={!!a.off}
+                      onPress={() => go(a.page)}
+                      style={({ pressed, hovered }) => [
+                        i ? s.addOption : s.addOptionFirst,
+                        (pressed || hovered) && !a.off && s.pressed,
+                        a.off && s.off,
+                      ]}
+                    >
+                      <View style={tw`flex-row items-center gap-2`}>
+                        <Icon name={a.icon} size={16} color={colors["button-ink"]} />
+                        <View style={tw`flex-1`}>
+                          <Text style={s.addOptionText}>{a.title}</Text>
+                          {a.off && (
+                            <Body small mute>
+                              {a.off}
+                            </Body>
+                          )}
+                        </View>
+                      </View>
+                    </Pressable>
+                  ))}
                 </View>
-              </Pressable>
-            ))}
-          </View>
-        )}
-        <TracksideScreen limit={RECENT} onReview={onReview} onOpen={onOpen} />
+              )}
+            </>
+          )}
+        />
         <View style={s.postsFoot}>
           <Button title="All posts ›" onPress={() => go("posts")} />
         </View>

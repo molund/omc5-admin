@@ -60,6 +60,9 @@ const looks = (tw) => ({
   tabTextOn: tw`text-base font-bold text-ink`,
   // the count after a tab's name, a step smaller, so the three tabs fit across a phone at large text sizes
   tabCount: tw`text-sm font-semibold text-mute`,
+  // the reload arrow that refreshes every post's counts, as in a browser's address bar; a spinner takes its place
+  reload: tw`h-8 w-8 items-center justify-center rounded-md`,
+  reloadPressed: tw`opacity-60`,
   // the preview: a card over the list dimmed
   // the dimming is the dark theme's background colour (theme/tw.js) at 90%
   backdrop: [tw`px-4 pt-4 pb-5`, { backgroundColor: "rgba(20, 24, 28, 0.9)" }],
@@ -299,8 +302,10 @@ function Preview({
  * @param {(change: object, opts: object) => void} props.onReview
  * @param {(target: object) => void} props.onOpen Opens an entry to edit: { type, key, noteKey? } (openEntry in App.js).
  * @param {number} [props.limit] Only the newest this many posts, without the tabs, filters and send bar: Home's panel.
+ * @param {(reload: object) => object} [props.header] With `limit`, what goes over the posts (Home's panel's header), handed
+ *   the reload arrow that refreshes every post's counts, to put in it.
  */
-export function TracksideScreen({ onReview, onOpen, limit }) {
+export function TracksideScreen({ onReview, onOpen, limit, header }) {
   const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
@@ -432,6 +437,26 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
     />
   );
 
+  // the same, as a browser's reload arrow: in Home's panel's header
+  const startRefreshAll = () => {
+    setRefreshingAll(true);
+    refresh(allNotes).finally(() => setRefreshingAll(false));
+  };
+  const reloadIcon = refreshingAll ? (
+    <View style={s.reload}>
+      <ActivityIndicator size="small" color={colors.accent} accessibilityLabel="Refreshing counts" />
+    </View>
+  ) : (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Refresh counts"
+      onPress={startRefreshAll}
+      style={({ pressed, hovered }) => [s.reload, (pressed || hovered) && s.reloadPressed]}
+    >
+      <Icon name="reload" color={colors["button-ink"]} size={18} />
+    </Pressable>
+  );
+
   const previewAt = stepped.findIndex((n) => n.key === previewKey);
   const previewed = previewAt >= 0 ? stepped[previewAt] : notes.find((n) => n.key === previewKey);
 
@@ -454,6 +479,7 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
 
   return (
     <View style={tw`gap-3`}>
+      {!!limit && header?.(reloadIcon)}
       {!limit && (
         <>
           <View accessibilityRole="tablist" style={[tw`flex-row gap-2`, s.tabs]}>
@@ -574,8 +600,8 @@ export function TracksideScreen({ onReview, onOpen, limit }) {
         </View>
       )}
 
-      {/* on Home, under its few posts, just above its All posts › */}
-      {!!limit && refreshAll}
+      {/* on Home without a header, under its few posts, just above its All posts › */}
+      {!!limit && !header && refreshAll}
       {!limit && sendBar}
 
       {previewed && (

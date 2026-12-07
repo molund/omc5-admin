@@ -138,10 +138,10 @@ export function UpdateScreen({ onReview, onSwitch, draftKey = "update", seed }) 
       />
       {onSwitch && !seed && (
         <View style={tw`gap-2`}>
-          <Link title="Forget it, just post the position" onPress={() => setForgetting(true)} />
+          <Link title="Forget it, just check in" onPress={() => setForgetting(true)} />
           {forgetting && (
             <Confirm action="Forget it" onCancel={() => setForgetting(false)} onConfirm={forgetIt}>
-              Forget this update's title, summary, paragraphs and photos? The position keeps its time stamp, gantry,
+              Forget this update's title, summary, paragraphs and photos? The check-in keeps its time stamp, gantry,
               step and notes.
             </Confirm>
           )}

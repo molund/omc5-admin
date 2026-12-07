@@ -18,7 +18,7 @@ const PHONE = Platform.OS !== "web";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 const KIND = {
-  move: "Position",
+  move: "Check-in",
   update: "Update",
   followup: "Addendum",
   "followup-edit": "Addendum edit",
@@ -26,8 +26,8 @@ const KIND = {
   "note-edit": "Edit",
   "note-delete": "Delete",
   "followup-delete": "Addendum delete",
-  "desk-edit": "Position record edit",
-  "desk-delete": "Position record delete",
+  "desk-edit": "Check-in edit",
+  "desk-delete": "Check-in delete",
   comments: "Trackside",
   "card-text": "Card text",
   "card-edit": "Card edit",

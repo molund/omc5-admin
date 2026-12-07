@@ -30,7 +30,7 @@ const looks = (tw) => ({
   addendums: tw`gap-2 border-t border-line pt-3`,
 });
 
-const TYPE = { update: "Update", blog: "Blog post", position: "Position", followup: "Addendum" };
+const TYPE = { update: "Update", blog: "Blog post", position: "Check-in", followup: "Addendum" };
 
 /** What's being edited, from the working copy: { note, fu, record, gone }. */
 export function findTarget(desk, target) {

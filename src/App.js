@@ -28,7 +28,11 @@ import { SyncBar, SyncPanel, useSyncState } from "./components/SyncBar.js";
 
 // the pages over Home: their titles, and for the ways to add something, what each one is
 const PAGES = {
-  move: { title: "Position", screen: MoveScreen, about: "Position only: the span and Hung, with a time stamp." },
+  move: {
+    title: "Check in",
+    screen: MoveScreen,
+    about: "The span, Hung and gantry step, with a time stamp. Not a post.",
+  },
   update: { title: "Update", screen: UpdateScreen, about: "A status update. Its summary goes on the card." },
   followup: {
     title: "Addendum",
@@ -53,7 +57,7 @@ const PAGES = {
 const LOGO = require("../assets/logo.png");
 
 // what an entry is, in its page's title
-const EDITS = { update: "update", blog: "blog post", position: "position", followup: "addendum" };
+const EDITS = { update: "update", blog: "blog post", position: "check-in", followup: "addendum" };
 
 /** The review of a reopened waiting change sees the files as they were before it, as its editor does. */
 const InReview = ({ id, children }) => (id ? <BeforeChange id={id}>{children}</BeforeChange> : children);

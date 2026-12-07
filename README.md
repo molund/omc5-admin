@@ -23,7 +23,7 @@ Further reading: [`docs/velocity-calculation.md`](docs/velocity-calculation.md) 
 
 | Mode          | What it writes                                                  | The card shows                   |
 | ------------- | --------------------------------------------------------------- | -------------------------------- |
-| **Position**  | `updated`, `span`, `hung`                                       | no text, a Trackside button      |
+| **Check in**  | `updated`, `span`, `hung`                                       | no text, a Trackside button      |
 | **Update**    | the same, plus a note: title, summary, photos and paragraphs    | the summary, Comments            |
 | **Blog post** | a note keyed by date alone, with `post: true`                   | unchanged                        |
 | **Addendum**  | a `follow-up` under an update, and `updated` if it's the newest | the addendum's summary, Comments |
@@ -59,7 +59,7 @@ and can be discarded until it's pushed.
 - **Addresses:** the site works out `?post=` addresses from titles, and a repeated title gets `-2` by age. An edit or
   delete that would change any note's address writes a `slug:` that keeps it.
 - **The card:** deleting what the card shows moves `updated` back to the newest time left (a status update, an addendum
-  or a position, not a blog post). Span and Hung don't change; use Position for those.
+  or a position, not a blog post). Span and Hung don't change; use Check in for those.
 - **Steps:** an entry's stage loads into the step picker. Deleting an entry takes its `gantry-cycles.yaml` record with it.
 - **What stays behind:** a deleted post's comment thread stays on GitHub with nothing linking to it, and its address
   stops working. Photo files stay in the repo, whether a photo is removed or its post deleted, because the site's
@@ -78,9 +78,9 @@ have the span it's about, the step of the gantry's cycle it reports (`docs/gantr
 to self. A change writes both files in the same commit.
 
 - **Notes to self.** Every entry can have one. Update (and a blog post) writes the new entry's, starting from the note
-  of a position already at the same time stamp; Addendum edits its parent's; Position writes one at its own time stamp.
+  of a position already at the same time stamp; Addendum edits its parent's; Check in writes one at its own time stamp.
   Empty text removes it.
-- **Gantry step.** Every Position, Update and Addendum, new or edited, reports a step: the picker is always on. It
+- **Gantry step.** Every check-in, Update and Addendum, new or edited, reports a step: the picker is always on. It
   starts at the furthest step the rules find in what you write (`src/lib/stages.js`: "moved to span 38", "fully
   glued", "started moving its supports" and so on), or at the step already posted for the span when they find none
   (editing an entry that has no step, the one before it); drag it to change it. There's no way to leave it out. It

@@ -166,7 +166,7 @@ export function MoveScreen({ onReview, onSwitch, draftKey = "move", seed }) {
       />
       {onSwitch && <TurnIntoLinks under={under} onUpdate={sayIt} onAddendum={toAddendum} />}
       <CardPreview card={cardFor(preview.text, preview.deskText)} />
-      <Button kind="green" title="Review the position" onPress={() => onReview(change, { after: reset })} />
+      <Button kind="green" title="Review the check-in" onPress={() => onReview(change, { after: reset })} />
     </View>
   );
 }

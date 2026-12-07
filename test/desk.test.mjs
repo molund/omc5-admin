@@ -1159,7 +1159,7 @@ test("the velocity over a week: a steady pace comes back, the window moves with 
   assert.equal(velocity(short).spansPerWeek, null);
 });
 
-test("an addendum's time stamp: the same day as its update, 15 minutes after it or later, and not another addendum's", () => {
+test("an addendum's time stamp: the same day as its update or before 7 AM the next morning, 15 minutes after it or later, and not another addendum's", () => {
   const note = {
     key: "2026-11-08T10:00-07:00",
     fields: { summary: "An update" },
@@ -1173,8 +1173,14 @@ test("an addendum's time stamp: the same day as its update, 15 minutes after it 
   assert.deepEqual(addendumProblems(note, "2026-11-08T09:00-07:00"), [
     "An addendum has to be at least 15 minutes after its update: 10:15 AM or later.",
   ]);
-  assert.deepEqual(addendumProblems(note, "2026-11-09T00:15-07:00"), [
-    "An addendum has to be on the same day as its update.",
+  // the night after it counts, until the day shift starts at 7 AM
+  assert.deepEqual(addendumProblems(note, "2026-11-09T00:15-07:00"), []);
+  assert.deepEqual(addendumProblems(note, "2026-11-09T06:45-07:00"), []);
+  assert.deepEqual(addendumProblems(note, "2026-11-09T07:00-07:00"), [
+    "An addendum has to be on the same day as its update, or before 7 AM the next morning.",
+  ]);
+  assert.deepEqual(addendumProblems(note, "2026-11-10T01:00-07:00"), [
+    "An addendum has to be on the same day as its update, or before 7 AM the next morning.",
   ]);
   assert.deepEqual(addendumProblems(note, "2026-11-08T12:00-07:00"), ["There's already an addendum at 12:00 PM."]);
   // the one being edited isn't another one

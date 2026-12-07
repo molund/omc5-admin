@@ -29,7 +29,8 @@ Further reading: [`docs/velocity-calculation.md`](docs/velocity-calculation.md) 
 | **Addendum**  | a `follow-up` under an update, and `updated` if it's the newest | the addendum's summary, Comments |
 
 - **Blog post** isn't a tab of its own: it's Update with its Blog post switch on.
-- **Addendum** picks today's or yesterday's update (the newest by default), then adds an addendum or edits one it has.
+- **Addendum** picks today's or yesterday's update (the newest by default), then adds an addendum or edits one it has. Its time
+  stamp is on that update's day, or before 7 AM the next morning (a night shift's news after midnight).
   It can move the gantry too. The tab is off when there's no such update.
 - **The card** follows its new rule: an entry shows on it only when its time stamp equals `updated`. That rule needs a
   change to `src/ProgressCard.svelte` on the site; until then, the live card keeps showing the newest update's latest

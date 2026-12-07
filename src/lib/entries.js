@@ -1,7 +1,7 @@
 // The saved entries (the Posts page's, and Home's latest position): every update and blog post in status.yaml, each with its follow-ups, and the position records:
 // a gantry-cycles.yaml record with no post at its time stamp, or a note with no summary (an older position's note to self, which the
 // site doesn't show). Plain JS, no React.
-import { clock, compareKeys, dayOf, parseKey, toKey } from "./time.js";
+import { clock, compareKeys, dayOf, parseKey, shiftKey, toKey } from "./time.js";
 import { followUpsNewestFirst, newestFirst } from "./statusFile.js";
 import { STAGE_LABELS, stageOf } from "./stages.js";
 
@@ -70,16 +70,22 @@ export function recentUpdates(parsed, now = new Date()) {
 /** How soon after its update or blog post an addendum can be, in minutes. */
 export const ADDENDUM_AFTER_MINUTES = 15;
 
+/** Until the day shift starts at 7 AM, the night is still the day before's: an addendum can be under that day's update. */
+export const NIGHT_ENDS_HOUR = 7;
+
 /**
  * What's wrong with an addendum's time stamp, as problems to show (none: it can be saved). It has to be on the same BC day as
- * the update or blog post it's under, at least ADDENDUM_AFTER_MINUTES after it, and not at the same time as another of its
- * addendums. `editing`, the time stamp of the addendum being edited, which doesn't count as another.
+ * the update or blog post it's under, or the next morning before NIGHT_ENDS_HOUR (a night shift's news, after midnight), at
+ * least ADDENDUM_AFTER_MINUTES after it, and not at the same time as another of its addendums. `editing`, the time stamp of the addendum being edited, which doesn't count as another.
  * @returns {string[]}
  */
 export function addendumProblems(note, time, editing = null) {
   const what = note.fields.post ? "blog post" : "update";
   const problems = [];
-  if (dayOf(time) !== dayOf(note.key)) problems.push(`An addendum has to be on the same day as its ${what}.`);
+  // before 7 AM, the time stamp counts as the night before's
+  const night = dayOf(shiftKey(time, -NIGHT_ENDS_HOUR * 60));
+  if (dayOf(time) !== dayOf(note.key) && night !== dayOf(note.key))
+    problems.push(`An addendum has to be on the same day as its ${what}, or before 7 AM the next morning.`);
   else {
     // a date-only blog post starts at midnight
     const earliest = new Date(parseKey(note.key).getTime() + ADDENDUM_AFTER_MINUTES * 60 * 1000);

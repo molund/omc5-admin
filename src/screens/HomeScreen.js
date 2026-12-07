@@ -1,7 +1,7 @@
-// Home: where the Leash Log opens. The progress card as the site shows it now, with how long its text shows, Add + (a menu of the
-// ways to add something), Advanced
-// (closed: Edit card and Velocity data), and the newest posts (the Posts page's cards), with the way to all of them. Each
-// button opens its page (App.js), and Back comes home again.
+// Home: where the Leash Log opens. The progress card as the site shows it now, with how long its text shows, Advanced under it
+// (closed: Edit card and Velocity data), and the Posts panel: Add + in its header (a menu of the ways to add something), the
+// newest posts (the Posts page's cards), and the way to all of them. Each button opens its page (App.js), and Back comes home
+// again.
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -78,8 +78,28 @@ export function HomeScreen({ go, onOpen, onReview }) {
           </Body>
         </View>
       )}
-      <View style={tw`gap-1.5`}>
-        <Button title={adding ? "Add −" : "Add +"} label="Add" onPress={() => setAdding((a) => !a)} />
+      <View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: advanced }}
+          onPress={toggleAdvanced}
+          style={tw`self-start`}
+        >
+          <Text style={s.advanced}>{`${advanced ? "▾" : "▸"} Advanced`}</Text>
+        </Pressable>
+        {advanced && (
+          <View style={tw`mt-2 flex-row gap-2`}>
+            {add("Edit card", "editcard", "wrench")}
+            {add("Velocity data", "velocity", "hourglassLine")}
+          </View>
+        )}
+      </View>
+      <Panel>
+        <Label
+          right={<Button small title={adding ? "Add −" : "Add +"} label="Add" onPress={() => setAdding((a) => !a)} />}
+        >
+          Posts
+        </Label>
         {adding && (
           <View style={s.addMenu} accessibilityRole="menu">
             {ADDS.map((a, i) => (
@@ -109,25 +129,6 @@ export function HomeScreen({ go, onOpen, onReview }) {
             ))}
           </View>
         )}
-      </View>
-      <View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: advanced }}
-          onPress={toggleAdvanced}
-          style={tw`self-start`}
-        >
-          <Text style={s.advanced}>{`${advanced ? "▾" : "▸"} Advanced`}</Text>
-        </Pressable>
-        {advanced && (
-          <View style={tw`mt-2 flex-row gap-2`}>
-            {add("Edit card", "editcard", "wrench")}
-            {add("Velocity data", "velocity", "hourglassLine")}
-          </View>
-        )}
-      </View>
-      <Panel>
-        <Label>Posts</Label>
         <TracksideScreen limit={RECENT} onReview={onReview} onOpen={onOpen} />
         <View style={s.postsFoot}>
           <Button title="All posts ›" onPress={() => go("posts")} />

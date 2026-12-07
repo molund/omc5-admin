@@ -102,6 +102,14 @@ export function addendumProblems(note, time, editing = null) {
 }
 
 /**
+ * The update an addendum at `time` would go under: the newest from today or yesterday whose addendum window takes it (on the
+ * update's day or before 7 AM the next morning, 15 minutes after it or later, at no other addendum's time), or null.
+ */
+export function updateForAddendum(parsed, time, now = new Date()) {
+  return recentUpdates(parsed, now).find((n) => addendumProblems(n, time).length === 0) ?? null;
+}
+
+/**
  * The draft a waiting change reopens as, in the form its screen keeps: { screen, seed, target? }. `target` is for the changes
  * that edit something saved, which reopen in the entry editor.
  */

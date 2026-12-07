@@ -5,7 +5,7 @@
 import { View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { dropDraft, readDraft, useDesk, useDraft, writeDraft } from "../state/desk.js";
-import { recentUpdates } from "../lib/entries.js";
+import { updateForAddendum } from "../lib/entries.js";
 import { headerOf } from "../lib/statusFile.js";
 import { cardFor } from "../lib/card.js";
 import { stageFloor } from "../lib/stages.js";
@@ -62,8 +62,9 @@ export function MoveScreen({ onReview, onSwitch, draftKey = "move", seed }) {
     cardTextUntil,
   };
   const preview = desk.preview(change);
-  // an addendum goes under the newest update from today or yesterday (blog posts aren't updates, so they're left out)
-  const under = recentUpdates(desk.parsed)[0];
+  // the update an addendum at this time stamp would go under (blog posts aren't updates, so they're left out), or none: then
+  // there's no Turn it into an addendum
+  const under = updateForAddendum(desk.parsed, d.time);
   // Turn it into an update: the same time stamp, gantry, step and notes, as an update, with its text still to write. An update draft
   // already started keeps its text, and takes these values.
   const sayIt = () => {

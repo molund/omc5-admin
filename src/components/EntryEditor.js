@@ -8,7 +8,7 @@ import { useDesk } from "../state/desk.js";
 import { cardFor } from "../lib/card.js";
 import { memoAt, postedStage, spanAt, stageBefore } from "../lib/deskFile.js";
 import { STAGES, furthest } from "../lib/stages.js";
-import { addendumProblems, positionName, recentUpdates } from "../lib/entries.js";
+import { addendumProblems, positionName, updateForAddendum } from "../lib/entries.js";
 import { headerOf } from "../lib/statusFile.js";
 import { clock, compareKeys, dayOf, stamp } from "../lib/time.js";
 import { plainText } from "../lib/inline.js";
@@ -207,8 +207,9 @@ export function EntryEditor({ target, draft: d, update, onClose, onReview, noDel
       }
     />
   );
-  // an addendum goes under the newest update from today or yesterday (blog posts aren't updates, so they're left out)
-  const under = recentUpdates(desk.parsed)[0];
+  // the update an addendum at the check-in's time stamp would go under (blog posts aren't updates, so they're left out), or
+  // none: then there's no Turn it into an addendum
+  const under = updateForAddendum(desk.parsed, target.key);
   // Turn it into an update or an addendum: at the position's time stamp, with its step and notes, so it takes over its record.
   // The newest position has the card's gantry; an older one has its own span, hung if its step had got that far, and leaves
   // the card alone (changes.js).

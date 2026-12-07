@@ -43,6 +43,7 @@ import {
   reopenAs,
   replaceChangeIn,
   waitingAt,
+  updateForAddendum,
 } from "../src/lib/entries.js";
 import { parseKey, toKey, weekdayShort } from "../src/lib/time.js";
 
@@ -1191,6 +1192,25 @@ test("an addendum's time stamp: the same day as its update or before 7 AM the ne
     "An addendum has to be at least 15 minutes after its blog post: 12:15 AM or later.",
   ]);
   assert.deepEqual(addendumProblems(post, "2026-11-08T09:00-07:00"), []);
+});
+
+test("a check-in can be turned into an addendum only when its time stamp is in an update's addendum window", () => {
+  const parsed = {
+    notes: [
+      { key: "2026-11-08T21:00-07:00", title: "Evening", fields: { summary: "Lit up" }, followUps: [] },
+      { key: "2026-11-08T09:00-07:00", title: "Morning", fields: { summary: "Quiet" }, followUps: [] },
+      { key: "2026-11-08", title: "A post", fields: { summary: "A post", post: true }, followUps: [] },
+    ],
+  };
+  const now = new Date("2026-11-09T01:00-07:00");
+  // after midnight: the evening's update
+  assert.equal(updateForAddendum(parsed, "2026-11-09T01:00-07:00", now)?.key, "2026-11-08T21:00-07:00");
+  // moved back to before the evening's update: the morning's
+  assert.equal(updateForAddendum(parsed, "2026-11-08T20:00-07:00", now)?.key, "2026-11-08T09:00-07:00");
+  // too soon after the morning's, and nothing earlier: none
+  assert.equal(updateForAddendum(parsed, "2026-11-08T09:00-07:00", now), null);
+  // moved to 7 AM: the night is over, none
+  assert.equal(updateForAddendum(parsed, "2026-11-09T07:00-07:00", now), null);
 });
 
 test("the chart's points: the new list has the figure now in it once; the older form gets it added", () => {

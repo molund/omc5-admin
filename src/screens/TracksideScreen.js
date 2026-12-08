@@ -70,6 +70,9 @@ const looks = (tw) => ({
   card: [tw`overflow-hidden rounded-xl bg-panel`, { width: "100%", maxWidth: 560, flex: 1 }],
   dim: tw`opacity-40`,
   cardTop: tw`border-b border-line px-3 py-2.5`,
+  // Back, as the other pages have it beside the sync bar (App.js): a rounded square with a chevron
+  back: tw`h-11 w-11 items-center justify-center rounded-md border border-button-line bg-button-bg`,
+  backPressed: tw`opacity-80`,
   step: tw`h-11 w-11 items-center justify-center rounded-full border border-button-line bg-button-bg`,
   position: tw`text-sm font-semibold text-mute`,
   cardBody: tw`gap-2.5 px-4 pt-4 pb-2`,
@@ -202,15 +205,20 @@ function Preview({
         <View style={s.card}>
           <View style={[tw`flex-row items-center justify-between`, s.cardTop]}>
             <View style={tw`flex-row items-center gap-2`}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back"
+                onPress={onClose}
+                style={({ pressed, hovered }) => [s.back, (pressed || hovered) && s.backPressed]}
+              >
+                <Icon name="chevronLeft" color={colors.ink} size={20} />
+              </Pressable>
+              <Button small title="Edit ›" onPress={onEdit} />
+            </View>
+            <View style={tw`flex-row items-center gap-2`}>
               {step(-1, "Previous", "chevronLeft", place.at <= 0)}
               {place.at >= 0 && <Text style={s.position}>{`${place.at + 1} of ${place.of}`}</Text>}
               {step(1, "Next", "chevronRight", place.at >= place.of - 1)}
-            </View>
-            <View style={tw`flex-row items-center gap-2`}>
-              <Button small title="Edit ›" onPress={onEdit} />
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.step}>
-                <Icon name="close" color={colors.ink} size={20} />
-              </Pressable>
             </View>
           </View>
           {/* the post's own page on the site, with its comment box and all its controls, between the banners; drawn here

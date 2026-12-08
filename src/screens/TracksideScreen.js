@@ -74,10 +74,10 @@ const looks = (tw) => ({
   back: tw`h-11 w-11 items-center justify-center rounded-md border border-button-line bg-button-bg`,
   backPressed: tw`opacity-80`,
   step: tw`h-11 w-11 items-center justify-center rounded-full border border-button-line bg-button-bg`,
-  // the top row is in fixed sizes, about 110% of text-xs and text-sm, so it fits across a phone at any text size: Edit
+  // the top row is in fixed sizes, about 105% of text-xs and text-sm, so it fits across a phone at any text size: Edit
   // and + Addendum, and where the preview is in the list
-  topButton: tw`text-[13px] leading-[18px]`,
-  position: tw`text-[15px] leading-[22px] font-semibold text-mute`,
+  topButton: tw`text-[12.5px] leading-[17px]`,
+  position: tw`text-[14.5px] leading-[21px] font-semibold text-mute`,
   cardBody: tw`gap-2.5 px-4 pt-4 pb-2`,
   cardHeading: tw`text-lg font-bold leading-snug text-ink`,
   cardHeadline: tw`text-sm leading-snug text-mute`,

@@ -367,7 +367,6 @@ function Blocks({ blocks, onChange, day, nameHint, followUp, title, above, walk,
                 </Body>
               )}
             </View>
-            {!b.caption.trim() && <Notice>Every photo gets a caption.</Notice>}
             {confirmRemove(b, "photo and its caption")}
           </Panel>
         );
@@ -398,7 +397,6 @@ function Blocks({ blocks, onChange, day, nameHint, followUp, title, above, walk,
 export function blockProblems(blocks) {
   const out = [];
   if (!blocks[0]?.text.trim()) out.push("Write the summary.");
-  if (blocks.some((b) => b.type === "photo" && !b.caption.trim())) out.push("Every photo needs a caption.");
   return out;
 }
 

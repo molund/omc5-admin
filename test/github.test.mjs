@@ -28,10 +28,16 @@ const API = "https://api.github.com/repos/molund/omc5";
 const T = "2026-11-05T08:30-07:00";
 const PIXEL = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAEBAQ==";
 
-/** A fake GitHub: main at a commit holding BASE; records every call. */
-function fakeGitHub({ deskExists = false, status = 200, expiry = "2027-02-03 12:00:00 -0800", runs = [] } = {}) {
+/** A fake GitHub: main at a commit holding BASE (or `main`'s status.yaml); records every call. */
+function fakeGitHub({
+  deskExists = false,
+  status = 200,
+  expiry = "2027-02-03 12:00:00 -0800",
+  runs = [],
+  main = BASE,
+} = {}) {
   const objects = new Map([["main1", { tree: "tree0", parents: [] }]]);
-  const files = new Map([["tree0", { "status.yaml": BASE }]]);
+  const files = new Map([["tree0", { "status.yaml": main }]]);
   const refs = new Map([["main", "main1"], ...(deskExists ? [["desk", "old"]] : [])]);
   const blobs = new Map();
   const calls = [];
@@ -145,6 +151,24 @@ test("each change is its own commit on top of main, by the Leash Log, and desk p
   for (const c of gh.calls) assert.equal(c.auth, "Bearer github_pat_x");
   assert.ok(gh.calls.every((c) => !JSON.stringify(c.body ?? "").includes("github_pat_x")));
   assert.equal(r.expiresAt, "2027-02-03T20:00:00.000Z");
+});
+
+test("nothing is pushed over a status.yaml a newer build wrote, in a format this one doesn't write", async () => {
+  const newer = WRITES["status.yaml"] + 1;
+  const gh = fakeGitHub({ main: stampFormat(BASE, newer) });
+  await assert.rejects(pushChanges({ token: "github_pat_x", changes: [move], photos: {} }), (e) => {
+    assert.equal(e.code, "format");
+    assert.match(e.message, new RegExp(`status\\.yaml is in format ${newer}.*Update the Leash Log`));
+    return true;
+  });
+  assert.ok(!gh.calls.some((c) => c.method !== "GET"), "no blobs, trees, commits or refs");
+  assert.equal(gh.refs.get("desk"), undefined);
+
+  // one in this build's format is pushed as usual
+  const same = fakeGitHub({ main: stampFormat(BASE, WRITES["status.yaml"]) });
+  const r = await pushChanges({ token: "github_pat_x", changes: [move], photos: {} });
+  assert.deepEqual(r.pushed, ["c1"]);
+  assert.equal(same.refs.get("desk"), r.head);
 });
 
 test("an existing desk branch is moved (force), and a change that doesn't fit main is skipped", async () => {

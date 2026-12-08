@@ -8,6 +8,7 @@ import deskConfig from "../../desk.config.json";
 import { Conflict, photosOf } from "../lib/changes.js";
 import { applyBoth } from "../lib/deskChanges.js";
 import { EMPTY_DESK } from "../lib/deskFile.js";
+import { tooNew, tooNewMessage } from "../lib/format.js";
 
 const [, OWNER, REPO] = deskConfig.repoUrl.match(/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?$/);
 export const REPO_NAME = `${OWNER}/${REPO}`;
@@ -142,6 +143,9 @@ export async function pushChanges({ token, changes, photos, onTop }) {
     if (e.status === 404) return "";
     throw e;
   });
+  // a file a newer build has written, in a format this one doesn't write: nothing is pushed (lib/format.js)
+  const newer = tooNew({ status: text, desk });
+  if (newer.length) throw new GitHubError("format", tooNewMessage(newer));
 
   const pushed = [],
     skipped = [];

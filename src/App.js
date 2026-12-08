@@ -117,7 +117,10 @@ function Desk() {
   if (top.page === "home") screen = <HomeScreen go={go} onOpen={openEntry} onReview={startReview} />;
   else if (top.page === "settings") screen = <SettingsScreen />;
   else if (top.page === "velocity") screen = <VelocityPanel full />;
-  else if (top.page === "posts") screen = <TracksideScreen onReview={startReview} onOpen={openEntry} />;
+  else if (top.page === "posts")
+    screen = (
+      <TracksideScreen onReview={startReview} onOpen={openEntry} onAddendum={(key) => go("followup", { under: key })} />
+    );
   else if (top.page === "entry")
     screen = (
       <EntryScreen
@@ -142,7 +145,7 @@ function Desk() {
     screen = top.seed ? (
       <Screen key={top.page} onReview={startReview} draftKey={null} seed={top.seed} />
     ) : (
-      <Screen key={top.page} onReview={startReview} onSwitch={replace} />
+      <Screen key={top.page} onReview={startReview} onSwitch={replace} under={top.under} />
     );
   }
 

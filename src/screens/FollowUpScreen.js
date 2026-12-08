@@ -1,7 +1,7 @@
 // Follow-up: pick today's or yesterday's update, then add a follow-up or edit one it has. A new follow-up becomes the card's newest
 // word; its summary becomes the card's text only when Update the card text is on (off by default). The Move controls are
 // folded in, since follow-ups often report a move.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { dropDraft, readDraft, useDesk, useDraft, writeDraft } from "../state/desk.js";
@@ -56,8 +56,9 @@ export const NoUpdateWarning = () => <Warning>{RULE} There isn't one right now, 
  * @param {object} props
  * @param {(change: object, opts: object) => void} props.onReview
  * @param {(page: string) => void} [props.onSwitch] Turns this page into another one (Forget it: Position).
+ * @param {string} [props.under] The update to add to (a post preview's + Addendum), in place of the newest.
  */
-export function FollowUpScreen({ onReview, onSwitch, draftKey = "followup", seed }) {
+export function FollowUpScreen({ onReview, onSwitch, draftKey = "followup", seed, under }) {
   const { tw } = useTw();
   const desk = useDesk();
   const head = headerOf(desk.parsed);
@@ -76,7 +77,11 @@ export function FollowUpScreen({ onReview, onSwitch, draftKey = "followup", seed
     complete: head.complete,
     cardText: false, // whether its summary becomes the card's text
   });
-  const [d, update, reset] = useDraft(draftKey, () => seed ?? fresh(first?.key));
+  const [d, update, reset] = useDraft(draftKey, () => seed ?? fresh(under ?? first?.key));
+  // opened for an update with a new addendum already being written: it goes under that update, with what's written so far
+  useEffect(() => {
+    if (under && !seed && !d.editing && d.noteKey !== under) update({ noteKey: under });
+  }, []);
   const [picking, setPicking] = useState(false);
   const [why, setWhy] = useState(false); // the note on why Change is off, shown after it's pressed
   const [forgetting, setForgetting] = useState(false); // Forget it was pressed, and wants its confirmation

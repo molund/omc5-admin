@@ -37,6 +37,7 @@ import { headerOf, parseStatus } from "../src/lib/statusFile.js";
 import { dateTitle } from "../src/lib/titles.js";
 import {
   addendumProblems,
+  inAddendumWindow,
   canReopen,
   listEntries,
   recentUpdates,
@@ -1193,6 +1194,14 @@ test("an addendum's time stamp: the same day as its update or before 7 AM the ne
     "An addendum has to be at least 15 minutes after its blog post: 12:15 AM or later.",
   ]);
   assert.deepEqual(addendumProblems(post, "2026-11-08T09:00-07:00"), []);
+});
+
+test("an update's addendum window, for the preview's + Addendum: its day, and the night after it until 7 AM", () => {
+  const note = { key: "2026-11-08T14:00-07:00", fields: { summary: "An update" }, followUps: [] };
+  assert.equal(inAddendumWindow(note, "2026-11-08T23:00-07:00"), true);
+  assert.equal(inAddendumWindow(note, "2026-11-09T06:59-07:00"), true);
+  assert.equal(inAddendumWindow(note, "2026-11-09T07:00-07:00"), false);
+  assert.equal(inAddendumWindow(note, "2026-11-10T01:00-07:00"), false);
 });
 
 test("a check-in can be turned into an addendum only when its time stamp is in an update's addendum window", () => {

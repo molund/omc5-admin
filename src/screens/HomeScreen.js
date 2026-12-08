@@ -100,6 +100,7 @@ export function HomeScreen({ go, onOpen, onReview }) {
           limit={RECENT}
           onReview={onReview}
           onOpen={onOpen}
+          onAddendum={(key) => go("followup", { under: key })}
           header={(reload) => (
             <>
               <Label

@@ -14,8 +14,8 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk, useDraft } from "../state/desk.js";
-import { listEntries, waitingAt } from "../lib/entries.js";
-import { clock, parseKey } from "../lib/time.js";
+import { inAddendumWindow, listEntries, waitingAt } from "../lib/entries.js";
+import { clock, nowKey, parseKey } from "../lib/time.js";
 import { slugsOf } from "../lib/titles.js";
 import { inline } from "../lib/inline.js";
 import { commentCounts, photoUrl, threadUrl } from "../services/remark42.js";
@@ -126,7 +126,10 @@ function Setting({ value, onChange, count }) {
   return <Segmented options={options} value={value} onChange={onChange} />;
 }
 
-/** The post as Trackside shows it, stepping through the list, with its settings under it and Edit to open its editor. */
+/**
+ * The post as Trackside shows it, stepping through the list, with its settings under it, Edit to open its editor, and
+ * + Addendum (`onAddendum`, only while an addendum can still go under it) to start one.
+ */
 function Preview({
   note,
   place,
@@ -139,6 +142,7 @@ function Preview({
   featured,
   onFeatured,
   onEdit,
+  onAddendum,
   onRefresh,
   onClose,
 }) {
@@ -214,6 +218,7 @@ function Preview({
                 <Icon name="chevronLeft" color={colors.ink} size={20} />
               </Pressable>
               <Button small title="Edit ›" onPress={onEdit} />
+              {onAddendum && <Button small title="+ Addendum" onPress={onAddendum} />}
             </View>
             <View style={tw`flex-row items-center gap-2`}>
               {step(-1, "Previous", "chevronLeft", place.at <= 0)}
@@ -313,7 +318,7 @@ function Preview({
  * @param {(reload: object) => object} [props.header] With `limit`, what goes over the posts (Home's panel's header), handed
  *   the reload arrow that refreshes every post's counts, to put in it.
  */
-export function TracksideScreen({ onReview, onOpen, limit, header }) {
+export function TracksideScreen({ onReview, onOpen, onAddendum, limit, header }) {
   const { tw, colors } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
@@ -611,6 +616,15 @@ export function TracksideScreen({ onReview, onOpen, limit, header }) {
             setPreviewKey(null);
             onOpen({ type: previewed.fields.post ? "blog" : "update", key: previewed.key });
           }}
+          // an update (not a blog post) on its day, or the night after it until 7 AM: an addendum can still go under it
+          onAddendum={
+            onAddendum && !previewed.fields.post && previewed.fields.summary && inAddendumWindow(previewed, nowKey())
+              ? () => {
+                  setPreviewKey(null);
+                  onAddendum(previewed.key);
+                }
+              : undefined
+          }
           onRefresh={() => refresh([previewed])}
           onClose={() => setPreviewKey(null)}
         />

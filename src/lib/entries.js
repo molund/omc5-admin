@@ -74,6 +74,15 @@ export const ADDENDUM_AFTER_MINUTES = 15;
 export const NIGHT_ENDS_HOUR = 7;
 
 /**
+ * Whether an addendum at `time` falls on its update's or blog post's day: the same BC day, or the next morning before
+ * NIGHT_ENDS_HOUR (before 7 AM, the time stamp counts as the night before's).
+ */
+export function inAddendumWindow(note, time) {
+  const day = dayOf(note.key);
+  return dayOf(time) === day || dayOf(shiftKey(time, -NIGHT_ENDS_HOUR * 60)) === day;
+}
+
+/**
  * What's wrong with an addendum's time stamp, as problems to show (none: it can be saved). It has to be on the same BC day as
  * the update or blog post it's under, or the next morning before NIGHT_ENDS_HOUR (a night shift's news, after midnight), at
  * least ADDENDUM_AFTER_MINUTES after it, and not at the same time as another of its addendums. `editing`, the time stamp of the addendum being edited, which doesn't count as another.
@@ -82,9 +91,7 @@ export const NIGHT_ENDS_HOUR = 7;
 export function addendumProblems(note, time, editing = null) {
   const what = note.fields.post ? "blog post" : "update";
   const problems = [];
-  // before 7 AM, the time stamp counts as the night before's
-  const night = dayOf(shiftKey(time, -NIGHT_ENDS_HOUR * 60));
-  if (dayOf(time) !== dayOf(note.key) && night !== dayOf(note.key))
+  if (!inAddendumWindow(note, time))
     problems.push(`An addendum has to be on the same day as its ${what}, or before 7 AM the next morning.`);
   else {
     // a date-only blog post starts at midnight

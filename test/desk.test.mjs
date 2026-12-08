@@ -181,8 +181,8 @@ test("an entry has one stage, never earlier than hung once its span is, and a no
       stage: "supports started",
     },
   );
-  // status.yaml: only the header lines, no empty note any more
-  assert.equal(r.status.split("\n").length, STATUS.split("\n").length);
+  // status.yaml: only the header lines, no empty note any more, and the format line with its comment (lib/format.js)
+  assert.equal(r.status.split("\n").length, STATUS.split("\n").length + 2);
   assert.ok(!r.status.includes("note-to-self"));
   const e = parseDesk(r.desk)[0];
   assert.deepEqual(e, {

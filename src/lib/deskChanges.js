@@ -15,6 +15,7 @@ import { applyChange, Conflict, setAhead, setDeskVelocity, setVelocity } from ".
 import { velocity, velocityHistory } from "./velocity.js";
 import { atLeast, floorStage, stageOf } from "./stages.js";
 import { parseKey } from "./time.js";
+import { WRITES, stampFormat } from "./format.js";
 
 /**
  * The lines a rewrite changed, for the review: a hunk for each run of changed lines, with the line before it, and none for
@@ -169,11 +170,14 @@ export function applyBoth(files, change) {
   // gantry-cycles.yaml (applyDeskChange writes the entries alone, so it's put back), and its copy near the top of status.yaml
   const entries = parseDesk(d.text, files.schedule);
   const v = velocity(entries);
-  const desk = setDeskVelocity(d.text, v, velocityHistory(entries)).text;
+  let desk = setDeskVelocity(d.text, v, velocityHistory(entries)).text;
   // and the spans ahead built by cranes, for the span the change leaves
-  const status = setAhead(setVelocity(s.text, v).text);
+  let status = setAhead(setVelocity(s.text, v).text).text;
+  // a file the change writes gets the format this build writes it in (lib/format.js), so an older build won't push over it
+  if (status !== files.status) status = stampFormat(status, WRITES["status.yaml"]);
+  if (desk !== files.desk) desk = stampFormat(desk, WRITES["gantry-cycles.yaml"]);
   // the review's hunks from the files before and after, so a line rewritten the same isn't shown as changed
-  return { status: status.text, desk, hunks: diff(files.status, status.text), deskHunks: diff(files.desk, desk) };
+  return { status, desk, hunks: diff(files.status, status), deskHunks: diff(files.desk, desk) };
 }
 
 /**

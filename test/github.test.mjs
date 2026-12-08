@@ -6,6 +6,7 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { applyChange } from "../src/lib/changes.js";
+import { WRITES, stampFormat } from "../src/lib/format.js";
 import { parseStatus } from "../src/lib/statusFile.js";
 import { dateTitle } from "../src/lib/titles.js";
 
@@ -123,9 +124,11 @@ test("each change is its own commit on top of main, by the Leash Log, and desk p
     assert.equal(c.author.email, AUTHOR.email);
   }
   // the files are the Leash Log's own result, change by change
-  const once = applyChange(BASE, move).text;
+  // (stamped with the format this build writes, lib/format.js)
+  const stamp = (text) => stampFormat(text, WRITES["status.yaml"]);
+  const once = stamp(applyChange(BASE, move).text);
   assert.equal(gh.files.get(first.tree)["status.yaml"], once);
-  assert.equal(gh.files.get(last.tree)["status.yaml"], applyChange(once, update).text);
+  assert.equal(gh.files.get(last.tree)["status.yaml"], stamp(applyChange(once, update).text));
   // gantry-cycles.yaml, started on a main without one: the move logs "arrived at span" at span 38 in the same commit
   assert.match(
     gh.files.get(first.tree)["gantry-cycles.yaml"],

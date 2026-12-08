@@ -8,6 +8,7 @@ import { build } from "esbuild";
 import prettier from "prettier";
 import { applyChange, applyAll, commitMessage, setAhead } from "../src/lib/changes.js";
 import { parseStatus, newestFirst, headerOf } from "../src/lib/statusFile.js";
+import { WRITES, stampFormat } from "../src/lib/format.js";
 import { slugFor, slugsOf, titleAdvice, dateTitle } from "../src/lib/titles.js";
 import { cardAsOf, compareKeys, pageHeading, parseKey, toKey } from "../src/lib/time.js";
 import { cardFor, chartFor, figuresFor, velocityPoints } from "../src/lib/card.js";
@@ -60,6 +61,14 @@ const blocks = [
   { type: "text", text: "   " },
   { type: "photo", file: "2026-11-04-span-38-close.jpg", caption: 'A "close" look' },
 ];
+
+test("the site reads a status.yaml with its format line as it did without", async () => {
+  const stamped = stampFormat(BASE, WRITES["status.yaml"]);
+  const [before, after] = [await site(BASE), await site(stamped)];
+  assert.deepEqual(after, before);
+  const fields = (text) => parseStatus(text).notes.map((n) => [n.key, n.fields]);
+  assert.deepEqual(fields(stamped), fields(BASE));
+});
 
 test("the Leash Log reads every note the site does", async () => {
   const s = await site(BASE);

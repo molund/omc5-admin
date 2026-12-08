@@ -9,6 +9,7 @@ import { cleanText } from "./cleanText.js";
 import { compareKeys } from "./time.js";
 import { STAGES, currentName, furthest } from "./stages.js";
 import { parseSchedule } from "./scheduleFile.js";
+import { FORMAT_COMMENT, WRITES } from "./format.js";
 
 export const DESK_FILE = "gantry-cycles.yaml";
 
@@ -96,7 +97,7 @@ const sortEntries = (entries) => [...entries].sort((a, b) => compareKeys(b.key, 
  * @param {DeskEntry[]} entries
  */
 export function formatDesk(entries) {
-  const lines = [HEADER, "entries:"];
+  const lines = [HEADER, FORMAT_COMMENT, `format: ${WRITES[DESK_FILE]}`, "entries:"];
   for (const e of sortEntries(entries)) {
     const stage = furthest([e.stage]);
     const memo = cleanText(e.noteToSelf).replace(/\s+/g, " ").trim();

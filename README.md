@@ -191,6 +191,21 @@ Photos are resized on the device to at most 1024 px wide and saved as a JPEG at 
 (location, camera, time). They wait with the changes, and a push adds them under
 `public/images/sorry-im-a-shitty-photographer/` in molund/omc5.
 
+### Format versions
+
+The phone isn't always on the latest build, so `status.yaml` and `gantry-cycles.yaml` each carry a top-level `format: N`,
+and each build knows the number it writes for each file (`WRITES` in `src/lib/format.js`, shown in Settings). A change
+stamps the files it writes with this build's numbers, so the number says which format the file is in. A missing line
+counts as 0.
+
+- A build that finds a file on main in a higher format than it writes won't push. GitHub sync shows why and disables
+  Push, the phone's push stops before committing, and the push session's `apply-changes.mjs` exits with `FORMAT`.
+  Reading is never blocked.
+- A file in the same format or an older one is pushed as usual, and moves up to this build's number.
+- Bump a file's number, in the same commit, only for a change an older build would write wrong: a field it would
+  drop (`gantry-cycles.yaml` is rewritten whole), a renamed one, a different shape. A change an older build still
+  writes correctly leaves it alone.
+
 ## Development
 
 ```

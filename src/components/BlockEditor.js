@@ -393,10 +393,17 @@ function Blocks({ blocks, onChange, day, nameHint, followUp, title, above, walk,
   );
 }
 
-/** What stops the blocks being saved. */
-export function blockProblems(blocks) {
+/**
+ * What stops the blocks being saved. An addendum (followUp) can be just a photo, with no summary.
+ * @param {object[]} blocks
+ * @param {{ followUp?: boolean }} [opts]
+ */
+export function blockProblems(blocks, { followUp = false } = {}) {
   const out = [];
-  if (!blocks[0]?.text.trim()) out.push("Write the summary.");
+  if (!blocks[0]?.text.trim()) {
+    if (!followUp) out.push("Write the summary.");
+    else if (!blocks.some((b) => b.type === "photo" && b.file)) out.push("Write the summary or add a photo.");
+  }
   return out;
 }
 

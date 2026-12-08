@@ -164,7 +164,7 @@ export function EntryEditor({ target, draft: d, update, onClose, onReview, noDel
       stage,
       progress,
     };
-    problems = [...addendumProblems(note, d.time, target.key), ...blockProblems(d.blocks)];
+    problems = [...addendumProblems(note, d.time, target.key), ...blockProblems(d.blocks, { followUp: true })];
   } else if (target.type === "position") {
     change = { kind: "desk-edit", key: target.key, stage, progress, noteToSelf: memo };
     problems = [];

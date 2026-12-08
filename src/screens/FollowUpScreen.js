@@ -123,10 +123,11 @@ export function FollowUpScreen({ onReview, onSwitch, draftKey = "followup", seed
         time: d.time,
         blocks: d.blocks,
         gantry: gantryChanged ? { span: d.span, complete: d.complete } : null,
-        ...(d.cardText && { cardText: true }),
+        // an addendum with no summary leaves the card's text as it is
+        ...(d.cardText && d.blocks[0]?.text.trim() && { cardText: true }),
         ...withMemo,
       };
-  const problems = [...addendumProblems(note, d.time, d.editing), ...blockProblems(d.blocks)];
+  const problems = [...addendumProblems(note, d.time, d.editing), ...blockProblems(d.blocks, { followUp: true })];
   const preview = desk.preview(change);
   const drop = () => desk.dropPhotos(d.blocks.map((b) => b.photoId).filter(Boolean));
   const start = (patch) => {
@@ -256,7 +257,7 @@ export function FollowUpScreen({ onReview, onSwitch, draftKey = "followup", seed
             <Body small mute style={{ width: 64 }}>
               {dayOf(f.key) === dayOf(note.key) ? clock(f.key) : stamp(f.key)}
             </Body>
-            <Body style={tw`flex-1`}>{f.fields.summary}</Body>
+            <Body style={tw`flex-1`}>{f.fields.summary || "Photo"}</Body>
             {d.editing === f.key ? (
               <Body small mute>
                 editing
@@ -298,8 +299,8 @@ export function FollowUpScreen({ onReview, onSwitch, draftKey = "followup", seed
       </View>
 
       <StyleHints texts={blockTexts(d.blocks)} />
-      {/* a new addendum leaves the card's text as it is unless this is turned on */}
-      {!d.editing && (
+      {/* a new addendum leaves the card's text as it is unless this is turned on; one with no summary always does */}
+      {!d.editing && !!d.blocks[0]?.text.trim() && (
         <Panel>
           <Toggle label="Update the card text" value={!!d.cardText} onChange={(cardText) => update({ cardText })} />
         </Panel>

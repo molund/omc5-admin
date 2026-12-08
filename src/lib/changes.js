@@ -203,6 +203,8 @@ function setCardText(doc, { text, until, from }) {
 function followSummary(doc, head, noteKey, oldSummary, blocks) {
   if (!head.cardText || head.cardTextFrom !== slugsOf(doc.parsed.notes).get(noteKey)) return;
   if (cleanText(oldSummary ?? "").trim() !== head.cardText) return;
+  // a summary taken away leaves the card's text as it was
+  if (!summaryOf(blocks).trim()) return;
   setCardText(doc, { text: summaryOf(blocks), until: head.cardTextUntil, from: head.cardTextFrom });
 }
 
@@ -576,7 +578,8 @@ export function applyChange(text, change, { deskKeys = [] } = {}) {
       if (note.fuLine >= 0) doc.replace(note.fuEnd + 1, 0, lines);
       else doc.replace(note.end + 1, 0, ["    follow-up:", ...lines]);
       // the card's text is its summary when Mike asked for that, unless it's older than the card
-      if (change.cardText && compareKeys(change.time, head.updated) >= 0)
+      // (one with no summary never changes it)
+      if (change.cardText && summaryOf(change.blocks).trim() && compareKeys(change.time, head.updated) >= 0)
         setCardText(doc, {
           text: summaryOf(change.blocks),
           until: dayOf(change.time),

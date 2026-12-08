@@ -81,9 +81,21 @@ export function Body({ children, style, mute, small, numberOfLines }) {
 }
 
 /**
- * A button: "green" for the main action, "grey" for the rest, "link" for a word in a row, "danger" for removing.
+ * A button: "green" for the main action, "grey" for the rest, "link" for a word in a row, "danger" for removing. `textStyle`
+ * is a fixed size for its title, which then doesn't grow with the text size setting (a row that has to fit as it is).
  */
-export function Button({ title, onPress, kind = "grey", disabled, small, style, label, icon, numberOfLines }) {
+export function Button({
+  title,
+  onPress,
+  kind = "grey",
+  disabled,
+  small,
+  style,
+  label,
+  icon,
+  numberOfLines,
+  textStyle,
+}) {
   const { tw, colors } = useTw();
   const look = {
     green: tw`border-green bg-green`,
@@ -122,7 +134,11 @@ export function Button({ title, onPress, kind = "grey", disabled, small, style, 
           color={{ green: "#ffffff", link: colors.accent, danger: colors["del-ink"] }[kind] ?? colors["button-ink"]}
         />
       )}
-      <Text numberOfLines={numberOfLines} style={[tw`${small ? "text-xs" : "text-sm"} font-semibold`, ink]}>
+      <Text
+        numberOfLines={numberOfLines}
+        allowFontScaling={!textStyle}
+        style={[tw`${small ? "text-xs" : "text-sm"} font-semibold`, ink, textStyle]}
+      >
         {title}
       </Text>
     </Pressable>

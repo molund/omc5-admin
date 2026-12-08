@@ -74,7 +74,10 @@ const looks = (tw) => ({
   back: tw`h-11 w-11 items-center justify-center rounded-md border border-button-line bg-button-bg`,
   backPressed: tw`opacity-80`,
   step: tw`h-11 w-11 items-center justify-center rounded-full border border-button-line bg-button-bg`,
-  position: tw`text-sm font-semibold text-mute`,
+  // the top row is in fixed sizes, about 110% of text-xs and text-sm, so it fits across a phone at any text size: Edit
+  // and + Addendum, and where the preview is in the list
+  topButton: tw`text-[13px] leading-[18px]`,
+  position: tw`text-[15px] leading-[22px] font-semibold text-mute`,
   cardBody: tw`gap-2.5 px-4 pt-4 pb-2`,
   cardHeading: tw`text-lg font-bold leading-snug text-ink`,
   cardHeadline: tw`text-sm leading-snug text-mute`,
@@ -217,12 +220,14 @@ function Preview({
               >
                 <Icon name="chevronLeft" color={colors.ink} size={20} />
               </Pressable>
-              <Button small title="Edit ›" onPress={onEdit} />
-              {onAddendum && <Button small title="+ Addendum" onPress={onAddendum} />}
+              <Button small title="Edit ›" onPress={onEdit} textStyle={s.topButton} />
+              {onAddendum && <Button small title="+ Addendum" onPress={onAddendum} textStyle={s.topButton} />}
             </View>
             <View style={tw`flex-row items-center gap-2`}>
               {step(-1, "Previous", "chevronLeft", place.at <= 0)}
-              {place.at >= 0 && <Text style={s.position}>{`${place.at + 1} of ${place.of}`}</Text>}
+              {place.at >= 0 && (
+                <Text allowFontScaling={false} style={s.position}>{`${place.at + 1} of ${place.of}`}</Text>
+              )}
               {step(1, "Next", "chevronRight", place.at >= place.of - 1)}
             </View>
           </View>

@@ -12,6 +12,7 @@ import { SCHEDULE_FILE } from "../lib/scheduleFile.js";
 import { replaceChangeIn } from "../lib/entries.js";
 import { velocity } from "../lib/velocity.js";
 import { parseStatus } from "../lib/statusFile.js";
+import { tooNew } from "../lib/format.js";
 import { ownFile } from "../platform/claude";
 import { startSession } from "../services/outbox.js";
 import { DEFAULT_MODEL } from "../services/openrouter.js";
@@ -205,6 +206,8 @@ export function DeskProvider({ children }) {
       /** Starts the session for the pending request again. */
       startAgain: () => pending && start(pending),
       kept: changesKept && photosKept,
+      /** The copy's files a newer build has written, in a format this one doesn't write: no push then (lib/format.js). */
+      tooNew: tooNew({ status: copy.text, desk: copy.desk }),
       draftsCleared,
       reload,
       /** The files as they were just before a waiting change, for changing that change. */

@@ -42,6 +42,9 @@ function stateOf(desk, landing) {
   const count = desk.changes.length;
   const waiting = `${count} change${count === 1 ? "" : "s"} waiting`;
   if (!desk.kept) return { tone: "problem", words: "Not kept on this device", more: "push before closing" };
+  // main's files are from a newer build: this one can't push what's waiting (lib/format.js)
+  if (count && desk.tooNew.length)
+    return { tone: "problem", words: "Update the Leash Log to push", more: "tap for details" };
   if (desk.changes.some((c) => desk.results.get(c.id)?.ok === false))
     return { tone: "problem", words: "A change doesn't fit", more: "tap for details" };
   if (p?.via === "github") {

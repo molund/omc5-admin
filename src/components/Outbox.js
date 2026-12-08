@@ -10,6 +10,7 @@ import { requestPush, requestRefresh } from "../services/outbox.js";
 import { pushFromPhone } from "../services/phonePush.js";
 import { followingWithToken, pushStatus, stopFollowing } from "../services/github.js";
 import { canReopen } from "../lib/entries.js";
+import { tooNewMessage } from "../lib/format.js";
 import { asOf, dateOf, toKey } from "../lib/time.js";
 import { copyText } from "../platform/clipboard";
 import { Body, Button, Confirm, Field, Label, Link, Notice, Panel, Row } from "./ui.js";
@@ -287,6 +288,8 @@ export function Outbox({ onSettings, onEdit, confirmPush }) {
   // landing: on top of it, with only the changes that weren't in it
   const onTop = PHONE && p?.via === "github" && p.head && !p.landed && !p.failed ? p : null;
   const toPush = onTop ? fitting.filter((c) => !onTop.ids.includes(c.id)) : fitting;
+  // main's files are from a newer build than this one: it can't push, so there's no push to confirm (lib/format.js)
+  const blocked = desk.tooNew.length > 0;
 
   async function go(kind) {
     setConfirm(null);
@@ -354,6 +357,7 @@ export function Outbox({ onSettings, onEdit, confirmPush }) {
           This device isn't keeping the Leash Log's changes (storage is off or full). Push before closing.
         </Notice>
       )}
+      {blocked && <Notice tone="problem">{tooNewMessage(desk.tooNew)}</Notice>}
 
       {desk.changes.length ? (
         <View style={tw`gap-2`}>
@@ -401,7 +405,7 @@ export function Outbox({ onSettings, onEdit, confirmPush }) {
         </Body>
       )}
 
-      {confirm && (
+      {confirm && !(confirm === "push" && blocked) && (
         <View style={tw`gap-2 rounded-md bg-bg p-2.5`}>
           <Body small>
             {confirm === "push" && PHONE
@@ -466,7 +470,7 @@ export function Outbox({ onSettings, onEdit, confirmPush }) {
           <Button
             kind="green"
             title={`Push ${toPush.length} change${toPush.length === 1 ? "" : "s"} to main`}
-            disabled={!toPush.length}
+            disabled={!toPush.length || blocked}
             onPress={() => setConfirm("push")}
           />
         )}

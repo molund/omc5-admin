@@ -38,6 +38,8 @@ Nothing to commit: go to step 5 with no commits.
 3. For each change, in order:
    - `node <omc5-admin>/tools/apply-changes.mjs <outbox.json> status.yaml gantry-cycles.yaml --only <id>`, run in omc5.
    - `CONFLICT`: leave the change out. It stays waiting on the Leash Log, marked.
+   - `FORMAT` (exit 3): main's files were written by a newer Leash Log than this omc5-admin checkout. Push nothing: pull
+     omc5-admin's main, `npm ci`, and start again from step 2. If it still says so, tell the user.
    - `APPLIED`: `npx prettier --write status.yaml gantry-cycles.yaml`, then stage `status.yaml`, `gantry-cycles.yaml` and the photos
      whose file names appear in that change, and commit them with the change's `message` as the commit message. One
      commit per change.

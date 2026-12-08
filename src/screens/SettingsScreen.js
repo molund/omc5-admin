@@ -13,6 +13,7 @@ import { zipSync, strToU8 } from "fflate";
 import { dateOf, todayKey } from "../lib/time.js";
 import { clearPromptLog, promptFiles, promptLog } from "../lib/promptLog.js";
 import { PROMPT_VERSION } from "../platform/promptVersion";
+import { WRITES } from "../lib/format.js";
 import { shareFile } from "../platform/shareFile";
 import { Body, Button, Confirm, Field, Label, Link, Notice, Panel, Row } from "../components/ui.js";
 import { Icon } from "../components/Icon";
@@ -372,6 +373,10 @@ export function SettingsScreen() {
           {canKeepToken
             ? `Author: ${AUTHOR.name} · pushed to the ${BRANCH} branch, which lands on main after its checks.`
             : "Author: Mike Olund (Claude app) · committed by Claude Code, straight to main."}
+        </Body>
+        {/* the formats this build writes (lib/format.js): it can't push over a file a newer build wrote in a higher one */}
+        <Body small mute>
+          {`Writes status.yaml in format ${WRITES["status.yaml"]} and gantry-cycles.yaml in format ${WRITES["gantry-cycles.yaml"]}.`}
         </Body>
       </Panel>
     </View>

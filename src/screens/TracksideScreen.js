@@ -11,7 +11,7 @@
 // ones. Off can't be picked for a post with comments: they'd vanish from Trackside while still on the server, so they're
 // deleted there first.
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Image, Linking, Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk, useDraft } from "../state/desk.js";
 import { inAddendumWindow, listEntries, waitingAt } from "../lib/entries.js";
@@ -101,14 +101,25 @@ const FOOT_OPEN = "previewFootOpen";
 
 const countLabel = (n) => (n == null ? "Comments not loaded" : n === 1 ? "1 comment" : `${n} comments`);
 
-/** A post's text with its bold and links as the site shows them; the links are only a picture, as in the card preview. */
+// the site's own address, which a link to one of its pages (/… or ?…) is read against
+const SITE = new URL("/", threadUrl("")).href;
+
+/** A link's props: on the web an <a> to a new tab, as ui.js's Link; the phone opens it in the default browser. */
+const linkProps = (href) => {
+  const to = new URL(href, SITE).href;
+  return Platform.OS === "web"
+    ? { accessibilityRole: "link", href: to, hrefAttrs: { target: "_blank", rel: "noopener" } }
+    : { accessibilityRole: "link", onPress: () => Linking.openURL(to) };
+};
+
+/** A post's text with its bold and links as the site shows them; a link opens in the browser, not in the app. */
 function Marked({ text, style }) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   return (
     <Text style={style}>
       {inline(text).map((p, i) => (
-        <Text key={i} style={[p.bold && s.bold, p.href && s.link]}>
+        <Text key={i} style={[p.bold && s.bold, p.href && s.link]} {...(p.href ? linkProps(p.href) : {})}>
           {p.text}
         </Text>
       ))}

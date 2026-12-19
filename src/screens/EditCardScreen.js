@@ -118,7 +118,7 @@ export function EditCardScreen({ onReview, draftKey = "editcard", seed }) {
       />
       <Body small mute>
         {head.cardTextFrom
-          ? `Its Comments button stays on ?post=${head.cardTextFrom}.`
+          ? `Its Comments button opens Trackside, with the comment count of ?post=${head.cardTextFrom}.`
           : "Its button stays the Trackside one."}
       </Body>
 

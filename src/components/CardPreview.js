@@ -52,11 +52,9 @@ function Figure({ children, textStyle, color, drop }) {
 const CARD_WIDTH = 276;
 const cardWidth = () => Math.round(CARD_WIDTH * Math.max(1, PixelRatio.getFontScale()));
 
-// where the card's button goes on the site: the update's comments, or Trackside
-const buttonUrl = (card) =>
-  card.button === "comments" && card.cardTextFrom
-    ? `${threadUrl(card.cardTextFrom)}#comments`
-    : threadUrl("").slice(0, -1); // "…/trackside/"
+// where the card's button goes on the site, Comments or Trackside: always Trackside itself, never the update's own page,
+// which is a 404 until the site has finished deploying
+const TRACKSIDE = threadUrl("").slice(0, -1); // "…/trackside/"
 
 /** With `live`, its button opens that page on the site (Home's card); otherwise the card is only a picture. */
 function Card({ card, live }) {
@@ -144,14 +142,14 @@ function Card({ card, live }) {
           ))}
         </Text>
       ) : null}
-      {/* on Home it's a real button, to the same page as the site's */}
+      {/* on Home it's a real button, to Trackside */}
       <Pressable
         disabled={!live}
         accessibilityRole={live ? "link" : undefined}
         // on the web an <a> to a new tab, as ui.js's Link; the phone opens the URL itself
         {...(live && Platform.OS === "web"
-          ? { href: buttonUrl(card), hrefAttrs: { target: "_blank", rel: "noopener" } }
-          : { onPress: () => Linking.openURL(buttonUrl(card)) })}
+          ? { href: TRACKSIDE, hrefAttrs: { target: "_blank", rel: "noopener" } }
+          : { onPress: () => Linking.openURL(TRACKSIDE) })}
         style={({ pressed }) => pressed && tw`opacity-60`}
       >
         {card.button === "comments" ? (

@@ -52,6 +52,10 @@ commit, `scripts/promptVersion.cjs`), which each kept prompt records.
   not a teaser or a summary of the whole post. An update's is at most 150 characters (about 25 words), because the
   progress card shows it on its own and has to fit all of it; a blog post's can run a few sentences, since it isn't on
   the card. The paragraphs carry on from it and never repeat what it says.
+- **Captions extend the story** (`CAPTION_JOB`, Dec. 20, 2026), in both prompts: a caption adds something the body doesn't
+  say. It isn't for accessibility and doesn't describe the picture. Nothing is said twice, in either direction, to keep the
+  whole post concise: Write with AI checks each caption against the body, and the sparkle cuts from its field what the rest
+  of the post already says. The word target still leaves captions out, so they can carry a detail that doesn't fit the body.
 - **Length slides with the notes** (`walkTarget`): 200 × (1 − e^(−words ÷ 225)), to the nearest 5, at most 120. So 80
   words of notes → about 60, 120 → 85, 160 → 100, 200 or more → 120. Notes of 30 words or less (`SHORT_NOTES`) get
   different wording: keep everything and just tidy it; the "interesting / boring" paragraph is left out. Haiku hits the

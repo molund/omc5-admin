@@ -12,7 +12,10 @@ test("an update's prompt offers the standard title, the notes and the captions",
   assert.ok(p.includes(`The standard title is "${STANDARD}"`));
   assert.ok(p.includes("TITLE: keep (or TITLE: the new title)"));
   assert.ok(p.includes("My notes are short. Keep everything in them"));
-  assert.ok(p.includes("rewrite each one from scratch as one short, clear sentence"));
+  assert.ok(p.includes("rewrite each one from scratch as one or two short, clear sentences"));
+  assert.ok(p.includes("an extension of the story") && p.includes("nothing to do with accessibility"));
+  assert.ok(p.includes("Never restate in a caption anything the summary or paragraphs say, and never restate in them"));
+  assert.ok(!p.includes("saying what the photo shows"));
   assert.ok(p.includes("You're the editor: rewrite freely"));
   assert.ok(!p.includes("keep my wording where it works") && !p.includes("leave it as I wrote it"));
   assert.ok(p.includes("A summary: the post's first paragraph, 150 characters at most"));
@@ -25,7 +28,7 @@ test("a blog post's prompt always asks for a title; with no photos it has no pho
   const p = walkPrompt({ kind: "blog", notes: "Lots.", captions: [] }, true);
   assert.ok(p.startsWith("Turn my walk notes into a blog post"));
   assert.ok(p.includes("TITLE: the title") && !p.includes("TITLE: keep"));
-  assert.ok(!p.includes("PHOTO") && !p.includes("My photos"));
+  assert.ok(!p.includes("PHOTO") && !p.includes("My photos") && !p.includes("caption anything"));
   assert.ok(p.includes("Reply with nothing before or after it.") && !p.includes("code block"));
 });
 

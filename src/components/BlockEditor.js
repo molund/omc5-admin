@@ -9,7 +9,7 @@ import { pickPhoto, preparePhoto } from "../platform/photos";
 import { slugify } from "../lib/titles.js";
 import { followUpsNewestFirst, parseStatus } from "../lib/statusFile.js";
 import { photosOf } from "../lib/changes.js";
-import { postLines, WRITES_FOLLOW_UP, WRITES_INTRO, WRITES_SECONDARY } from "../lib/writingPrompt.js";
+import { postLines, WRITES_CAPTION, WRITES_FOLLOW_UP, WRITES_INTRO, WRITES_SECONDARY } from "../lib/writingPrompt.js";
 import { Body, Button, Confirm, Field, Label, Notice, Panel } from "./ui.js";
 import { RichScope } from "./RichScope.js";
 
@@ -338,6 +338,7 @@ function Blocks({ blocks, onChange, day, nameHint, followUp, title, above, walk,
               onSplit={walk ? undefined : (texts, at) => splitAt(i, "caption", texts, at)}
               noPrompt={walk}
               label="Caption"
+              writes={WRITES_CAPTION}
               context={context(i)}
               autoFocus={fresh === b.photoId}
               style={tw`min-h-14`}

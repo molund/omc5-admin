@@ -1,7 +1,14 @@
 // The writing prompt sends the rest of the post, with a marker where the text being written goes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HERE, postContext, postLines, writingPrompt } from "../src/lib/writingPrompt.js";
+import {
+  HERE,
+  postContext,
+  postLines,
+  WRITES_CAPTION,
+  WRITES_SECONDARY,
+  writingPrompt,
+} from "../src/lib/writingPrompt.js";
 
 const blocks = [
   { type: "summary", text: "The gantry moved." },
@@ -31,7 +38,7 @@ test("the prompt has the context only when there's more than the text itself", (
   const alone = { blocks: [{ type: "summary", text: "Hi" }], at: 0 };
   assert.ok(!writingPrompt("a paragraph", "Hi", alone).includes("rest of the post"));
   const p = writingPrompt("a paragraph", "Hi", { blocks, at: 3 });
-  assert.ok(p.includes(`marked ${HERE}):\n\nThe gantry moved.`));
+  assert.ok(p.includes(`marked ${HERE}).`) && p.includes("just tidy my text.\n\nThe gantry moved."));
   assert.ok(p.indexOf("rest of the post") < p.indexOf("Return it twice"));
 });
 
@@ -46,4 +53,13 @@ test("the kept prompt asks for the paragraph alone, with no bold added and links
     copied.includes("Keep my bold as it is, but don't add any. Only link to web addresses that are in my text"),
   );
   assert.ok(kept.endsWith("Here's my text:\n\nHi"));
+});
+
+test("a caption's prompt says what captions are for; every prompt with a post around it says to say things once", () => {
+  const caption = writingPrompt(WRITES_CAPTION, "Hi", { blocks, at: 4 });
+  const body = writingPrompt(WRITES_SECONDARY, "Hi", { blocks, at: 3 });
+  assert.ok(caption.startsWith("Tidy this up into a photo caption for my personal blog"));
+  assert.ok(caption.includes("an extension of the story") && caption.includes("nothing to do with accessibility"));
+  assert.ok(!body.includes("an extension of the story"));
+  for (const p of [caption, body]) assert.ok(p.includes("in the body or in a caption, never both"));
 });

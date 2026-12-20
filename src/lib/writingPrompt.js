@@ -5,6 +5,7 @@
 export const WRITES_INTRO = "a blog intro paragraph";
 export const WRITES_SECONDARY = "a blog secondary paragraph";
 export const WRITES_FOLLOW_UP = "an addendum to the blog post below";
+export const WRITES_CAPTION = "a photo caption";
 
 /** Where the text being written sits in its post's context. */
 export const HERE = "▶ HERE";
@@ -53,6 +54,9 @@ const STYLE_GUIDE = `- Spans: lowercase, "span 50"; capitalised only at the star
 // can't make one up
 const MARKDOWN = `write links as [text](url) and bold as **text**, and no other markdown. Keep my bold as it is, but don't add any. Only link to web addresses that are in my text: you can turn one into a [text](url) link, but never add a link to anything else. Don't add escape characters: never put a backslash before _, *, [, ], ( or ), in a link's address or anywhere else.`;
 
+// what a caption is for, in both prompts: more of the story, never a repeat of the body or a description of the picture
+const CAPTION_JOB = `A caption accompanies the body as an extension of the story: it adds something the summary and paragraphs don't say. Captions have nothing to do with accessibility and aren't alt text, so don't describe what anyone can already see in the photo.`;
+
 const REPLY_TWICE = `Return it twice: first as readable text, then as a code block with no formatting. Each version must be one paragraph with no line breaks.
 
 In the code block, ${MARKDOWN}`;
@@ -73,14 +77,15 @@ export function writingPrompt(writes, text, context, alone = false) {
   const post = context && postContext(context);
   const around =
     post && post !== HERE
-      ? `Here's the rest of the post, for context. Don't repeat it or rewrite it; just make my text fit where it goes (marked ${HERE}):\n\n${post}\n\n`
+      ? `Here's the rest of the post, for context. Don't rewrite it; just make my text fit where it goes (marked ${HERE}). Lines like [Photo: …] are photo captions. Keep the whole post concise by saying each thing only once, in the body or in a caption, never both: if my text repeats something the rest of the post already says, cut the repeat. If that would leave nothing, just tidy my text.\n\n${post}\n\n`
       : "";
+  const caption = writes === WRITES_CAPTION;
   return `Tidy this up into ${writes} for ${ABOUT}.
 
 ${VOICE}
 
 ${NO_INVENTION}
-
+${caption ? `\n${CAPTION_JOB} Keep it to one or two short sentences.\n` : ""}
 Style:
 
 ${STYLE_GUIDE}
@@ -113,11 +118,11 @@ export function walkTarget(words) {
 }
 
 // what to keep: short notes whole, longer ones cut to the most interesting things, to a length that slides with theirs
-function lengthRule(notes) {
+function lengthRule(notes, photos) {
   const words = wordCount(notes);
   if (words <= SHORT_NOTES)
     return `My notes are short. Keep everything in them and just tidy it into the summary and, if it needs one, a short paragraph. Lead with the most interesting thing.`;
-  return `My notes hold more than the post needs. Keep the post to about ${walkTarget(words)} words, not counting the title or captions: the summary and one or two short paragraphs. Pick the one to three most interesting things and drop everything else without mentioning it. Lead with the most interesting thing.
+  return `My notes hold more than the post needs. Keep the post to about ${walkTarget(words)} words, not counting the title or captions: the summary and one or two short paragraphs. Pick the one to three most interesting things and drop everything else without mentioning it${photos ? ", except a detail a caption can carry" : ""}. Lead with the most interesting thing.
 
 Interesting: something new or unusual, a first or a milestone, something people passing by would notice or wonder about, and my best jokes or opinions. Boring, so leave it out unless it's unusual: the routine steps of the gantry's cycle (segments hung, gluing, post-tensioning, hangers), which the site already tracks; where exactly I stood or walked; and things that look the same as last time.`;
 }
@@ -143,7 +148,7 @@ export function walkPrompt({ kind, standardTitle, notes, captions }, alone = fal
     ? `- A summary: the post's first paragraph, 150 characters at most, counting spaces (about 25 words). It shows on its own on the progress card on the site's home page, which has to fit all of it, then opens the post on Trackside. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser or a summary of the whole post. Don't hint at something and save it for later ("I have a guess about…"). A good one: "A mobile crane is doing a job the Clayton Clipper can't do by itself: lifting one of its supports from the ground up to the other side of span 42."`
     : `- A summary: the post's first paragraph, a few sentences at most. It doesn't show on the progress card, so it can run longer than an update's. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser or a summary of the whole post.`;
   const photos = captions.length
-    ? `\n- My photos, each with a caption. My captions are rough notes: rewrite each one from scratch as one short, clear sentence saying what the photo shows. Use what my notes say about it, and fix the grammar. Put each photo after the paragraph it goes with.`
+    ? `\n- My photos, each with a caption. ${CAPTION_JOB} My captions are rough notes: rewrite each one from scratch as one or two short, clear sentences, using a detail from my notes or my caption that goes with the photo. Put each photo after the paragraph it goes with.\n- Nothing said twice. Never restate in a caption anything the summary or paragraphs say, and never restate in them anything a caption says. Before you reply, check every caption against the body: if something is in both, keep it where it works best and cut it from the other. If that leaves a caption with nothing to add, move a detail out of the body into it; don't make one up.`
     : "";
   const format = [
     update ? "TITLE: keep (or TITLE: the new title)" : "TITLE: the title",
@@ -156,7 +161,7 @@ export function walkPrompt({ kind, standardTitle, notes, captions }, alone = fal
     : "";
   return `Turn my walk notes into ${update ? "a construction update" : "a blog post"} for ${ABOUT}.
 
-${lengthRule(notes)}
+${lengthRule(notes, captions.length > 0)}
 
 The notes mix what I saw with instructions to you, like "include a link to https://…" (usually an earlier post of mine) or "mention this in the summary". Follow the instructions, but never put them in the post.
 

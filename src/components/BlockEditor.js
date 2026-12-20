@@ -332,7 +332,7 @@ function Blocks({ blocks, onChange, day, nameHint, followUp, title, above, walk,
               heading="Caption"
               value={b.caption}
               onChangeText={(caption) => set(i, { caption })}
-              placeholder="What it shows"
+              placeholder="Optional: what it adds to the story"
               rich
               onEnter={walk ? undefined : () => newAfter(i)}
               onSplit={walk ? undefined : (texts, at) => splitAt(i, "caption", texts, at)}

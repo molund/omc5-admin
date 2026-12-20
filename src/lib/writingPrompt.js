@@ -148,13 +148,15 @@ export function walkPrompt({ kind, standardTitle, notes, captions }, alone = fal
     ? `- A summary: the post's first paragraph, 150 characters at most, counting spaces (about 25 words). It shows on its own on the progress card on the site's home page, which has to fit all of it, then opens the post on Trackside. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser or a summary of the whole post. Don't hint at something and save it for later ("I have a guess about…"). A good one: "A mobile crane is doing a job the Clayton Clipper can't do by itself: lifting one of its supports from the ground up to the other side of span 42."`
     : `- A summary: the post's first paragraph, a few sentences at most. It doesn't show on the progress card, so it can run longer than an update's. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser or a summary of the whole post.`;
   const photos = captions.length
-    ? `\n- My photos, each with a caption. ${CAPTION_JOB} My captions are rough notes: rewrite each one from scratch as one or two short, clear sentences, using a detail from my notes or my caption that goes with the photo. Put each photo after the paragraph it goes with.\n- Nothing said twice. Never restate in a caption anything the summary or paragraphs say, and never restate in them anything a caption says. Before you reply, check every caption against the body: if something is in both, keep it where it works best and cut it from the other. If that leaves a caption with nothing to add, move a detail out of the body into it; don't make one up.`
+    ? `\n- My photos, each with a caption. ${CAPTION_JOB} My captions are rough notes: rewrite each one from scratch as one or two short, clear sentences, using a detail from my notes or my caption that goes with the photo. Put each photo after the paragraph it goes with.\n- Nothing said twice. Never restate in a caption anything the summary or paragraphs say, and never restate in them anything a caption says. Before you reply, check every caption against the body: if something is in both, keep it where it works best and cut it from the other.\n- Captions are optional. If a photo has nothing to add to the story, leave its caption empty ("PHOTO 1:" with nothing after it) rather than padding it, repeating the body or making something up.`
     : "";
   const format = [
     update ? "TITLE: keep (or TITLE: the new title)" : "TITLE: the title",
     "SUMMARY: the summary",
     "PARAGRAPH: a paragraph",
-    ...(captions.length ? ["PHOTO 1: its caption", "PARAGRAPH: another paragraph"] : ["PARAGRAPH: another paragraph"]),
+    ...(captions.length
+      ? ["PHOTO 1: its caption, or nothing", "PARAGRAPH: another paragraph"]
+      : ["PARAGRAPH: another paragraph"]),
   ].join("\n");
   const mine = captions.length
     ? `My photos, with my captions for them:\n\n${captions.map((c, i) => `PHOTO ${i + 1}: ${c.trim() || "(no caption)"}`).join("\n")}\n\n`

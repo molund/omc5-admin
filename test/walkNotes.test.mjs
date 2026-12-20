@@ -16,6 +16,7 @@ test("an update's prompt offers the standard title, the notes and the captions",
   assert.ok(p.includes("an extension of the story") && p.includes("nothing to do with accessibility"));
   assert.ok(p.includes("Never restate in a caption anything the summary or paragraphs say, and never restate in them"));
   assert.ok(!p.includes("saying what the photo shows"));
+  assert.ok(p.includes("Captions are optional.") && p.includes("PHOTO 1: its caption, or nothing"));
   assert.ok(p.includes("You're the editor: rewrite freely"));
   assert.ok(!p.includes("keep my wording where it works") && !p.includes("leave it as I wrote it"));
   assert.ok(p.includes("A summary: the post's first paragraph, 150 characters at most"));
@@ -69,6 +70,16 @@ test("a photo left out goes at the end; a repeat or an unknown one is reported",
     { type: "photo", n: 2, caption: null },
   ]);
   assert.equal(r.problems.length, 3);
+});
+
+test("an empty caption stays empty, and isn't replaced with the walk's own", () => {
+  const r = parseWalkReply("SUMMARY: S.\nPHOTO 1:\nPARAGRAPH: P.\nPHOTO 2: (no caption)", 2);
+  assert.deepEqual(r.blocks.slice(1), [
+    { type: "photo", n: 1, caption: "" },
+    { type: "text", text: "P." },
+    { type: "photo", n: 2, caption: "" },
+  ]);
+  assert.deepEqual(r.problems, []);
 });
 
 test("no summary is a problem", () => {

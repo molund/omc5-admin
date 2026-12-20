@@ -56,6 +56,7 @@ commit, `scripts/promptVersion.cjs`), which each kept prompt records.
   say. It isn't for accessibility and doesn't describe the picture. Nothing is said twice, in either direction, to keep the
   whole post concise: Write with AI checks each caption against the body, and the sparkle cuts from its field what the rest
   of the post already says. The word target still leaves captions out, so they can carry a detail that doesn't fit the body.
+  Captions are optional (the editor has allowed empty ones since Dec. 8): with nothing to add, Write with AI leaves one empty.
 - **Length slides with the notes** (`walkTarget`): 200 × (1 − e^(−words ÷ 225)), to the nearest 5, at most 120. So 80
   words of notes → about 60, 120 → 85, 160 → 100, 200 or more → 120. Notes of 30 words or less (`SHORT_NOTES`) get
   different wording: keep everything and just tidy it; the "interesting / boring" paragraph is left out. Haiku hits the

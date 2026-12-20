@@ -47,7 +47,8 @@ export function parseWalkReply(text, photoCount) {
     else if (placed.has(it.n)) problems.push(`The reply has photo ${it.n} twice: only the first is used.`);
     else {
       placed.add(it.n);
-      body.push({ type: "photo", n: it.n, caption: it.text });
+      // captions are optional; a model may copy the prompt's own words for an empty one
+      body.push({ type: "photo", n: it.n, caption: /^\(no caption\)$/i.test(it.text) ? "" : it.text });
     }
   }
   for (let n = 1; n <= photoCount; n++)

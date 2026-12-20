@@ -33,7 +33,7 @@ Nothing to commit: go to step 5 with no commits.
 
 1. Save `outbox.json` to a scratch file.
 2. For each photo in the request's `photos`, read its `path` from the artifact (`outbox/photos/<file>`) and save it as
-   `public/images/sorry-im-a-shitty-photographer/<file>` in omc5. The Leash Log has already resized it (at most 1024 pixels
+   `public/images/sorry-im-a-shitty-photographer/<file>` in omc5. The Leash Log has already resized it (at most 1440 pixels
    wide, JPEG quality 85, no metadata); check that it's so, and fix it if not.
 3. For each change, in order:
    - `node <omc5-admin>/tools/apply-changes.mjs <outbox.json> status.yaml gantry-cycles.yaml --only <id>`, run in omc5.

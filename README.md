@@ -134,7 +134,7 @@ Push asks for Face ID, then, through GitHub's API:
 3. points the `desk` branch at the last commit.
 
 The site's "Land Leash Log changes" workflow (`.github/workflows/desk.yml` in molund/omc5) then checks that the
-commits only change `status.yaml` and `gantry-cycles.yaml` and add photos (JPEG, at most 1024 px wide, no metadata), formats and
+commits only change `status.yaml` and `gantry-cycles.yaml` and add photos (JPEG, at most 1440 px wide, no metadata), formats and
 builds the site, moves main up to them, and starts the deploy with a `desk-pushed` event. The Leash Log follows both runs:
 "Landing on main", then "deploying" and "Live on the site". When the landing succeeds it drops the changes and reads
 main again, and a new push can go while the site deploys. When either run fails it says so and links to the run; a
@@ -187,7 +187,7 @@ the file again. A source the session can't reach keeps its last figures.
 
 ### Photos
 
-Photos are resized on the device to at most 1024 px wide and saved as a JPEG at quality 85, with the metadata stripped
+Photos are resized on the device to at most 1440 px wide and saved as a JPEG at quality 85, with the metadata stripped
 (location, camera, time). They wait with the changes, and a push adds them under
 `public/images/sorry-im-a-shitty-photographer/` in molund/omc5.
 

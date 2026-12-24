@@ -5,6 +5,7 @@ import {
   askModel,
   checkKey,
   DEFAULT_MODEL,
+  currentModel,
   modelOf,
   MODELS,
   priceText,
@@ -69,6 +70,9 @@ test("the default model is one of the allowed ones", () => {
 test("a dropped model falls back to the default", () => {
   assert.equal(modelOf("qwen/qwen3.8-flash").id, DEFAULT_MODEL);
   assert.equal(modelOf("openai/gpt-6-luna").id, "openai/gpt-6-luna");
+  // one replaced by a newer version becomes that, not the default
+  assert.equal(modelOf(currentModel("openai/gpt-6.1-sol")).id, "openai/gpt-6.2-sol");
+  assert.equal(currentModel("openai/gpt-6-luna"), "openai/gpt-6-luna");
 });
 
 test("asking a model sends the prompt and returns its reply", async () => {

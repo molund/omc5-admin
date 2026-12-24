@@ -15,7 +15,7 @@ import { parseStatus } from "../lib/statusFile.js";
 import { tooNew } from "../lib/format.js";
 import { ownFile } from "../platform/claude";
 import { startSession } from "../services/outbox.js";
-import { DEFAULT_MODEL } from "../services/openrouter.js";
+import { currentModel, DEFAULT_MODEL } from "../services/openrouter.js";
 import { load, save } from "../platform/storage";
 
 const DeskContext = createContext(null);
@@ -71,7 +71,8 @@ export function DeskProvider({ children }) {
   // on the phone, what the Leash Log shows about the OpenRouter key (the key itself is in the Keychain):
   // { last4, limit, limitRemaining, checkedAt }; and the model chosen to write with
   const [aiKeyInfo, setAIKeyInfo] = usePersisted("ai-key", null);
-  const [aiModel, setAIModel] = usePersisted("ai-model", DEFAULT_MODEL);
+  const [savedModel, setAIModel] = usePersisted("ai-model", DEFAULT_MODEL);
+  const aiModel = currentModel(savedModel);
   // the request in the Leash Log's outbox that no session has answered yet, and the session started for it:
   // { id, state: "starting"|"started"|"failed"|"unsure", at?, error? }
   const [pending, setPending] = useState(null);

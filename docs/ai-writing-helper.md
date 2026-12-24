@@ -121,9 +121,12 @@ the field drops Undo, so it can't throw away newer typing.
 | Claude Haiku 5.5   | $0.10 / $0.50                      | **Default** (`DEFAULT_MODEL`): fastest and steadiest, closest to Mike's voice        |
 | Claude Sonnet 5.5  | $2.00 / $10.00                     | Premium retry: best hooks and headlines, can run long                                |
 | GPT-6 Luna         | $0.10 / $0.50                      | Cheapest in practice (thinks least); sometimes cuts too much, misses "th" on streets |
-| GPT-6.1 Sol        | $2.00 / $10.00                     | Premium retry: good judgment, best at the style rules, half Sonnet's cost            |
+| GPT-6.2 Sol        | $2.00 / $10.00                     | Premium retry: replaced GPT-6.1 Sol, not tested itself (see below)                   |
 | MiniMax M3.1 Flash | $0.15 / $0.60                      | Quick on tidy-ups, variable on Walk notes (5 to 27 s)                                |
 
+- **GPT-6.2 Sol** took GPT-6.1 Sol's place on Dec. 24, 2026, at the same price. The tests, costs and real use below are
+  6.1's, which had good judgment, was best at the style rules and cost half as much as Sonnet. `currentModel` turns a
+  saved choice of 6.1 into 6.2.
 - Settings picks the default (`desk.aiModel`). The split button's main part writes with it; its menu writes once with
   any other model without changing the default.
 - `modelOf(id)` falls back to the default when a saved choice is no longer in `MODELS`. Settings then shows none ticked.

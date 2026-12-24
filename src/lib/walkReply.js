@@ -1,5 +1,5 @@
-// Reads the AI's reply to Write with AI (writingPrompt.js's walkPrompt and chatPrompt): one item per line, "TITLE: …",
-// "SUMMARY: …", "PARAGRAPH: …" and "PHOTO 1: …", in the order they go in the post, and in the chat a "NOTE: …" for Mike. Forgiving about what chat apps do to it: a code fence
+// Reads a reply in Write with AI's chat (writingPrompt.js's chatPrompt): one item per line, "TITLE: …", "SUMMARY: …",
+// "PARAGRAPH: …" and "PHOTO 1: …", in the order they go in the post, and a "NOTE: …" for Mike first. Forgiving about what chat apps do to it: a code fence
 // around it, bold or a list dash on the labels, any case, and an item that runs onto more lines.
 
 const LABEL = /^\s*(?:[-*•]\s+)?(\*\*)?(NOTE|TITLE|SUMMARY|PARAGRAPH|PHOTO\s*#?\s*(\d+))(\*\*)?\s*:\s*(.*)$/i;

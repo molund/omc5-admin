@@ -7,30 +7,36 @@ and dropped. Written after the feature was built (Nov. 12, 2026), for whoever wo
 
 - **The sparkle** on a text field (or on the keyboard toolbar of a rich field) tidies that one field's text: one
   paragraph, Mike's voice kept, spelling and the style rules fixed, nothing added.
-- **Write with AI** on the Update and Blog post pages turns everything written on a walk (one big "Your notes" box, plus
-  photos with rough captions) into a whole post: title, summary, paragraphs and a caption for each photo. It's the first
-  option of the switch (**Write with AI | Write it myself**) and where a new or cleared post starts. Filling in moves the
-  post to Write it myself, for checking. (It was called Walk notes; the code still says `walk` and `WalkNotes`.)
+- **Write with AI** on the Update and Blog post pages is a chat (since Dec. 24, 2026). Mike sends his notes and photos,
+  in any order and with no captions; the model looks at the photos, puts them in order, writes their captions and the
+  whole post, and each reply shows as a preview of it. He keeps chatting ("shorter", "leave out photo 2") until it's
+  right, and only **Use this post** fills in the editor and moves the post to Write it myself, for checking. The chat
+  stays in the draft, so he can go back and use a later reply instead. It's the first option of the switch
+  (**Write with AI | Write it myself**) and where a new or cleared post starts. (It was called Walk notes; the code still
+  says `walk` and `WalkNotes`.)
 
 ## Two platforms
 
 - **iPhone app** (`canKeepToken` is true in `src/platform/secrets.native.js`): both ways in send the prompt to a model
   on [OpenRouter](https://openrouter.ai) with Mike's key, and put the reply straight in.
-- **Claude app** (the web build, `secrets.web.js`): no key and no outside requests, so both ways in copy the prompt to
-  paste into Claude, Copilot or Gemini; Write with AI then takes the whole reply pasted back and **Fill in** reads it.
+- **Claude app** (the web build, `secrets.web.js`): no key and no outside requests, so the sparkle copies its prompt to
+  paste into Claude, Copilot or Gemini. Write with AI says to use Write it myself there: its old copy-and-paste way was
+  dropped with the chat.
 - On the iPhone **without a key**, the sparkle falls back to copying, and Write with AI says to add a key in Settings.
 
 ## Files
 
 | File                             | What it holds                                                                                                                     |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/writingPrompt.js`       | Both prompts: `writingPrompt` (sparkle) and `walkPrompt` (Write with AI), the shared style guide, the length curve (`walkTarget`) |
-| `src/lib/walkReply.js`           | `parseWalkReply`: reads Write with AI's tagged reply, forgiving about what chat apps do to it                                     |
+| `src/lib/writingPrompt.js`       | Both prompts: `writingPrompt` (sparkle) and `chatPrompt` (Write with AI), the shared style guide, the length curve (`walkTarget`) |
+| `src/lib/walkReply.js`           | `parseWalkReply`: reads Write with AI's tagged reply, forgiving about what models do to it                                        |
+| `src/lib/walkChat.js`            | The chat as saved in the draft, the conversation sent (photos and all), and a reply's post as the editor's blocks                 |
 | `src/services/openrouter.js`     | `MODELS`, `DEFAULT_MODEL`, `modelOf`, `askModel`, `checkKey`, price helpers (`pricesFrom`, `priceText`)                           |
 | `src/services/modelPrices.js`    | The day's prices from OpenRouter, cached on the phone like `weather.js`                                                           |
 | `src/platform/secrets.native.js` | The OpenRouter key in the Keychain (`saveAIKey`, `readAIKey`, `removeAIKey`)                                                      |
 | `src/state/desk.js`              | `aiKeyInfo` (last 4 characters, credit limit) and `aiModel` (the chosen default), persisted                                       |
-| `src/components/WalkNotes.js`    | Write with AI: the switch, the notes box, the split button, Stop, filling in                                                      |
+| `src/components/WalkNotes.js`    | Write with AI: the switch, the chat, the previews, the photo picker, the split button, Stop, Use this post                        |
+| `src/platform/photos.*.js`       | Each photo resized for the site, plus a 768-pixel copy (`aiUrl`) that Write with AI sends the model                               |
 | `src/components/ui.js`           | `Field` (the sparkle, its Undo) and `SplitButton`                                                                                 |
 | `src/components/RichScope.js`    | The keyboard toolbar's sparkle for rich fields (calls the same `copyPrompt`)                                                      |
 | `src/screens/SettingsScreen.js`  | The OpenRouter panel (key, model picker) and the AI prompts panel (share as zip, clear)                                           |
@@ -45,9 +51,12 @@ commit, `scripts/promptVersion.cjs`), which each kept prompt records.
   no-invention rules, the style guide, the rest of the post with `▶ HERE` where the text goes, then the text. `alone`
   asks for the paragraph by itself (what the iPhone sends and what's kept); without it, the prompt asks for it twice,
   readable and in a code block, for copying out of chat apps.
-- **Write with AI** (`walkPrompt({ kind, standardTitle, notes, captions }, alone)`): asks for `TITLE:` (or `TITLE: keep`
-  for an update's standard date title), `SUMMARY:`, `PARAGRAPH:` and `PHOTO n:` lines, one item per line. Captions are
-  rewritten from scratch. Unlike the sparkle, it's an editor: it may rewrite freely, but never invent.
+- **Write with AI** (`chatPrompt({ kind, standardTitle, notes, photoCount })`): the chat's system message. Every reply
+  is the whole post: an optional `NOTE:` for Mike first, then `TITLE:` (or `TITLE: keep` for an update's standard date
+  title), `SUMMARY:`, `PARAGRAPH:` and `PHOTO n:` lines, one item per line. The photos come labelled `Photo n:` in the
+  order they were sent, and the model chooses where each goes and writes every caption from what it sees and the notes,
+  without guessing names or numbers the notes don't give. Unlike the sparkle, it's an editor: it may rewrite freely, but
+  never invent. The length rule counts everything Mike has written in the chat.
 - **The summary is the post's opening** (Nov. 25, 2026): its first paragraph, said outright like the opening of a story,
   not a teaser or a summary of the whole post. An update's is at most 150 characters (about 25 words), because the
   progress card shows it on its own and has to fit all of it; a blog post's can run a few sentences, since it isn't on
@@ -86,9 +95,14 @@ commit, `scripts/promptVersion.cjs`), which each kept prompt records.
   aborts too. The sparkle itself becomes a stop icon while it runs (on the field and on the keyboard toolbar). A
   stopped request shows no error and leaves the text as it was.
 
-Write with AI fills in from the reply with `parseWalkReply`. A reply it can't read leaves the post alone and lists why;
-one it can read but with gaps (no `TITLE`, a photo left out) fills in and lists the gaps in the "Filled in by AI" notice.
-When the post already has text, it asks before replacing it.
+Write with AI previews each reply with `parseWalkReply` (with `leaveOut`, since Mike can ask for a photo to be left
+out). A reply it can't read shows as plain text with what's wrong, and has no **Use this post**; only the latest reply
+has one. Using it names each new photo from its caption (`postBlocks`), and asks first when the post already has text.
+
+**Photos and cost:** the model needs the photos again with every message, since it keeps nothing between requests. It gets
+the 768-pixel copy made when the photo was picked (photos made before Dec. 24 send the full one). Only models with
+`sees: true` in `MODELS` are offered; MiniMax M3.1 Flash isn't, as it isn't known to read photos. The kept prompts hold
+the chat as text, with the photos only as their numbers.
 
 The sparkle turns any line breaks in the reply into spaces, puts it in the field and shows **Undo** under it. Typing in
 the field drops Undo, so it can't throw away newer typing.
@@ -181,14 +195,15 @@ as `ai-prompts-<date>.zip`, a `.txt` (the prompt, asking for the reply alone) an
 - `logPrompt` returns the entry's id; `notePrompt(id, outcome)` adds the reply afterwards.
 - A prompt sent to a model is always kept, so two models on the same prompt are two entries. A copied prompt identical
   to the last one kept is skipped.
-- Write with AI's entries say `field: "Walk notes"`, the old name, so old and new data share it.
+- Write with AI's entries said `field: "Walk notes"` until the chat (Dec. 24, 2026), and `"Write with AI"` since: the
+  prompt is now the whole chat as text.
 - Entries from before Nov. 12, 2026 (evening) have no model, reply or cost.
 
 ## Testing models
 
 The model tests were throwaway Node scripts, not in the repo. To repeat one:
 
-- Build prompts with the app's own `writingPrompt` / `walkPrompt` (both import cleanly into Node) from the kept prompts
+- Build prompts with the app's own `writingPrompt` / `chatPrompt` (both import cleanly into Node) from the kept prompts
   zip or from `status.yaml`, and send them with `askModel` or a plain `fetch` to `/api/v1/chat/completions` with
   `usage: { include: true }`, which reports each call's `cost`.
 - Check automatically for what a model left unfixed (the roughening above), numbers or links it added, line breaks in a
@@ -204,7 +219,8 @@ The model tests were throwaway Node scripts, not in the repo. To repeat one:
 
 - In use on the iPhone since Nov. 14, 2026 (Write with AI and the sparkle, 45 requests by Nov. 23). Not deliberately
   checked there yet: the split button's inline menu, Stop, the sparkle's Undo and the price refresh.
-- The Claude app could ask Claude itself (its `sample` capability) instead of copy and
-  paste; it was left as copy and paste on purpose.
+- The chat hasn't been used on the iPhone yet (built Dec. 24, 2026): picking several photos at once, the 768-pixel
+  copies and the previews were only checked by the tests and a web build.
+- The Claude app could run Write with AI by asking Claude itself (its `sample` capability); it has none for now.
 - Short notes could ask for a summary alone, so they don't grow. The summary rule (no repeating it in the paragraphs)
   may already cover most of this; not checked yet.

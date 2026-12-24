@@ -1,5 +1,5 @@
-// The prompt a field's sparkle icon copies, to paste into Claude or Copilot, the walk notes' prompt (walkPrompt), which
-// turns everything written on a walk into a whole update or blog post, and Write with AI's chat (chatPrompt). The style rules started as the "Writing style"
+// The prompt a field's sparkle icon copies, to paste into Claude or Copilot, and Write with AI's chat (chatPrompt), which
+// turns notes and photos from a walk into a whole update or blog post. The style rules started as the "Writing style"
 // section of molund/omc5's AGENTS.md, but they're these prompts' own now.
 
 export const WRITES_INTRO = "a blog intro paragraph";
@@ -97,7 +97,7 @@ Here's my text:
 ${text}`;
 }
 
-// the walk notes are cut down, not tidied, so their prompt doesn't ask for my wording to be kept as the sparkle one does
+// Write with AI cuts the notes down, not tidies them, so its prompt doesn't ask for my wording to be kept as the sparkle one does
 const WALK_VOICE = `Write it in my voice: first person, casual, with my opinions and jokes where they're good. It should sound like me on a good day, not a news report or a press release. You're the editor: rewrite freely, as long as it still sounds like me.`;
 
 const WALK_NO_INVENTION = `Don't add anything I didn't say: no new facts, numbers, reasons, feelings or opinions, and no wrap-up sentence. Cutting is fine; inventing isn't.`;
@@ -128,77 +128,10 @@ Interesting: something new or unusual, a first or a milestone, something people 
 }
 
 /**
- * The walk notes' prompt: everything Mike wrote on a walk, and his captions for its photos, to be cut down into a whole update
- * or blog post. The reply comes back in a tagged format, one item per line (walkReply.js reads it).
- * @param {object} w
- * @param {"update" | "blog"} w.kind
- * @param {string} [w.standardTitle] An update's date title, for the model to keep or replace.
- * @param {string} w.notes
- * @param {string[]} w.captions Mike's caption for each photo, in order.
- * @param {boolean} [alone] Ask for the reply with nothing around it, for the kept prompts (promptLog.js), instead of in a
- *   code block, which is only there to make copying easy in the Gemini and Copilot iPhone apps.
- * @returns {string}
- */
-export function walkPrompt({ kind, standardTitle, notes, captions }, alone = false) {
-  const update = kind === "update";
-  const title = update
-    ? `- A title. The standard title is "${standardTitle}". Keep it unless something from this walk stands out enough for a title of its own, like "The Clayton Clipper finishes hanging span 35; new girder arrives" or "The Surrey Sprinter hangs its first span past Green Timbers".`
-    : `- A title, like "The curious case of Clayton Clipper span 50" or "I found someone who posts Clayton Clipper videos on TikTok".`;
-  const summary = update
-    ? `- A summary: the post's first paragraph, 150 characters at most, counting spaces (about 25 words). It shows on its own on the progress card on the site's home page, which has to fit all of it, then opens the post on Trackside. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser or a summary of the whole post. Don't hint at something and save it for later ("I have a guess about…"). A good one: "A mobile crane is doing a job the Clayton Clipper can't do by itself: lifting one of its supports from the ground up to the other side of span 42."`
-    : `- A summary: the post's first paragraph, a few sentences at most. It doesn't show on the progress card, so it can run longer than an update's. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser or a summary of the whole post.`;
-  const photos = captions.length
-    ? `\n- My photos, each with a caption. ${CAPTION_JOB} My captions are rough notes: rewrite each one from scratch as one or two short, clear sentences, using a detail from my notes or my caption that goes with the photo. Put each photo after the paragraph it goes with.\n- Nothing said twice. Never restate in a caption anything the summary or paragraphs say, and never restate in them anything a caption says. Before you reply, check every caption against the body: if something is in both, keep it where it works best and cut it from the other.\n- Captions are optional. If a photo has nothing to add to the story, leave its caption empty ("PHOTO 1:" with nothing after it) rather than padding it, repeating the body or making something up.`
-    : "";
-  const format = [
-    update ? "TITLE: keep (or TITLE: the new title)" : "TITLE: the title",
-    "SUMMARY: the summary",
-    "PARAGRAPH: a paragraph",
-    ...(captions.length
-      ? ["PHOTO 1: its caption, or nothing", "PARAGRAPH: another paragraph"]
-      : ["PARAGRAPH: another paragraph"]),
-  ].join("\n");
-  const mine = captions.length
-    ? `My photos, with my captions for them:\n\n${captions.map((c, i) => `PHOTO ${i + 1}: ${c.trim() || "(no caption)"}`).join("\n")}\n\n`
-    : "";
-  return `Turn my walk notes into ${update ? "a construction update" : "a blog post"} for ${ABOUT}.
-
-${lengthRule(notes, captions.length > 0)}
-
-The notes mix what I saw with instructions to you, like "include a link to https://…" (usually an earlier post of mine) or "mention this in the summary". Follow the instructions, but never put them in the post.
-
-${WALK_VOICE}
-
-${WALK_NO_INVENTION}
-
-The post has:
-
-${title}
-${summary}
-- Paragraphs that carry on from the summary, never repeating what it says.${photos}
-
-Style:
-
-${STYLE_GUIDE}
-
-Reply in exactly this format, one item per line, in the order they go in the post, with no line breaks inside an item:
-
-${format}
-${captions.length ? "\nUse every photo exactly once, by its number.\n" : ""}
-In every item, ${MARKDOWN}
-
-${alone ? "Reply with nothing before or after it." : "Put the whole reply in one code block, with nothing before or after it."}
-
-${mine}My walk notes:
-
-${notes}`;
-}
-
-/**
  * Write with AI's chat (WalkNotes.js): the rules for writing a whole update or blog post with Mike, as the conversation's
  * system message. He sends notes and photos, in no particular order and with no captions, and the model looks at the
- * photos, puts them in order and writes their captions. Every reply is the whole post, in the same tagged format as
- * walkPrompt's (walkReply.js reads it), so each one can be shown as a preview and later fill in the editor.
+ * photos, puts them in order and writes their captions. Every reply is the whole post in a tagged format, one item per
+ * line (walkReply.js reads it), so each one can be shown as a preview and later fill in the editor.
  * @param {object} c
  * @param {"update" | "blog"} c.kind
  * @param {string} [c.standardTitle] An update's date title, for the model to keep or replace.

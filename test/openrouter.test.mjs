@@ -72,6 +72,7 @@ test("a dropped model falls back to the default", () => {
   assert.equal(modelOf("openai/gpt-6-luna").id, "openai/gpt-6-luna");
   // one replaced by a newer version becomes that, not the default
   assert.equal(modelOf(currentModel("openai/gpt-6.1-sol")).id, "openai/gpt-6.2-sol");
+  assert.equal(modelOf(currentModel("anthropic/claude-sonnet-5.5")).id, "anthropic/claude-sonnet-5.6");
   assert.equal(currentModel("openai/gpt-6-luna"), "openai/gpt-6-luna");
 });
 

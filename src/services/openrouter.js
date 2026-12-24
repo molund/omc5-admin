@@ -17,7 +17,8 @@ export const NEW_KEY_URL = "https://openrouter.ai/settings/keys";
  */
 export const MODELS = [
   { id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", rates: [0.1, 0.5], tokens: [1800, 2800], sees: true },
-  { id: "anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5", rates: [2, 10], tokens: [1200, 2000], sees: true },
+  // its tokens are Claude Sonnet 5.5's, which it replaced: it hasn't been tested itself
+  { id: "anthropic/claude-sonnet-5.6", label: "Claude Sonnet 5.6", rates: [2, 10], tokens: [1200, 2000], sees: true },
   { id: "openai/gpt-6-luna", label: "GPT-6 Luna", rates: [0.1, 0.5], tokens: [500, 1600], sees: true },
   // its tokens are GPT-6.1 Sol's, which it replaced: it hasn't been tested itself
   { id: "openai/gpt-6.2-sol", label: "GPT-6.2 Sol", rates: [2, 10], tokens: [500, 900], sees: true },
@@ -84,7 +85,10 @@ export function priceText(model, prices) {
 }
 
 // models replaced by a newer version, by the old one's id: a saved choice of the old one becomes the new one
-const REPLACED = { "openai/gpt-6.1-sol": "openai/gpt-6.2-sol" };
+const REPLACED = {
+  "anthropic/claude-sonnet-5.5": "anthropic/claude-sonnet-5.6",
+  "openai/gpt-6.1-sol": "openai/gpt-6.2-sol",
+};
 /** A saved choice of model, as the version of it that's in MODELS now. */
 export const currentModel = (id) => REPLACED[id] ?? id;
 

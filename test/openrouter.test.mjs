@@ -9,6 +9,9 @@ import {
   MODELS,
   priceText,
   pricesFrom,
+  SEEING_MODELS,
+  seeingModelOf,
+  withPhotos,
 } from "../src/services/openrouter.js";
 
 const KEY = "sk-or-v1-0000000000000000000000000000000000000000000000000000000000abcd";
@@ -134,4 +137,31 @@ test("rates come from OpenRouter's list per million tokens, and show as cents a 
   const minimax = MODELS.find((m) => m.id === "minimax/minimax-m3.1-flash");
   assert.equal(priceText(minimax, prices), "No longer on OpenRouter");
   assert.equal(priceText(minimax, {}), "0.1–0.3¢ a post");
+});
+
+test("a conversation goes in as it is, and photos go in labelled with their numbers", async () => {
+  let sent;
+  globalThis.fetch = async (url, init) => {
+    sent = JSON.parse(init.body);
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "SUMMARY: S." } }] }) };
+  };
+  const messages = [
+    { role: "system", content: "Rules" },
+    { role: "user", content: withPhotos("Notes", [{ n: 1, url: "data:image/jpeg;base64,AA" }]) },
+  ];
+  await askModel({ key: KEY, model: "x", messages });
+  assert.deepEqual(sent.messages, messages);
+  assert.deepEqual(sent.messages[1].content, [
+    { type: "text", text: "Notes" },
+    { type: "text", text: "Photo 1:" },
+    { type: "image_url", image_url: { url: "data:image/jpeg;base64,AA" } },
+  ]);
+  assert.equal(withPhotos("Just text", []), "Just text");
+});
+
+test("Write with AI uses only models that can look at photos", () => {
+  assert.ok(SEEING_MODELS.length && SEEING_MODELS.every((m) => m.sees));
+  assert.ok(!SEEING_MODELS.some((m) => m.id === "minimax/minimax-m3.1-flash"));
+  assert.equal(seeingModelOf("minimax/minimax-m3.1-flash").id, DEFAULT_MODEL);
+  assert.equal(seeingModelOf("openai/gpt-6-luna").id, "openai/gpt-6-luna");
 });

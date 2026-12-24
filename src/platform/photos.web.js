@@ -1,4 +1,5 @@
-// Picking and preparing a photo in the browser: at most 1440 pixels wide, JPEG at quality 85. Drawing it onto a canvas and
+// Picking and preparing a photo in the browser: at most 1440 pixels wide, JPEG at quality 85, plus a smaller copy for the
+// AI to look at (AI_WIDTH). Drawing it onto a canvas and
 // saving that drops the original's metadata (location, camera, time), and the saved JPEG's own extra segments are dropped
 // too, as AGENTS.md asks.
 // (A native build would use expo-image-picker and expo-image-manipulator behind the same two functions.)
@@ -7,12 +8,16 @@ import { fromBase64, stripJpegMetadata, toBase64 } from "../lib/jpeg.js";
 
 const MAX_WIDTH = 1440;
 const QUALITY = 0.85;
+// the copy Write with AI sends the model: enough to see what's in it, and cheap to send again with every message
+const AI_WIDTH = 768;
+const AI_QUALITY = 0.7;
 
 /**
  * Opens the photo picker. Call it straight from a button press.
- * @returns {Promise<File|null>} null if nothing was picked.
+ * @param {boolean} [multiple] Let several be picked at once.
+ * @returns {Promise<File|null|File[]>} null if nothing was picked; with `multiple`, the picked files, maybe none.
  */
-export function pickPhoto() {
+export function pickPhoto(multiple = false) {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
@@ -25,8 +30,9 @@ export function pickPhoto() {
       input.remove();
       resolve(f);
     };
-    input.addEventListener("change", () => finish(input.files?.[0] ?? null));
-    input.addEventListener("cancel", () => finish(null));
+    input.multiple = multiple;
+    input.addEventListener("change", () => finish(multiple ? [...(input.files ?? [])] : (input.files?.[0] ?? null)));
+    input.addEventListener("cancel", () => finish(multiple ? [] : null));
     document.body.appendChild(input);
     input.click();
   });
@@ -60,7 +66,7 @@ function draw(source, width, height) {
 /**
  * The photo, resized and re-encoded.
  * @param {File} file
- * @returns {Promise<{ dataUrl: string, width: number, height: number, bytes: number, original: string }>}
+ * @returns {Promise<{ dataUrl: string, aiUrl: string, width: number, height: number, bytes: number, original: string }>}
  */
 export async function preparePhoto(file) {
   const { img, url } = await loadImage(file);
@@ -80,7 +86,12 @@ export async function preparePhoto(file) {
     const [head, data] = canvas.toDataURL("image/jpeg", QUALITY).split(",");
     const jpeg = stripJpegMetadata(fromBase64(data));
     const dataUrl = `${head},${toBase64(jpeg)}`;
-    return { dataUrl, width, height, bytes: jpeg.length, original: file.name };
+    const small = Math.min(1, AI_WIDTH / width);
+    const aiUrl = draw(canvas, Math.round(width * small), Math.round(height * small)).toDataURL(
+      "image/jpeg",
+      AI_QUALITY,
+    );
+    return { dataUrl, aiUrl, width, height, bytes: jpeg.length, original: file.name };
   } finally {
     URL.revokeObjectURL(url);
   }

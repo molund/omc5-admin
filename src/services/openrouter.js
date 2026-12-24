@@ -12,13 +12,21 @@ export const NEW_KEY_URL = "https://openrouter.ai/settings/keys";
  * - `tokens`: what the model's reply to a Write with AI prompt usually comes to, thinking included, [low, high]: the
  *   10th to 90th percentile of its runs in the Nov. 12 tests (docs/ai-writing-helper.md). With PROMPT_TOKENS, they give
  *   the cost of a post that Settings and the split button show.
+ * - `sees`: whether it can look at photos, which Write with AI sends it (WalkNotes.js). Claude and GPT models can;
+ *   MiniMax M3.1 Flash isn't known to, so Write with AI leaves it out.
  */
 export const MODELS = [
-  { id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", rates: [0.1, 0.5], tokens: [1800, 2800] },
-  { id: "anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5", rates: [2, 10], tokens: [1200, 2000] },
-  { id: "openai/gpt-6-luna", label: "GPT-6 Luna", rates: [0.1, 0.5], tokens: [500, 1600] },
-  { id: "openai/gpt-6.1-sol", label: "GPT-6.1 Sol", rates: [2, 10], tokens: [500, 900] },
-  { id: "minimax/minimax-m3.1-flash", label: "MiniMax M3.1 Flash", rates: [0.15, 0.6], tokens: [1400, 4900] },
+  { id: "anthropic/claude-haiku-5.5", label: "Claude Haiku 5.5", rates: [0.1, 0.5], tokens: [1800, 2800], sees: true },
+  { id: "anthropic/claude-sonnet-5.5", label: "Claude Sonnet 5.5", rates: [2, 10], tokens: [1200, 2000], sees: true },
+  { id: "openai/gpt-6-luna", label: "GPT-6 Luna", rates: [0.1, 0.5], tokens: [500, 1600], sees: true },
+  { id: "openai/gpt-6.1-sol", label: "GPT-6.1 Sol", rates: [2, 10], tokens: [500, 900], sees: true },
+  {
+    id: "minimax/minimax-m3.1-flash",
+    label: "MiniMax M3.1 Flash",
+    rates: [0.15, 0.6],
+    tokens: [1400, 4900],
+    sees: false,
+  },
 ];
 
 /** A Write with AI prompt's size in tokens, [low, high]: the style guide and instructions, plus the notes and captions. */
@@ -77,14 +85,39 @@ export function priceText(model, prices) {
 /** The model to write with: the one chosen in Settings, or the default when it's one that has since been dropped. */
 export const modelOf = (id) => MODELS.find((m) => m.id === id) ?? MODELS.find((m) => m.id === DEFAULT_MODEL);
 
+/** The models that can look at photos, for Write with AI. */
+export const SEEING_MODELS = MODELS.filter((m) => m.sees);
+
+/** The model for Write with AI: the one chosen in Settings when it can look at photos, or else the default. */
+export const seeingModelOf = (id) => SEEING_MODELS.find((m) => m.id === id) ?? modelOf(DEFAULT_MODEL);
+
 /**
- * Asks a model to write: the prompt goes in as one message, and its reply comes back as text, with what it cost. The
- * budget is generous because some models think for thousands of tokens before they write, and the thinking counts.
- * @param {{ key: string, model: string, prompt: string, signal?: AbortSignal }} args `signal` stops it (Stop).
+ * A message's content with photos, in OpenRouter's (OpenAI's) format: the text, then each photo labelled with its number
+ * ("Photo 3:") so the model can refer to it.
+ * @param {string} text
+ * @param {{ n: number, url: string }[]} photos `url` a data: URL.
+ */
+export function withPhotos(text, photos) {
+  if (!photos.length) return text;
+  return [
+    ...(text ? [{ type: "text", text }] : []),
+    ...photos.flatMap((p) => [
+      { type: "text", text: `Photo ${p.n}:` },
+      { type: "image_url", image_url: { url: p.url } },
+    ]),
+  ];
+}
+
+/**
+ * Asks a model to write: the prompt goes in as one message, or a whole conversation goes in as `messages` (Write with AI's
+ * chat, photos and all), and its reply comes back as text, with what it cost. The budget is generous because some models
+ * think for thousands of tokens before they write, and the thinking counts.
+ * @param {{ key: string, model: string, prompt?: string, messages?: object[], signal?: AbortSignal }} args `signal` stops
+ *   it (Stop).
  * @returns {Promise<{ text: string, cost: number | null }>} `cost` in dollars, as OpenRouter charged it.
  * @throws {OpenRouterError} When it can't be asked, doesn't answer (with its `cost`), or is stopped (code "stopped").
  */
-export async function askModel({ key, model, prompt, signal }) {
+export async function askModel({ key, model, prompt, messages, signal }) {
   const stopped = () => new OpenRouterError("stopped", "Stopped.");
   let res;
   try {
@@ -93,7 +126,7 @@ export async function askModel({ key, model, prompt, signal }) {
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
-        messages: [{ role: "user", content: prompt }],
+        messages: messages ?? [{ role: "user", content: prompt }],
         max_tokens: 8000,
         usage: { include: true },
       }),

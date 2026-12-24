@@ -1,4 +1,4 @@
-// Edit card (Home's Advanced): the progress card's own lines in status.yaml (span, Hung, its text and the last day it shows)
+// Edit card (from Home): the progress card's own lines in status.yaml (span, Hung, its text and the last day it shows)
 // and the newest record in gantry-cycles.yaml (its time stamp, step, completion and note), corrected together as one change
 // (`card-edit` in lib/changes.js). The span is one field for both files. The time stamp is behind a checkbox; a post or
 // addendum at it moves with it, and when that changes the post's address, the form says so before it's saved.
@@ -102,8 +102,8 @@ export function EditCardScreen({ onReview, draftKey = "editcard", seed }) {
   return (
     <View style={tw`gap-3`}>
       <Body small mute>
-        Advanced: the card's own lines in status.yaml and the newest record in gantry-cycles.yaml, corrected together as
-        one change.
+        The card's own lines in status.yaml and the newest record in gantry-cycles.yaml, corrected together as one
+        change.
       </Body>
 
       <Body style={s.file}>status.yaml · the card</Body>

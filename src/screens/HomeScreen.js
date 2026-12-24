@@ -1,7 +1,6 @@
-// Home: where the Leash Log opens. The progress card as the site shows it now, with how long its text shows, Check in, Advanced
-// (closed: Edit card and Velocity data), and the Posts panel: Add + in its header (a menu of the kinds of post to add), the
-// newest posts (the Posts page's cards), and the way to all of them. Each button opens its page (App.js), and Back comes home
-// again.
+// Home: where the Leash Log opens. The progress card as the site shows it now, with how long its text shows, Check in, Edit
+// card and Velocity data, and the Posts panel: Add + in its header (a menu of the kinds of post to add), the newest posts
+// (the Posts page's cards), and the way to all of them. Each button opens its page (App.js), and Back comes home again.
 import { useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -16,15 +15,9 @@ import { TracksideScreen } from "./TracksideScreen.js";
 
 const RECENT = 3; // the posts shown, newest first
 
-// whether Advanced is open: kept while the Leash Log runs, so it's still open on the way back from its pages, and closed
-// again the next time it opens
-let advancedOpen = false;
-
 const looks = (tw) => ({
   // the Posts panel's way to all of them, set off under its few posts by a line
   postsFoot: tw`border-t border-line pt-3`,
-  // Advanced's line: small and muted, so its pages stay out of the way
-  advanced: tw`py-1 text-sm font-semibold text-mute`,
   // Add +'s menu, under it: a row for each way to add something
   addMenu: tw`rounded-md border border-line bg-panel`,
   addOption: tw`border-t border-line px-3 py-2.5`,
@@ -47,8 +40,6 @@ export function HomeScreen({ go, onOpen, onReview }) {
   const desk = useDesk();
   const [adding, setAdding] = useState(false);
   const card = desk.text != null ? cardFor(desk.text, desk.deskText) : null;
-  const [advanced, setAdvanced] = useState(advancedOpen);
-  const toggleAdvanced = () => setAdvanced((advancedOpen = !advanced));
   // a follow-up adds to an update from today or yesterday (blog posts don't count)
   const canFollowUp = recentUpdates(desk.parsed).length > 0;
   const add = (title, page, icon, disabled) => (
@@ -79,21 +70,9 @@ export function HomeScreen({ go, onOpen, onReview }) {
       )}
       {/* the one thing added most, and not a post: its own button, by the card it moves */}
       <Button title="Check in" icon="crosshair" onPress={() => go("move")} />
-      <View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: advanced }}
-          onPress={toggleAdvanced}
-          style={tw`self-start`}
-        >
-          <Text style={s.advanced}>{`${advanced ? "▾" : "▸"} Advanced`}</Text>
-        </Pressable>
-        {advanced && (
-          <View style={tw`mt-2 flex-row gap-2`}>
-            {add("Edit card", "editcard", "wrench")}
-            {add("Velocity data", "velocity", "hourglassLine")}
-          </View>
-        )}
+      <View style={tw`flex-row gap-2`}>
+        {add("Edit card", "editcard", "wrench")}
+        {add("Velocity data", "velocity", "hourglassLine")}
       </View>
       <Panel>
         <TracksideScreen

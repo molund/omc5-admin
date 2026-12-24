@@ -156,6 +156,17 @@ export function applyDeskChange(deskText, change, statusBefore) {
   return { text, hunks: diff(deskText, text) };
 }
 
+// The velocity and its history are slow to work out, and a form's preview applies its change again on every keystroke, so the
+// last ones are kept until something they come from changes: the steps logged, or the schedule. (`current` in the velocity
+// also goes by the time now, but the files don't have it.)
+let lastFigures = { from: null };
+function figuresOf(entries, schedule) {
+  const steps = entries.filter((e) => e.span && e.stage).map((e) => [e.key, e.span, e.stage]);
+  const from = JSON.stringify([steps, schedule]);
+  if (lastFigures.from !== from) lastFigures = { from, v: velocity(entries), history: velocityHistory(entries) };
+  return lastFigures;
+}
+
 /**
  * Applies a change to both files, and writes the velocity it leaves: into gantry-cycles.yaml with its earlier values, and a copy of
  * the figure into status.yaml.
@@ -169,8 +180,8 @@ export function applyBoth(files, change) {
   // the velocity with this change's steps in it, and its values at the earlier steps of the past 60 days, at the top of
   // gantry-cycles.yaml (applyDeskChange writes the entries alone, so it's put back), and its copy near the top of status.yaml
   const entries = parseDesk(d.text, files.schedule);
-  const v = velocity(entries);
-  let desk = setDeskVelocity(d.text, v, velocityHistory(entries)).text;
+  const { v, history } = figuresOf(entries, files.schedule);
+  let desk = setDeskVelocity(d.text, v, history).text;
   // and the spans ahead built by cranes, for the span the change leaves
   let status = setAhead(setVelocity(s.text, v).text).text;
   // a file the change writes gets the format this build writes it in (lib/format.js), so an older build won't push over it

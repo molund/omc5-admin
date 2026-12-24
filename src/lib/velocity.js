@@ -340,14 +340,16 @@ export const arrivals = scoped(function arrivals(entries, shares = stageShares(e
 function estimator(steps, shares) {
   const origin = steps[0].at;
   const progress = steps
-    .map((t) => ({ position: t.span + shares[t.index].position, hours: shiftHours(origin, t.at) }))
+    .map((t) => ({ position: t.span + shares[t.index].position, at: t.at }))
     .sort((a, b) => a.position - b.position);
   return (point) => {
     const before = progress.filter((p) => p.position <= point).at(-1);
     const after = progress.find((p) => p.position > point);
     if (!before || !after) return null;
     const part = (point - before.position) / (after.position - before.position);
-    const when = afterShiftHours(origin, before.hours + (after.hours - before.hours) * part);
+    // walking the shifts is slow, so only for the two steps used
+    const [start, end] = [shiftHours(origin, before.at), shiftHours(origin, after.at)];
+    const when = afterShiftHours(origin, start + (end - start) * part);
     if (!when) return null;
     return toKey(new Date(Math.round(when.getTime() / QUARTER) * QUARTER));
   };
@@ -572,13 +574,14 @@ function progressAt(steps, shares, when) {
   const points = [];
   for (const t of steps) {
     furthest = Math.max(furthest, distanceAt(t, shares));
-    points.push({ position: furthest, hours: shiftHours(origin, t.at), at: t.at });
+    points.push({ position: furthest, at: t.at });
   }
   const before = points.filter((p) => p.at <= when).at(-1);
   const after = points.find((p) => p.at > when);
   if (!before || !after) return null;
-  const hours = shiftHours(origin, when);
-  const part = after.hours > before.hours ? (hours - before.hours) / (after.hours - before.hours) : 0;
+  // walking the shifts is slow, so only for the two steps used
+  const [start, end] = [shiftHours(origin, before.at), shiftHours(origin, after.at)];
+  const part = end > start ? (shiftHours(origin, when) - start) / (end - start) : 0;
   return before.position + (after.position - before.position) * part;
 }
 

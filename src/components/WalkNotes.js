@@ -1,35 +1,56 @@
-// Write with AI (it was Walk notes): the second way to write an update or blog post. Everything seen on a walk goes in one
-// box, with photos and a basic caption for each, and the prompt (writingPrompt.js's walkPrompt) asks for the title, summary,
-// paragraphs and captions, which fill in the normal editor (walkReply.js). On the phone, the model chosen in Settings is
-// asked through OpenRouter (services/openrouter.js). In the Claude app, which has no key, the prompt is copied, run in
-// Copilot or Gemini, and the whole reply pasted back. The notes and photos stay in the draft, so it can be run again.
-import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+// Write with AI: the second way to write an update or blog post, as a chat. Mike sends notes and photos, in no particular
+// order and with no captions, and the model chosen in Settings (one that can see photos) looks at them and writes the whole
+// post: it orders the photos and writes their captions (writingPrompt.js's chatPrompt). Each reply shows as a preview of
+// the post, and he can keep asking for changes. Only "Use this post" fills in the normal editor (walkReply.js reads the
+// reply), and he can come back to the chat and use a later reply instead. The chat and its photos stay in the draft until
+// the post is saved. It needs the iPhone's OpenRouter key, so the Claude app can't run it.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Image, Linking, Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
-import { walkPrompt } from "../lib/writingPrompt.js";
+import { chatPrompt } from "../lib/writingPrompt.js";
 import { parseWalkReply } from "../lib/walkReply.js";
+import { inline } from "../lib/inline.js";
+import {
+  allPhotos,
+  chatOf,
+  conversation,
+  emptyWalk,
+  postBlocks,
+  sentPhotos,
+  transcript,
+  unusedPhotos,
+} from "../lib/walkChat.js";
+
+export { allPhotos, emptyWalk, unusedPhotos };
 import { logPrompt, notePrompt } from "../lib/promptLog.js";
-import { copyText } from "../platform/clipboard";
+import { pickPhoto, preparePhoto } from "../platform/photos";
 import { PROMPT_VERSION } from "../platform/promptVersion";
 import { canKeepToken, readAIKey } from "../platform/secrets";
-import { askModel, modelOf, MODELS, priceText } from "../services/openrouter.js";
+import { askModel, priceText, SEEING_MODELS, seeingModelOf } from "../services/openrouter.js";
 import { cachedPrices, refreshPrices } from "../services/modelPrices.js";
-import { BlockEditor, emptyBlocks } from "./BlockEditor.js";
-import { Button, Confirm, Field, Notice, Segmented, SplitButton } from "./ui.js";
+import { filesIn } from "./BlockEditor.js";
+import { Body, Button, Confirm, Field, Notice, Panel, Segmented, SplitButton } from "./ui.js";
 
-export const emptyWalk = () => ({ blocks: emptyBlocks(), reply: "" });
-
-const photoIds = (blocks) => blocks.map((b) => b.photoId).filter(Boolean);
-
-/** After filling in: the old blocks' photos that neither the new blocks nor the walk use any more, to drop. */
-export function unusedPhotos(old, next, walk) {
-  const used = new Set([...photoIds(next), ...photoIds(walk)]);
-  return photoIds(old).filter((id) => !used.has(id));
-}
-
-/** Every photo of the post and its walk, for Clear. */
-export const allPhotos = (blocks, walk) => [...new Set([...photoIds(blocks), ...photoIds(walk?.blocks ?? [])])];
+const looks = (tw) => ({
+  // Mike's messages: on the code grey, set in from the left like a chat app's own side
+  mine: tw`ml-8 gap-2 rounded-lg bg-code p-3`,
+  // the AI's note to Mike, over its preview
+  aiNote: tw`text-sm leading-snug text-ink`,
+  // a photo's number, over its thumbnail
+  thumbLabel: tw`text-xs font-semibold text-mute`,
+  thumb: tw`h-16 w-16 rounded-md bg-code`,
+  thumbRemove: tw`absolute right-0 top-0 h-6 w-6 items-center justify-center rounded-full bg-ink`,
+  thumbRemoveText: tw`text-xs font-bold text-panel`,
+  // the preview: as the post reads, heading first
+  previewTitle: tw`text-base font-semibold leading-snug text-ink`,
+  previewText: tw`text-sm leading-normal text-ink`,
+  previewCaption: tw`text-xs italic leading-snug text-mute`,
+  previewPhoto: tw`w-full rounded-md bg-code`,
+  bold: tw`font-semibold`,
+  link: tw`text-accent underline`,
+  cost: tw`text-xs text-mute`,
+});
 
 /** Write with AI | Write it myself, over the editor. */
 export function WalkSwitch({ value, onChange }) {
@@ -49,7 +70,7 @@ export function WalkSwitch({ value, onChange }) {
 export function FilledNotice({ problems }) {
   return (
     <>
-      <Notice>Filled in by AI. Check it over before you review it.</Notice>
+      <Notice>Filled in by AI. Check it over before you review it. Write with AI still has the chat.</Notice>
       {problems.map((p) => (
         <Notice key={p}>{p}</Notice>
       ))}
@@ -57,10 +78,91 @@ export function FilledNotice({ problems }) {
   );
 }
 
+/** Text with the site's little markdown shown as it reads: bold, and links that open. */
+function Rich({ text, style }) {
+  const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  return (
+    <Text style={style}>
+      {inline(text).map((r, i) => (
+        <Text
+          key={i}
+          style={[r.bold && s.bold, r.href && s.link]}
+          onPress={r.href ? () => Linking.openURL(r.href) : undefined}
+        >
+          {r.text}
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
+/** A photo in the chat, by its photoId: its number over it, and ✕ to take it out while it's still unsent. */
+function Thumb({ id, n, onRemove }) {
+  const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  const p = useDesk().photos[id];
+  return (
+    <View style={tw`gap-0.5`}>
+      <Text style={s.thumbLabel}>{n ? `Photo ${n}` : "New"}</Text>
+      <View>
+        {p ? (
+          <Image accessibilityLabel={n ? `Photo ${n}` : "A new photo"} source={{ uri: p.dataUrl }} style={s.thumb} />
+        ) : (
+          <View style={s.thumb} />
+        )}
+        {onRemove && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Take this photo out"
+            onPress={onRemove}
+            style={s.thumbRemove}
+          >
+            <Text style={s.thumbRemoveText}>✕</Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** A reply as the post it would make: the title, summary, paragraphs and photos with their captions. */
+function Preview({ post, photoOf, standardTitle }) {
+  const { tw } = useTw();
+  const s = useMemo(() => looks(tw), [tw]);
+  const photos = useDesk().photos;
+  const title = post.keepTitle || !post.title ? standardTitle : post.title;
+  return (
+    <Panel>
+      {title ? <Text style={s.previewTitle}>{title}</Text> : null}
+      {post.blocks.map((b, i) => {
+        if (b.type !== "photo") return <Rich key={i} text={b.text} style={s.previewText} />;
+        const p = photos[photoOf(b.n)];
+        return (
+          <View key={i} style={tw`gap-1`}>
+            {p ? (
+              <Image
+                accessibilityLabel={b.caption || `Photo ${b.n}`}
+                source={{ uri: p.dataUrl }}
+                style={[s.previewPhoto, { aspectRatio: p.width / p.height }]}
+                resizeMode="cover"
+              />
+            ) : (
+              <Body small mute>{`Photo ${b.n} isn't on this device any more.`}</Body>
+            )}
+            {b.caption ? <Rich text={b.caption} style={s.previewCaption} /> : null}
+          </View>
+        );
+      })}
+    </Panel>
+  );
+}
+
 /**
  * @param {object} props
  * @param {"update" | "blog"} props.kind
- * @param {{ blocks: object[], reply: string }} props.value The walk: its notes and photos as blocks, and the pasted reply.
+ * @param {object} props.value The chat: its `messages` ({ role: "user", text, photoIds } or { role: "assistant", text,
+ *   model, cost }) and the `draft` being written ({ text, photoIds }).
  * @param {(walk: object) => void} props.onChange
  * @param {string} props.day "2026-11-12", for photo names
  * @param {string} [props.standardTitle] An update's date title, for the AI to keep or replace.
@@ -69,188 +171,238 @@ export function FilledNotice({ problems }) {
  */
 export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, onFill }) {
   const { tw } = useTw();
-  const [copied, setCopied] = useState(null); // true for a moment after a copy; false when it was refused
-  const [problems, setProblems] = useState([]); // why the reply couldn't fill in
-  const [confirming, setConfirming] = useState(false); // on the phone, the model to write with once it's confirmed
+  const s = useMemo(() => looks(tw), [tw]);
+  const desk = useDesk();
+  const chat = chatOf(value);
+  const { messages, draft } = chat;
+  const [problems, setProblems] = useState([]); // why a message couldn't be sent, or a reply used
   const [writing, setWriting] = useState(null); // the model being asked
-  const [clearing, setClearing] = useState(false); // Clear was pressed on the notes, and wants its confirmation
-  const [notesCopied, setNotesCopied] = useState(null); // true for a moment after the notes are copied; false when refused
+  const [adding, setAdding] = useState(false); // photos being resized
+  const [confirming, setConfirming] = useState(null); // the reply to use, once replacing the post's text is confirmed
+  const [clearing, setClearing] = useState(false); // Start over was pressed, and wants its confirmation
   const stop = useRef(null); // the AbortController of the request running, for Stop
   // leaving the screen stops a request still running
   useEffect(() => () => stop.current?.abort(), []);
-  const desk = useDesk();
-  const model = modelOf(desk.aiModel);
+  const model = seeingModelOf(desk.aiModel);
   const [prices, setPrices] = useState(cachedPrices);
   useEffect(() => {
     if (canKeepToken) refreshPrices().then((p) => p && setPrices(p));
   }, []);
-  const { blocks, reply } = value;
-  const notes = blocks[0].text;
-  const photos = blocks.filter((b) => b.type === "photo");
-  const inputs = { kind, standardTitle, notes, captions: photos.map((p) => p.caption) };
 
-  // kept as test data for the AI writing feature (lib/promptLog.js), asking for the reply with nothing around it, with the
-  // model when it's sent to one
-  const keepPrompt = (model) =>
-    logPrompt({
-      prompt: walkPrompt(inputs, true),
-      version: PROMPT_VERSION,
-      field: "Walk notes",
-      writes: kind === "update" ? "an update" : "a blog post",
-      text: notes,
-      context: { standardTitle, captions: inputs.captions },
-      model,
-    });
+  const set = (patch) => onChange({ ...chat, ...patch });
+  const setDraft = (patch) => set({ draft: { ...draft, ...patch } });
+  // the photos sent so far, numbered in the order they were sent: Photo 1 is sent[0]
+  const sent = sentPhotos(messages);
+  const numberOf = (id) => sent.indexOf(id) + 1;
+  const photoOf = (n) => sent[n - 1];
+  const userText = messages.filter((m) => m.role === "user").map((m) => m.text);
+  const lastReply = messages.map((m) => m.role).lastIndexOf("assistant");
+  const canSend = (draft.text.trim() || draft.photoIds.length) && !writing && !adding && desk.aiKeyInfo;
 
-  async function copyPrompt() {
-    keepPrompt();
-    const ok = await copyText(walkPrompt(inputs));
-    setCopied(ok);
-    if (ok) setTimeout(() => setCopied(null), 1500);
+  async function addPhotos() {
+    setProblems([]);
+    const files = await pickPhoto(true);
+    if (!files.length) return;
+    setAdding(true);
+    const ids = [];
+    try {
+      for (const f of files) ids.push(desk.addPhoto(await preparePhoto(f)));
+    } catch (e) {
+      setProblems([e.message]);
+    } finally {
+      setAdding(false);
+      if (ids.length) setDraft({ photoIds: [...draft.photoIds, ...ids] });
+    }
   }
 
-  /** On the phone: asks a model (the one chosen in Settings, or one picked from the button's menu), and fills in the post. */
-  async function write(m) {
-    setConfirming(false);
-    setWriting(m);
+  function removePhoto(id) {
+    desk.dropPhotos([id]);
+    setDraft({ photoIds: draft.photoIds.filter((p) => p !== id) });
+  }
+
+  /** Sends the draft, with the whole chat before it, and adds the reply. */
+  async function send(m) {
     setProblems([]);
+    const mine = { role: "user", text: draft.text.trim(), photoIds: draft.photoIds };
+    const before = messages;
+    const asked = [...before, mine];
+    onChange({ messages: asked, draft: { text: "", photoIds: [] } });
+    setWriting(m);
     const controller = new AbortController();
     stop.current = controller;
-    const kept = keepPrompt(m.id);
+    const system = chatPrompt({
+      kind,
+      standardTitle,
+      notes: [...userText, mine.text].join("\n\n"),
+      photoCount: sentPhotos(asked).length,
+    });
+    // kept as test data (lib/promptLog.js): the rules and the chat as text, with the photos only as their numbers
+    const kept = logPrompt({
+      prompt: transcript(system, asked),
+      version: PROMPT_VERSION,
+      field: "Write with AI",
+      writes: kind === "update" ? "an update" : "a blog post",
+      text: mine.text,
+      context: { standardTitle, photos: sentPhotos(asked).length, messages: asked.length },
+      model: m.id,
+    });
     try {
       const key = await readAIKey();
       if (!key) throw new Error("There's no OpenRouter key on this iPhone. Add one in Settings.");
       const { text, cost } = await askModel({
         key,
         model: m.id,
-        prompt: walkPrompt(inputs, true),
+        messages: conversation(system, asked, desk.photos),
         signal: controller.signal,
       });
       notePrompt(kept, { reply: text, cost });
-      fill(text);
+      onChange({
+        messages: [...asked, { role: "assistant", text, model: m.id, cost }],
+        draft: { text: "", photoIds: [] },
+      });
     } catch (e) {
       notePrompt(kept, { error: e.message, cost: e.cost });
-      // stopped on purpose: nothing to report
+      // the message goes back in the box, to send again
+      onChange({ messages: before, draft: { text: mine.text, photoIds: mine.photoIds } });
       if (!controller.signal.aborted) setProblems([e.message]);
     } finally {
       stop.current = null;
       setWriting(null);
     }
   }
-  // asks first when filling in would replace text already written
-  const writeWith = (m) => (hasText ? setConfirming(m) : write(m));
 
-  function fill(text = reply) {
-    setConfirming(false);
-    const r = parseWalkReply(text, photos.length);
-    if (!r.blocks[0].text) return setProblems(r.problems);
+  /** Fills in the editor with a reply's post. */
+  function use(post) {
+    setConfirming(null);
     setProblems([]);
-    const stamp = Date.now().toString(36);
     onFill({
-      ...r,
-      blocks: r.blocks.map((b, i) =>
-        b.type === "photo"
-          ? { ...photos[b.n - 1], caption: b.caption ?? photos[b.n - 1].caption }
-          : b.type === "text"
-            ? { ...b, k: `w${stamp}-${i}` }
-            : b,
-      ),
+      ...post,
+      blocks: postBlocks(post, sent, { day, taken: filesIn(desk.parsed), stamp: Date.now().toString(36) }),
     });
   }
 
+  if (!canKeepToken)
+    return (
+      <Notice>
+        Write with AI runs in the Leash Log on the iPhone, which has the OpenRouter key. Here, use Write it myself.
+      </Notice>
+    );
+
   return (
     <View style={tw`gap-3`}>
-      <BlockEditor
-        walk
-        blocks={blocks}
-        onChange={(b) => onChange({ ...value, blocks: b })}
-        day={day}
-        nameHint={notes}
-        notesRight={
-          <View style={tw`flex-row gap-3`}>
-            {/* the notes as they are, to take elsewhere (to Copilot, say) without selecting them first */}
-            <Button
-              kind="link"
-              small
-              title={notesCopied ? "Copied" : notesCopied === false ? "Couldn't copy" : "Copy"}
-              disabled={!notes}
-              onPress={async () => {
-                const ok = await copyText(notes);
-                setNotesCopied(ok);
-                if (ok) setTimeout(() => setNotesCopied(null), 1500);
-              }}
-            />
-            {/* empties the notes for a new version pasted in (from Copilot, say); the photos stay */}
-            <Button kind="link" small title="Clear" disabled={!notes} onPress={() => setClearing(true)} />
-          </View>
-        }
-      />
+      {messages.length > 0 && (
+        <View style={tw`flex-row justify-end`}>
+          <Button kind="link" small title="Start over" disabled={!!writing} onPress={() => setClearing(true)} />
+        </View>
+      )}
       {clearing && (
         <Confirm
-          action="Clear"
+          action="Start over"
           onCancel={() => setClearing(false)}
           onConfirm={() => {
             setClearing(false);
-            onChange({ ...value, blocks: [{ ...blocks[0], text: "" }, ...blocks.slice(1)] });
+            setProblems([]);
+            onChange(emptyWalk());
           }}
         >
-          Clear your notes? The photos and their captions stay.
+          Start the chat over? Its messages and photos go. Anything already filled in stays.
         </Confirm>
       )}
-      {!canKeepToken && (
-        <>
-          <Button
-            title={copied ? "Copied" : copied === false ? "Couldn't copy the prompt" : "Copy the prompt"}
-            disabled={!notes.trim()}
-            onPress={copyPrompt}
-          />
-          <Field
-            multiline
-            heading="The AI's reply"
-            value={reply}
-            onChangeText={(t) => onChange({ ...value, reply: t })}
-            placeholder="Paste the whole reply here"
-            noAi
-            label="The AI's reply"
-          />
-        </>
+      {messages.map((m, i) => {
+        if (m.role === "user")
+          return (
+            <View key={i} style={s.mine}>
+              {m.text ? <Body>{m.text}</Body> : null}
+              {m.photoIds?.length > 0 && (
+                <View style={tw`flex-row flex-wrap gap-2`}>
+                  {m.photoIds.map((id) => (
+                    <Thumb key={id} id={id} n={numberOf(id)} />
+                  ))}
+                </View>
+              )}
+            </View>
+          );
+        const photoCount = messages.slice(0, i).flatMap((x) => x.photoIds ?? []).length;
+        const post = parseWalkReply(m.text, photoCount, { leaveOut: true });
+        const usable = !!post.blocks[0].text;
+        return (
+          <View key={i} style={tw`gap-2`}>
+            {post.note ? <Rich text={post.note} style={s.aiNote} /> : null}
+            {usable ? (
+              <Preview post={post} photoOf={photoOf} standardTitle={standardTitle} />
+            ) : (
+              <Panel>
+                <Body>{m.text}</Body>
+              </Panel>
+            )}
+            {post.problems.map((p) => (
+              <Notice key={p}>{p}</Notice>
+            ))}
+            {m.cost != null && (
+              <Text
+                style={s.cost}
+              >{`${SEEING_MODELS.find((x) => x.id === m.model)?.label ?? m.model} · ${(m.cost * 100).toPrecision(2)}¢`}</Text>
+            )}
+            {usable && i === lastReply && (
+              <Button
+                kind="green"
+                title="Use this post"
+                disabled={!!writing}
+                onPress={() => (hasText ? setConfirming(post) : use(post))}
+              />
+            )}
+          </View>
+        );
+      })}
+      {confirming && (
+        <Confirm action="Use it" onCancel={() => setConfirming(null)} onConfirm={() => use(confirming)}>
+          {`Replace the ${kind === "update" ? "update's" : "post's"} title, summary, paragraphs and photos with this one?`}
+        </Confirm>
       )}
-      {canKeepToken && !desk.aiKeyInfo && (
-        <Notice>Writing with AI needs an OpenRouter key. Add one in Settings.</Notice>
-      )}
+      {!desk.aiKeyInfo && <Notice>Writing with AI needs an OpenRouter key. Add one in Settings.</Notice>}
       {problems.map((p) => (
         <Notice key={p} tone="problem">
           {p}
         </Notice>
       ))}
-      {confirming ? (
-        <Confirm
-          action={canKeepToken ? "Write" : "Fill in"}
-          onCancel={() => setConfirming(false)}
-          onConfirm={canKeepToken ? () => write(confirming) : () => fill()}
-        >
-          {`Replace the ${kind === "update" ? "update's" : "post's"} title, summary, paragraphs and photos with the AI's?`}
-        </Confirm>
-      ) : canKeepToken ? (
-        <SplitButton
-          title={writing ? `Writing with ${writing.label}…` : `Write with ${model.label}`}
-          disabled={!notes.trim() || !desk.aiKeyInfo}
-          busy={!!writing}
-          onStop={() => stop.current?.abort()}
-          onPress={() => writeWith(model)}
-          options={MODELS.map((m) => ({ value: m.id, label: m.label, detail: priceText(m, prices) }))}
-          value={model.id}
-          onPick={(id) => writeWith(modelOf(id))}
-          menuLabel="Write with another model"
-        />
-      ) : (
-        <Button
-          kind="green"
-          title={kind === "update" ? "Fill in the update" : "Fill in the blog post"}
-          disabled={!reply.trim()}
-          onPress={() => (hasText ? setConfirming(true) : fill())}
-        />
+      <Field
+        multiline
+        heading={messages.length ? "Your reply" : "Your notes"}
+        value={draft.text}
+        onChangeText={(text) => setDraft({ text })}
+        placeholder={
+          messages.length
+            ? "What to change: shorter, a different title, leave out photo 2…"
+            : "Everything you saw on the walk, and anything the AI should do. Add your photos in any order."
+        }
+        noAi
+        label={messages.length ? "Your reply" : "Your notes"}
+        style={messages.length ? undefined : tw`min-h-32`}
+      />
+      {draft.photoIds.length > 0 && (
+        <View style={tw`flex-row flex-wrap gap-2`}>
+          {draft.photoIds.map((id) => (
+            <Thumb key={id} id={id} onRemove={writing ? undefined : () => removePhoto(id)} />
+          ))}
+        </View>
       )}
+      <Button
+        kind="dashed"
+        title={adding ? "Resizing…" : "+ Photos"}
+        disabled={adding || !!writing}
+        onPress={addPhotos}
+      />
+      <SplitButton
+        title={writing ? `Writing with ${writing.label}…` : `Send to ${model.label}`}
+        disabled={!canSend}
+        busy={!!writing}
+        onStop={() => stop.current?.abort()}
+        onPress={() => send(model)}
+        options={SEEING_MODELS.map((x) => ({ value: x.id, label: x.label, detail: priceText(x, prices) }))}
+        value={model.id}
+        onPick={(id) => canSend && send(seeingModelOf(id))}
+        menuLabel="Send to another model"
+      />
     </View>
   );
 }

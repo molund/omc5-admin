@@ -234,7 +234,7 @@ export function EntryEditor({ target, draft: d, update, onClose, onReview, noDel
   const mode = d.mode ?? "write";
   const walk = d.walk ?? emptyWalk();
   const fill = ({ title: t, keepTitle, blocks, problems: issues }) => {
-    desk.dropPhotos(unusedPhotos(d.blocks, blocks, walk.blocks));
+    desk.dropPhotos(unusedPhotos(d.blocks, blocks, walk));
     const title = keepTitle && !isPost ? dateTitle(note.key) : t;
     update({ blocks, ...(title && { title }), mode: "write" });
     setFilled(title || !isPost ? issues : ["The reply has no TITLE line, so the title is as it was.", ...issues]);

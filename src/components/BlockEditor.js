@@ -16,7 +16,7 @@ import { RichScope } from "./RichScope.js";
 export const emptyBlocks = () => [{ type: "summary", text: "" }];
 
 /** Every photo file named in the file, so a new one never takes an old one's name. */
-function filesIn(parsed) {
+export function filesIn(parsed) {
   const out = new Set();
   for (const n of parsed?.notes ?? []) {
     for (const f of [n.fields, ...n.followUps.map((x) => x.fields)]) {

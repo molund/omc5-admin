@@ -44,7 +44,7 @@ export function BlogScreen({ onReview, draftKey = "blog", seed }) {
   const walk = d.walk ?? emptyWalk();
   const [filled, setFilled] = useState(null); // the reply's problems, after filling in
   const fill = ({ title, blocks, problems: issues }) => {
-    desk.dropPhotos(unusedPhotos(d.blocks, blocks, walk.blocks));
+    desk.dropPhotos(unusedPhotos(d.blocks, blocks, walk));
     update({ blocks, ...(title && { title }), mode: "write" });
     setFilled(title ? issues : ["The reply has no TITLE line, so the title is as it was.", ...issues]);
   };

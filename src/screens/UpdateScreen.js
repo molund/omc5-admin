@@ -79,7 +79,7 @@ export function UpdateScreen({ onReview, onSwitch, draftKey = "update", seed }) 
   const walk = d.walk ?? emptyWalk();
   const [filled, setFilled] = useState(null); // the reply's problems, after filling in
   const fill = ({ title: t, keepTitle, blocks, problems: issues }) => {
-    desk.dropPhotos(unusedPhotos(d.blocks, blocks, walk.blocks));
+    desk.dropPhotos(unusedPhotos(d.blocks, blocks, walk));
     update({
       blocks,
       ...(t && !keepTitle ? { title: t, titleSet: true } : { title: "", titleSet: false }),

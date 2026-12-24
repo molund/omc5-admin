@@ -1,7 +1,7 @@
 // The walk notes: the prompt (writingPrompt.js's walkPrompt) and reading the AI's reply (walkReply.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SHORT_NOTES, walkPrompt, walkTarget } from "../src/lib/writingPrompt.js";
+import { chatPrompt, SHORT_NOTES, walkPrompt, walkTarget } from "../src/lib/writingPrompt.js";
 import { parseWalkReply } from "../src/lib/walkReply.js";
 
 const STANDARD = "Clayton Clipper construction update for Thursday, Nov. 12, 2026";
@@ -103,4 +103,36 @@ test("short notes are kept whole; longer ones get a word count and are cut to wh
   assert.ok(long.includes("Keep the post to about 100 words, not counting the title or captions"));
   assert.ok(long.includes("Boring, so leave it out unless it's unusual: the routine steps of the gantry's cycle"));
   assert.ok(walkPrompt({ kind: "blog", notes: words(80), captions: [] }).includes("about 60 words"));
+});
+
+test("the chat's rules: the AI orders the photos and writes every caption, and each reply is the whole post", () => {
+  const p = chatPrompt({ kind: "update", standardTitle: STANDARD, notes: "Lots.", photoCount: 2 });
+  assert.ok(p.startsWith("We're writing a construction update"));
+  assert.ok(p.includes(`The standard title is "${STANDARD}"`));
+  assert.ok(p.includes("no particular order") && p.includes('"Photo n:" label'));
+  assert.ok(p.includes("I don't write captions: write them from what you see in the photo"));
+  assert.ok(p.includes("an extension of the story") && p.includes("nothing to do with accessibility"));
+  assert.ok(p.includes("Never restate in a caption anything the summary or paragraphs say"));
+  assert.ok(p.includes("Captions are optional."));
+  assert.ok(p.includes("don't guess what something is"));
+  assert.ok(p.includes("reply with the whole post again") && p.includes("unless I ask you to leave one out"));
+  assert.ok(p.includes("NOTE: only if you need to tell me something"));
+  assert.ok(p.endsWith("Reply with nothing before or after it."));
+});
+
+test("the chat's rules with no photos have no photo lines", () => {
+  const p = chatPrompt({ kind: "blog", notes: "Lots.", photoCount: 0 });
+  assert.ok(p.includes("TITLE: the title") && !p.includes("PHOTO") && !p.includes("caption"));
+});
+
+test("a chat reply's note is kept apart, and a photo it leaves out is just left out", () => {
+  const r = parseWalkReply("NOTE: Is that the short support?\nTITLE: keep\nSUMMARY: S.\nPHOTO 2: Two.", 2, {
+    leaveOut: true,
+  });
+  assert.equal(r.note, "Is that the short support?");
+  assert.deepEqual(r.blocks, [
+    { type: "summary", text: "S." },
+    { type: "photo", n: 2, caption: "Two." },
+  ]);
+  assert.deepEqual(r.problems, []);
 });

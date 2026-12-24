@@ -1,5 +1,5 @@
-// The prompt a field's sparkle icon copies, to paste into Claude or Copilot, and the walk notes' prompt (walkPrompt), which
-// turns everything written on a walk into a whole update or blog post. The style rules started as the "Writing style"
+// The prompt a field's sparkle icon copies, to paste into Claude or Copilot, the walk notes' prompt (walkPrompt), which
+// turns everything written on a walk into a whole update or blog post, and Write with AI's chat (chatPrompt). The style rules started as the "Writing style"
 // section of molund/omc5's AGENTS.md, but they're these prompts' own now.
 
 export const WRITES_INTRO = "a blog intro paragraph";
@@ -192,4 +192,71 @@ ${alone ? "Reply with nothing before or after it." : "Put the whole reply in one
 ${mine}My walk notes:
 
 ${notes}`;
+}
+
+/**
+ * Write with AI's chat (WalkNotes.js): the rules for writing a whole update or blog post with Mike, as the conversation's
+ * system message. He sends notes and photos, in no particular order and with no captions, and the model looks at the
+ * photos, puts them in order and writes their captions. Every reply is the whole post, in the same tagged format as
+ * walkPrompt's (walkReply.js reads it), so each one can be shown as a preview and later fill in the editor.
+ * @param {object} c
+ * @param {"update" | "blog"} c.kind
+ * @param {string} [c.standardTitle] An update's date title, for the model to keep or replace.
+ * @param {string} c.notes Everything Mike has written in the chat so far, for the post's length.
+ * @param {number} c.photoCount
+ * @returns {string}
+ */
+export function chatPrompt({ kind, standardTitle, notes, photoCount }) {
+  const update = kind === "update";
+  const title = update
+    ? `- A title. The standard title is "${standardTitle}". Keep it unless something from this walk stands out enough for a title of its own, like "The Clayton Clipper finishes hanging span 35; new girder arrives" or "The Surrey Sprinter hangs its first span past Green Timbers".`
+    : `- A title, like "The curious case of Clayton Clipper span 50" or "I found someone who posts Clayton Clipper videos on TikTok".`;
+  const summary = update
+    ? `- A summary: the post's first paragraph, 150 characters at most, counting spaces (about 25 words). It shows on its own on the progress card on the site's home page, which has to fit all of it, then opens the post on Trackside. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser or a summary of the whole post.`
+    : `- A summary: the post's first paragraph, a few sentences at most. It doesn't show on the progress card, so it can run longer than an update's. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser.`;
+  const photos = photoCount
+    ? `
+- My photos. They come in no particular order, each after a "Photo n:" label: refer to them by those numbers. Put each one after the paragraph it goes with, in the order that tells the story best.
+- A caption for each photo. I don't write captions: write them from what you see in the photo and what my notes say about it. ${CAPTION_JOB} One or two short sentences.
+- Nothing said twice. Never restate in a caption anything the summary or paragraphs say, and never restate in them anything a caption says. Before you reply, check every caption against the body: if something is in both, keep it where it works best and cut it from the other.
+- Captions are optional. If a photo has nothing to add to the story, leave its caption empty ("PHOTO 1:" with nothing after it) rather than padding it, repeating the body or making something up.`
+    : "";
+  const format = [
+    "NOTE: only if you need to tell me something or ask me a question",
+    update ? "TITLE: keep (or TITLE: the new title)" : "TITLE: the title",
+    "SUMMARY: the summary",
+    "PARAGRAPH: a paragraph",
+    ...(photoCount
+      ? ["PHOTO 1: its caption, or nothing", "PARAGRAPH: another paragraph"]
+      : ["PARAGRAPH: another paragraph"]),
+  ].join("\n");
+  return `We're writing ${update ? "a construction update" : "a blog post"} for ${ABOUT} together, in a chat. I'll send my notes from a walk${photoCount ? " and my photos" : ""}, then ask for changes until it's right.
+
+${lengthRule(notes, photoCount > 0)}
+
+My messages mix what I saw with instructions to you, like "include a link to https://…" (usually an earlier post of mine) or "mention this in the summary". Follow the instructions, but never put them in the post.
+
+${WALK_VOICE}
+
+${WALK_NO_INVENTION}${photoCount ? ` What you can clearly see in a photo is fine to use, but don't guess what something is, its name or a number: if my notes don't say, keep it general.` : ""}
+
+The post has:
+
+${title}
+${summary}
+- Paragraphs that carry on from the summary, never repeating what it says.${photos}
+
+Style:
+
+${STYLE_GUIDE}
+
+Every reply is the whole post, in exactly this format, one item per line, in the order they go in the post, with no line breaks inside an item:
+
+${format}
+
+When I ask for a change, make it and reply with the whole post again, keeping everything I didn't ask you to change.${photoCount ? " Use every photo exactly once, unless I ask you to leave one out." : ""} Put anything you need to tell me or ask me, like something you couldn't make out in a photo, on one NOTE line first, and leave it out when there's nothing to say: never put it in the post.
+
+In every item, ${MARKDOWN}
+
+Reply with nothing before or after it.`;
 }

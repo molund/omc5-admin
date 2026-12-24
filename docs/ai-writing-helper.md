@@ -51,12 +51,17 @@ commit, `scripts/promptVersion.cjs`), which each kept prompt records.
   no-invention rules, the style guide, the rest of the post with `▶ HERE` where the text goes, then the text. `alone`
   asks for the paragraph by itself (what the iPhone sends and what's kept); without it, the prompt asks for it twice,
   readable and in a code block, for copying out of chat apps.
-- **Write with AI** (`chatPrompt({ kind, standardTitle, notes, photoCount })`): the chat's system message. Every reply
+- **Write with AI** (`chatPrompt({ kind, standardTitle, notes, photoCount, post })`): the chat's system message. Every reply
   is the whole post: an optional `NOTE:` for Mike first, then `TITLE:` (or `TITLE: keep` for an update's standard date
   title), `SUMMARY:`, `PARAGRAPH:` and `PHOTO n:` lines, one item per line. The photos come labelled `Photo n:` in the
   order they were sent, and the model chooses where each goes and writes every caption from what it sees and the notes,
   without guessing names or numbers the notes don't give. Unlike the sparkle, it's an editor: it may rewrite freely, but
   never invent. The length rule counts everything Mike has written in the chat.
+- **A post that already has text is edited, not written** (Dec. 24, 2026): the chat keeps the post as it was at its first
+  message (`start`), and the prompt gives it in the replies' own format (`startPost`) with "change only what I ask for" in
+  place of the length rule. Its photos are numbered first and keep their files. The model gets the pictures only of ones
+  still on the phone; for ones on the site it goes by their captions. Edits made by hand after the chat starts aren't in
+  it: Start over begins again from the post as it is.
 - **The summary is the post's opening** (Nov. 25, 2026): its first paragraph, said outright like the opening of a story,
   not a teaser or a summary of the whole post. An update's is at most 150 characters (about 25 words), because the
   progress card shows it on its own and has to fit all of it; a blog post's can run a few sentences, since it isn't on

@@ -161,7 +161,7 @@ export function UpdateScreen({ onReview, onSwitch, draftKey = "update", seed }) 
           onChange={(w) => update({ walk: w })}
           day={dayOf(d.time)}
           standardTitle={dateTitle(d.time)}
-          hasText={d.titleSet || d.blocks.length > 1 || !!d.blocks[0].text.trim()}
+          post={d.titleSet || d.blocks.length > 1 || d.blocks[0].text.trim() ? { title, blocks: d.blocks } : undefined}
           onFill={fill}
         />
       ) : (

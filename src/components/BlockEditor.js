@@ -59,7 +59,7 @@ function Handles({ i, n, move, remove }) {
 const SITE_PHOTOS = "https://clayton-clipper.olund.ca/images/sorry-im-a-shitty-photographer/";
 
 /** A photo already on the site, at its own shape. It can fail when offline, or before a push has been deployed. */
-function SitePhoto({ file, caption }) {
+export function SitePhoto({ file, caption }) {
   const { tw } = useTw();
   const uri = SITE_PHOTOS + encodeURIComponent(file);
   const [ratio, setRatio] = useState(null);

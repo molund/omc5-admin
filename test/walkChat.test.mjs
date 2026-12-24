@@ -1,7 +1,18 @@
 // Write with AI's chat without the screen (src/lib/walkChat.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { allPhotos, chatOf, conversation, postBlocks, transcript, unusedPhotos } from "../src/lib/walkChat.js";
+import {
+  allPhotos,
+  chatOf,
+  conversation,
+  postBlocks,
+  sentPhotos,
+  startPost,
+  transcript,
+  unusedPhotos,
+  withStartTitle,
+} from "../src/lib/walkChat.js";
+import { chatPrompt } from "../src/lib/writingPrompt.js";
 import { parseWalkReply } from "../src/lib/walkReply.js";
 
 const messages = [
@@ -71,4 +82,61 @@ test("filling in keeps the chat's photos, and Clear drops them too", () => {
   ];
   assert.deepEqual(unusedPhotos(old, [], walk), ["z"]);
   assert.deepEqual(allPhotos(old, walk), ["a", "z", "b", "c", "d"]);
+});
+
+const start = {
+  title: "Span 50 at last",
+  blocks: [
+    { type: "summary", text: "It's up." },
+    { type: "photo", file: "old.jpg", caption: "The tower." },
+    { type: "text", text: "" },
+    { type: "text", text: "More later." },
+    { type: "photo", photoId: "p", file: "new.jpg", caption: "" },
+  ],
+};
+
+test("a chat about an existing post gives the model the post, and asks it to change only what's asked", () => {
+  const post = startPost(start);
+  assert.equal(
+    post.text,
+    "TITLE: Span 50 at last\nSUMMARY: It's up.\nPHOTO 1: The tower.\nPARAGRAPH: More later.\nPHOTO 2:",
+  );
+  const args = { kind: "update", standardTitle: "Dec. 24", notes: "Shorter", photoCount: 2 };
+  const prompt = chatPrompt({ ...args, post });
+  assert.ok(prompt.includes(post.text));
+  assert.match(prompt, /Change only what I ask for/);
+  assert.doesNotMatch(prompt, /My notes are short|rewrite freely|TITLE: keep|My new photos/);
+  assert.match(chatPrompt({ ...args, photoCount: 3, post }), /My new photos/);
+  assert.equal(startPost(undefined), undefined);
+});
+
+test("an existing post's photos come first, keep their files, and stay on the device while the chat has them", () => {
+  const sent = sentPhotos(messages, start);
+  assert.deepEqual(sent, ["old.jpg", "p", "a", "b", "c"]);
+  const content = conversation("Rules", messages, { ...photos, p: { dataUrl: "data:p" } }, start)[1].content;
+  assert.deepEqual(
+    content.filter((x) => x.type === "text").map((x) => x.text),
+    ["Notes.", "Photo 2:", "Photo 3:", "Photo 4:"],
+  );
+  const reply = parseWalkReply("SUMMARY: S.\nPHOTO 3: A girder.\nPHOTO 1: The tower, again.\nPHOTO 2:", 5, {
+    leaveOut: true,
+  });
+  const blocks = postBlocks(reply, sent, { day: "2026-12-24", taken: new Set(), stamp: "x" }, start);
+  assert.deepEqual(blocks.slice(1), [
+    { type: "photo", photoId: "a", file: "2026-12-24-a-girder.jpg", caption: "A girder." },
+    { type: "photo", file: "old.jpg", caption: "The tower, again." },
+    { type: "photo", photoId: "p", file: "new.jpg", caption: "" },
+  ]);
+  assert.deepEqual(unusedPhotos(start.blocks, [], { start, messages, draft: { text: "", photoIds: [] } }), []);
+});
+
+test("a reply that keeps the title, or leaves it out, keeps the post's own", () => {
+  const read = (text, s = start) => withStartTitle(parseWalkReply(text, 0), s, "Dec. 24");
+  assert.equal(read("TITLE: keep\nSUMMARY: S.").title, "Span 50 at last");
+  assert.equal(read("TITLE: keep\nSUMMARY: S.").keepTitle, false);
+  assert.equal(read("SUMMARY: S.").title, "Span 50 at last");
+  assert.equal(read("TITLE: Other\nSUMMARY: S.").title, "Other");
+  // the date title stays the standard one
+  assert.equal(read("SUMMARY: S.", { ...start, title: "Dec. 24" }).keepTitle, true);
+  assert.equal(read("TITLE: keep\nSUMMARY: S.", null).keepTitle, true);
 });

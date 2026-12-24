@@ -3,7 +3,8 @@
 // post: it orders the photos and writes their captions (writingPrompt.js's chatPrompt). Each reply shows as a preview of
 // the post, and he can keep asking for changes. Only "Use this post" fills in the normal editor (walkReply.js reads the
 // reply), and he can come back to the chat and use a later reply instead. The chat and its photos stay in the draft until
-// the post is saved. It needs the iPhone's OpenRouter key, so the Claude app can't run it.
+// the post is saved. A post that already has text is given to the model as it is when the chat starts, photos and all, to
+// edit rather than write. It needs the iPhone's OpenRouter key, so the Claude app can't run it.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image, Linking, Pressable, Text, View } from "react-native";
 import { useTw } from "../theme/tw.js";
@@ -18,8 +19,11 @@ import {
   emptyWalk,
   postBlocks,
   sentPhotos,
+  startPhotos,
+  startPost,
   transcript,
   unusedPhotos,
+  withStartTitle,
 } from "../lib/walkChat.js";
 
 export { allPhotos, emptyWalk, unusedPhotos };
@@ -29,7 +33,7 @@ import { PROMPT_VERSION } from "../platform/promptVersion";
 import { canKeepToken, readAIKey } from "../platform/secrets";
 import { askModel, priceText, SEEING_MODELS, seeingModelOf } from "../services/openrouter.js";
 import { cachedPrices, refreshPrices } from "../services/modelPrices.js";
-import { filesIn } from "./BlockEditor.js";
+import { filesIn, SitePhoto } from "./BlockEditor.js";
 import { Body, Button, Confirm, Field, Notice, Panel, Segmented, SplitButton } from "./ui.js";
 
 const looks = (tw) => ({
@@ -126,8 +130,11 @@ function Thumb({ id, n, onRemove }) {
   );
 }
 
-/** A reply as the post it would make: the title, summary, paragraphs and photos with their captions. */
-function Preview({ post, photoOf, standardTitle }) {
+/**
+ * A reply as the post it would make: the title, summary, paragraphs and photos with their captions. `had`: the photos of
+ * the post the chat started from, as its blocks.
+ */
+function Preview({ post, photoOf, had, standardTitle }) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const photos = useDesk().photos;
@@ -147,6 +154,8 @@ function Preview({ post, photoOf, standardTitle }) {
                 style={[s.previewPhoto, { aspectRatio: p.width / p.height }]}
                 resizeMode="cover"
               />
+            ) : had[b.n - 1]?.file && !had[b.n - 1].photoId ? (
+              <SitePhoto file={had[b.n - 1].file} caption={b.caption} />
             ) : (
               <Body small mute>{`Photo ${b.n} isn't on this device any more.`}</Body>
             )}
@@ -162,19 +171,22 @@ function Preview({ post, photoOf, standardTitle }) {
  * @param {object} props
  * @param {"update" | "blog"} props.kind
  * @param {object} props.value The chat: its `messages` ({ role: "user", text, photoIds } or { role: "assistant", text,
- *   model, cost }) and the `draft` being written ({ text, photoIds }).
+ *   model, cost }), the `draft` being written ({ text, photoIds }), and the post it started from (`start`), if any.
  * @param {(walk: object) => void} props.onChange
  * @param {string} props.day "2026-11-12", for photo names
  * @param {string} [props.standardTitle] An update's date title, for the AI to keep or replace.
- * @param {boolean} props.hasText Whether the post already has text, which filling in replaces.
+ * @param {{ title: string, blocks: object[] }} [props.post] The post as it is in the editor, when it already has something
+ *   in it: a new chat starts from it, and filling in replaces it.
  * @param {(post: { title?: string, keepTitle: boolean, blocks: object[], problems: string[] }) => void} props.onFill
  */
-export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, onFill }) {
+export function WalkNotes({ kind, value, onChange, day, standardTitle, post: current, onFill }) {
   const { tw } = useTw();
   const s = useMemo(() => looks(tw), [tw]);
   const desk = useDesk();
   const chat = chatOf(value);
   const { messages, draft } = chat;
+  // the post the chat is about: set by its first message, and the same from then on, as the replies carry it on
+  const start = messages.length ? chat.start : current;
   const [problems, setProblems] = useState([]); // why a message couldn't be sent, or a reply used
   const [writing, setWriting] = useState(null); // the model being asked
   const [adding, setAdding] = useState(false); // photos being resized
@@ -191,8 +203,8 @@ export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, 
 
   const set = (patch) => onChange({ ...chat, ...patch });
   const setDraft = (patch) => set({ draft: { ...draft, ...patch } });
-  // the photos sent so far, numbered in the order they were sent: Photo 1 is sent[0]
-  const sent = sentPhotos(messages);
+  // the chat's photos, numbered from the post's own, then in the order they were sent: Photo 1 is sent[0]
+  const sent = sentPhotos(messages, start);
   const numberOf = (id) => sent.indexOf(id) + 1;
   const photoOf = (n) => sent[n - 1];
   const userText = messages.filter((m) => m.role === "user").map((m) => m.text);
@@ -226,7 +238,7 @@ export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, 
     const mine = { role: "user", text: draft.text.trim(), photoIds: draft.photoIds };
     const before = messages;
     const asked = [...before, mine];
-    onChange({ messages: asked, draft: { text: "", photoIds: [] } });
+    onChange({ start, messages: asked, draft: { text: "", photoIds: [] } });
     setWriting(m);
     const controller = new AbortController();
     stop.current = controller;
@@ -234,16 +246,17 @@ export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, 
       kind,
       standardTitle,
       notes: [...userText, mine.text].join("\n\n"),
-      photoCount: sentPhotos(asked).length,
+      photoCount: sentPhotos(asked, start).length,
+      post: startPost(start),
     });
     // kept as test data (lib/promptLog.js): the rules and the chat as text, with the photos only as their numbers
     const kept = logPrompt({
-      prompt: transcript(system, asked),
+      prompt: transcript(system, asked, start),
       version: PROMPT_VERSION,
       field: "Write with AI",
       writes: kind === "update" ? "an update" : "a blog post",
       text: mine.text,
-      context: { standardTitle, photos: sentPhotos(asked).length, messages: asked.length },
+      context: { standardTitle, photos: sentPhotos(asked, start).length, messages: asked.length },
       model: m.id,
     });
     try {
@@ -252,18 +265,19 @@ export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, 
       const { text, cost } = await askModel({
         key,
         model: m.id,
-        messages: conversation(system, asked, desk.photos),
+        messages: conversation(system, asked, desk.photos, start),
         signal: controller.signal,
       });
       notePrompt(kept, { reply: text, cost });
       onChange({
+        start,
         messages: [...asked, { role: "assistant", text, model: m.id, cost }],
         draft: { text: "", photoIds: [] },
       });
     } catch (e) {
       notePrompt(kept, { error: e.message, cost: e.cost });
       // the message goes back in the box, to send again
-      onChange({ messages: before, draft: { text: mine.text, photoIds: mine.photoIds } });
+      onChange({ start: chat.start, messages: before, draft: { text: mine.text, photoIds: mine.photoIds } });
       if (!controller.signal.aborted) setProblems([e.message]);
     } finally {
       stop.current = null;
@@ -277,9 +291,11 @@ export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, 
     setProblems([]);
     onFill({
       ...post,
-      blocks: postBlocks(post, sent, { day, taken: filesIn(desk.parsed), stamp: Date.now().toString(36) }),
+      blocks: postBlocks(post, sent, { day, taken: filesIn(desk.parsed), stamp: Date.now().toString(36) }, start),
     });
   }
+
+  const boxName = messages.length ? "Your reply" : start ? "Your changes" : "Your notes";
 
   if (!canKeepToken)
     return (
@@ -322,14 +338,14 @@ export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, 
               )}
             </View>
           );
-        const photoCount = messages.slice(0, i).flatMap((x) => x.photoIds ?? []).length;
-        const post = parseWalkReply(m.text, photoCount, { leaveOut: true });
+        const photoCount = sentPhotos(messages.slice(0, i), start).length;
+        const post = withStartTitle(parseWalkReply(m.text, photoCount, { leaveOut: true }), start, standardTitle);
         const usable = !!post.blocks[0].text;
         return (
           <View key={i} style={tw`gap-2`}>
             {post.note ? <Rich text={post.note} style={s.aiNote} /> : null}
             {usable ? (
-              <Preview post={post} photoOf={photoOf} standardTitle={standardTitle} />
+              <Preview post={post} photoOf={photoOf} had={startPhotos(start)} standardTitle={standardTitle} />
             ) : (
               <Panel>
                 <Body>{m.text}</Body>
@@ -348,7 +364,7 @@ export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, 
                 kind="green"
                 title="Use this post"
                 disabled={!!writing}
-                onPress={() => (hasText ? setConfirming(post) : use(post))}
+                onPress={() => (current ? setConfirming(post) : use(post))}
               />
             )}
           </View>
@@ -367,16 +383,18 @@ export function WalkNotes({ kind, value, onChange, day, standardTitle, hasText, 
       ))}
       <Field
         multiline
-        heading={messages.length ? "Your reply" : "Your notes"}
+        heading={boxName}
         value={draft.text}
         onChangeText={(text) => setDraft({ text })}
         placeholder={
           messages.length
             ? "What to change: shorter, a different title, leave out photo 2…"
-            : "Everything you saw on the walk, and anything the AI should do. Add your photos in any order."
+            : start
+              ? "What to change in this post, or new notes and photos to work into it. The AI has the post as it is now."
+              : "Everything you saw on the walk, and anything the AI should do. Add your photos in any order."
         }
         noAi
-        label={messages.length ? "Your reply" : "Your notes"}
+        label={boxName}
         style={messages.length ? undefined : tw`min-h-32`}
       />
       {draft.photoIds.length > 0 && (

@@ -228,8 +228,8 @@ export function EntryEditor({ target, draft: d, update, onClose, onReview, noDel
           { ...shared, noteKey: under.key, editing: null, memo: memo || undefined },
     );
   };
-  // an update or blog post can be written again with AI (WalkNotes.js): notes pasted in fill in its title and text. It opens on
-  // its text (Write it myself); the notes are this edit's own, and start empty
+  // an update or blog post can be written again with AI (WalkNotes.js): the chat starts from the post
+  // as it is here. It opens on its text (Write it myself); the chat is this edit's own, and starts empty
   const writable = target.type === "update" || isPost;
   const mode = d.mode ?? "write";
   const walk = d.walk ?? emptyWalk();
@@ -287,7 +287,7 @@ export function EntryEditor({ target, draft: d, update, onClose, onReview, noDel
           onChange={(w) => update({ walk: w })}
           day={dayOf(target.key)}
           standardTitle={isPost ? undefined : dateTitle(note.key)}
-          hasText
+          post={{ title: d.title, blocks: d.blocks }}
           onFill={fill}
         />
       )}

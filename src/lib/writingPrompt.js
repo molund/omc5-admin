@@ -98,7 +98,8 @@ ${text}`;
 }
 
 // Write with AI cuts the notes down, not tidies them, so its prompt doesn't ask for my wording to be kept as the sparkle one does
-const WALK_VOICE = `Write it in my voice: first person, casual, with my opinions and jokes where they're good. It should sound like me on a good day, not a news report or a press release. You're the editor: rewrite freely, as long as it still sounds like me.`;
+const WALK_VOICE = `Write it in my voice: first person, casual, with my opinions and jokes where they're good. It should sound like me on a good day, not a news report or a press release.`;
+const WALK_REWRITE = ` You're the editor: rewrite freely, as long as it still sounds like me.`;
 
 const WALK_NO_INVENTION = `Don't add anything I didn't say: no new facts, numbers, reasons, feelings or opinions, and no wrap-up sentence. Cutting is fine; inventing isn't.`;
 
@@ -136,40 +137,57 @@ Interesting: something new or unusual, a first or a milestone, something people 
  * @param {"update" | "blog"} c.kind
  * @param {string} [c.standardTitle] An update's date title, for the model to keep or replace.
  * @param {string} c.notes Everything Mike has written in the chat so far, for the post's length.
- * @param {number} c.photoCount
+ * @param {number} c.photoCount Every photo in the chat, the post's own (`post.photoCount`) included.
+ * @param {{ title?: string, text: string, photoCount: number }} [c.post] The post as it already is, when it has text
+ *   (walkChat.js's startPost): then it's edited, with only what Mike asks for changed, rather than written from the notes.
  * @returns {string}
  */
-export function chatPrompt({ kind, standardTitle, notes, photoCount }) {
+export function chatPrompt({ kind, standardTitle, notes, photoCount, post }) {
   const update = kind === "update";
-  const title = update
-    ? `- A title. The standard title is "${standardTitle}". Keep it unless something from this walk stands out enough for a title of its own, like "The Clayton Clipper finishes hanging span 35; new girder arrives" or "The Surrey Sprinter hangs its first span past Green Timbers".`
-    : `- A title, like "The curious case of Clayton Clipper span 50" or "I found someone who posts Clayton Clipper videos on TikTok".`;
+  const added = photoCount - (post?.photoCount ?? 0);
+  const title = post?.title
+    ? `- A title. It has one: keep it word for word unless I ask for another.`
+    : update
+      ? `- A title. The standard title is "${standardTitle}". Keep it unless something from this walk stands out enough for a title of its own, like "The Clayton Clipper finishes hanging span 35; new girder arrives" or "The Surrey Sprinter hangs its first span past Green Timbers".`
+      : `- A title, like "The curious case of Clayton Clipper span 50" or "I found someone who posts Clayton Clipper videos on TikTok".`;
   const summary = update
     ? `- A summary: the post's first paragraph, 150 characters at most, counting spaces (about 25 words). It shows on its own on the progress card on the site's home page, which has to fit all of it, then opens the post on Trackside. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser or a summary of the whole post.`
     : `- A summary: the post's first paragraph, a few sentences at most. It doesn't show on the progress card, so it can run longer than an update's. Lead with the most interesting thing and actually say it, like the opening of a story, not a teaser.`;
-  const photos = photoCount
+  const oldPhotos = post?.photoCount
     ? `
-- My photos. They come in no particular order, each after a "Photo n:" label: refer to them by those numbers. Put each one after the paragraph it goes with, in the order that tells the story best.
+- The photos already in the post, Photo 1${post.photoCount > 1 ? ` to Photo ${post.photoCount}` : ""}. You may not be able to see them, so go by their captions. Keep each one where it is, with its caption word for word, unless I ask you to change it.`
+    : "";
+  const newPhotos = added
+    ? `
+- My ${post ? "new " : ""}photos. They come in no particular order, each after a "Photo n:" label: refer to them by those numbers. Put each one after the paragraph it goes with, in the order that tells the story best.
 - A caption for each photo. I don't write captions: write them from what you see in the photo and what my notes say about it. ${CAPTION_JOB} One or two short sentences.
 - Nothing said twice. Never restate in a caption anything the summary or paragraphs say, and never restate in them anything a caption says. Before you reply, check every caption against the body: if something is in both, keep it where it works best and cut it from the other.
 - Captions are optional. If a photo has nothing to add to the story, leave its caption empty ("PHOTO 1:" with nothing after it) rather than padding it, repeating the body or making something up.`
     : "";
+  const photos = oldPhotos + newPhotos;
   const format = [
     "NOTE: only if you need to tell me something or ask me a question",
-    update ? "TITLE: keep (or TITLE: the new title)" : "TITLE: the title",
+    update && !post?.title ? "TITLE: keep (or TITLE: the new title)" : "TITLE: the title",
     "SUMMARY: the summary",
     "PARAGRAPH: a paragraph",
     ...(photoCount
       ? ["PHOTO 1: its caption, or nothing", "PARAGRAPH: another paragraph"]
       : ["PARAGRAPH: another paragraph"]),
   ].join("\n");
-  return `We're writing ${update ? "a construction update" : "a blog post"} for ${ABOUT} together, in a chat. I'll send my notes from a walk${photoCount ? " and my photos" : ""}, then ask for changes until it's right.
+  const intro = post
+    ? `We're editing ${update ? "a construction update" : "a blog post"} for ${ABOUT} together, in a chat. It's already written, and this is the whole post as it is now:
 
-${lengthRule(notes, photoCount > 0)}
+${post.text}
+
+I'll tell you what to change, or send new notes${added ? " and photos" : ""} to work into it. You have the post, so never ask me to send it. Change only what I ask for, and what new notes need: leave everything else word for word, at the length it is, even where it doesn't follow the rules below, which are for what you write or change. If a message doesn't ask for a change or add anything, reply with the post exactly as it is, and ask me on the NOTE line what I'd like changed.`
+    : `We're writing ${update ? "a construction update" : "a blog post"} for ${ABOUT} together, in a chat. I'll send my notes from a walk${photoCount ? " and my photos" : ""}, then ask for changes until it's right.
+
+${lengthRule(notes, photoCount > 0)}`;
+  return `${intro}
 
 My messages mix what I saw with instructions to you, like "include a link to https://…" (usually an earlier post of mine) or "mention this in the summary". Follow the instructions, but never put them in the post.
 
-${WALK_VOICE}
+${WALK_VOICE}${post ? "" : WALK_REWRITE}
 
 ${WALK_NO_INVENTION}${photoCount ? ` What you can clearly see in a photo is fine to use, but don't guess what something is, its name or a number: if my notes don't say, keep it general.` : ""}
 

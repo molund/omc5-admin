@@ -64,7 +64,11 @@ export function BlogScreen({ onReview, draftKey = "blog", seed }) {
           value={walk}
           onChange={(w) => update({ walk: w })}
           day={d.date}
-          hasText={!!d.title.trim() || d.blocks.length > 1 || !!d.blocks[0].text.trim()}
+          post={
+            d.title.trim() || d.blocks.length > 1 || d.blocks[0].text.trim()
+              ? { title: d.title, blocks: d.blocks }
+              : undefined
+          }
           onFill={fill}
         />
       ) : (

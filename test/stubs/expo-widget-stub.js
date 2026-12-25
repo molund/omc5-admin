@@ -3,20 +3,21 @@ const none = () => null;
 export const Button = "Button",
   HStack = "HStack",
   Image = "Image",
-  RoundedRectangle = "RoundedRectangle",
   Spacer = "Spacer",
   Text = "Text",
   VStack = "VStack";
 export {
   none as accessibilityLabel,
-  none as buttonBorderShape,
+  none as background,
   none as buttonStyle,
+  none as clipShape,
   none as containerBackground,
   none as font,
   none as foregroundStyle,
   none as frame,
   none as lineLimit,
   none as minimumScaleFactor,
-  none as tint,
+  none as opacity,
+  none as padding,
 };
 export const createWidget = (name, layout, initialProps) => ({ name, layout, initialProps });

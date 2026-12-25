@@ -34,9 +34,10 @@
             {
               "name": "CheckIn",
               "displayName": "Check in",
-              "description": "Where the Clayton Clipper is, and a button to log its next step.",
+              "description": "Where the Clayton Clipper is, and a button to log each step of its cycle.",
               "ios": {
                 "supportedFamilies": ["systemSmall", "systemMedium"],
+                "contentMarginsDisabled": true,
                 "initialLayout": "./src/widget/CheckIn.js"
               }
             }

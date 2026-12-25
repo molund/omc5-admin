@@ -39,8 +39,9 @@ Further reading: [`docs/velocity-calculation.md`](docs/velocity-calculation.md) 
 ### The check-in widget
 
 An iOS widget for the Home Screen (small and medium) and CarPlay, which shows the small one (its buttons need a car with a
-touchscreen). It shows the gantry's span and step. Its main button logs the next step, the check mark logs the same step
-again, and the back arrow undoes a tap.
+touchscreen). It shows the gantry's span, and a button for each of the nine steps of its cycle, always in the same places.
+"Now" is the step it's at (tap it to log it again), and the next one is highlighted. The steps it has already passed log on
+the next span, and say which. A step that can't be logged is dimmed. The back arrow undoes a tap.
 
 - **Taps wait in the widget** and join the waiting changes, as ordinary check-ins at the quarter hour they were tapped, the
   next time the app is open. Then they're reviewed, edited, discarded and pushed like any other. The widget pushes nothing.

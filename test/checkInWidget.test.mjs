@@ -9,6 +9,7 @@ import { build } from "esbuild";
 import { checkInsFrom, stepsAhead, widgetProps } from "../src/lib/checkInWidget.js";
 import { applyAllBoth } from "../src/lib/deskChanges.js";
 import { parseDesk } from "../src/lib/deskFile.js";
+import { STAGES } from "../src/lib/stages.js";
 import { headerOf, parseStatus } from "../src/lib/statusFile.js";
 import { parseKey, toKey } from "../src/lib/time.js";
 
@@ -58,7 +59,6 @@ test("the steps ahead start where the gantry is and go on into the next span", (
     "50 arrived at span",
     "50 hanging started",
   ]);
-  assert.equal(steps[2].log, "Log span 50");
 });
 
 test("a hung span is at hung at least", () => {
@@ -100,19 +100,55 @@ test("before the app has been opened, the widget has no buttons", () => {
 test("a tap moves the widget on, and undo takes it back", () => {
   const props = widgetProps({ parsed, deskEntries }, 1);
   const [now, next] = props.steps;
-  assert.ok(draw(props).words.includes(now.label));
-  const tapped = tap(props, "next");
+  assert.ok(draw(props).words.includes(`Span ${now.span}`));
+  const tapped = tap(props, `log${next.number}`);
   assert.deepEqual([tapped.taps[0].span, tapped.taps[0].stage], [next.span, next.stage]);
-  assert.ok(draw(tapped).words.includes(next.label));
+  assert.equal(tap(tapped, `log${next.number}`).taps[1].stage, next.stage);
   assert.ok(draw(tapped, "systemMedium").words.includes("2 to push"));
   assert.deepEqual(tap(tapped, "undo").taps, []);
 });
 
 test("a second tap on an old picture finds no button", () => {
   const props = widgetProps({ parsed, deskEntries }, 0);
-  const old = button(props, "next").props.target;
-  const after = draw(tap(props, "next"), "systemMedium");
+  const next = `log${props.steps[1].number}`;
+  const old = button(props, next).props.target;
+  const after = draw(tap(props, next), "systemMedium");
   assert.ok(!after.buttons.some((b) => b.props.target === old));
+});
+
+// what each of the nine buttons logs, from a step on a span; null for one with no button
+const logs = (span, stage) => {
+  const entries = [{ key: head.updated, span, stage }];
+  const props = { ...widgetProps({ parsed, deskEntries }, 0), steps: stepsAhead({ span, complete: false }, entries) };
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
+    const b = button(props, `log${n}`);
+    if (!b) return null;
+    const [t] = b.props.onPress().taps;
+    assert.equal(STAGES.indexOf(t.stage) + 1, n);
+    return t.span;
+  });
+};
+
+test("all nine steps can be picked: the ones passed are the next span's", () => {
+  assert.deepEqual(logs(48, "glued"), [49, 49, 49, 49, 48, 48, 48, 48, 48]);
+  assert.deepEqual(logs(48, "arrived at span"), Array(9).fill(48));
+  assert.deepEqual(logs(48, "supports started"), [49, 49, 49, 49, 49, 49, 49, 49, 48]);
+});
+
+test("a step that can't be logged has no button", () => {
+  // span 50 has no glued step, and the double girder spans only their arrival
+  assert.deepEqual(logs(50, "gluing started"), [51, 51, 51, 50, null, 50, 50, 50, 50]);
+  assert.deepEqual(logs(51, "supports started"), [52, null, null, null, null, null, null, null, 51]);
+  assert.deepEqual(logs(52, "arrived at span"), [53, ...Array(8).fill(null)]);
+  assert.deepEqual(logs(104, "supports started"), [...Array(8).fill(null), 104]);
+});
+
+test("a step picked further on becomes a check-in at that step", () => {
+  const props = widgetProps({ parsed, deskEntries }, 0);
+  const target = props.steps[4];
+  const [t] = tap(props, `log${target.number}`).taps;
+  const [{ change }] = checkInsFrom(files, [], [{ ...t, tapped: minutesAfter(60) }]);
+  assert.deepEqual([change.span, change.stage], [target.span, target.stage]);
 });
 
 test("taps become check-ins on the quarter hour, each on top of the one before", () => {

@@ -1,5 +1,5 @@
 // The check-in widget's rules (src/widget/CheckIn.js draws it, on the Home Screen and in CarPlay). A widget can't run the app's
-// code, so the app hands it the steps ahead, worked out with the same rules as the step picker, and the widget only moves along
+// code, so the app hands it the steps ahead, worked out with the same rules as the step picker, and the widget only picks from
 // them. Its taps wait in the widget until the app is next open, and come back here as ordinary check-ins (kind "move").
 import { applyAllBoth, applyBoth } from "./deskChanges.js";
 import { commitMessage } from "./changes.js";
@@ -16,19 +16,20 @@ const HUNG = STAGES.indexOf("hung");
 // how many steps the widget gets: over four spans, more than it could need before the app is opened again
 const STEPS_AHEAD = 40;
 
-// the labels that are too long for the small widget, shorter
+// the labels that are too long for the medium widget's buttons, shorter
 const SHORT = { "post-tensioning started": "Post-tensioning", "supports started": "Moving supports" };
 
-// what the small widget's button says to log each step (arriving at a span says which one)
-const LOG = {
-  "hanging started": "Log hanging",
-  hung: "Log all hung",
-  "gluing started": "Log gluing",
-  glued: "Log glued",
-  "post-tensioning started": "Log tension",
-  "cables down": "Log cables",
-  "hangers down": "Log hangers",
-  "supports started": "Log supports",
+// what the small widget's buttons say, a third of its width each
+const NAMES = {
+  "arrived at span": "Arrived",
+  "hanging started": "Hanging",
+  hung: "All hung",
+  "gluing started": "Gluing",
+  glued: "Glued",
+  "post-tensioning started": "Tension",
+  "cables down": "Cables",
+  "hangers down": "Hangers",
+  "supports started": "Moving",
 };
 
 /** The step the gantry is at: the furthest posted for its span, and never before hung once it's hung. */
@@ -44,20 +45,14 @@ function stepAfter({ span, stage }) {
 }
 
 /**
- * The gantry's step now, then the ones after it, with the widget's words for each.
- * @returns {Array<{ span: number, stage: string, number: number, label: string, log: string }>} `number` is its place in the
- *   cycle, from 1.
+ * The gantry's step now, then the ones after it.
+ * @returns {Array<{ span: number, stage: string, number: number }>} `number` is its place in the cycle, from 1.
  */
 export function stepsAhead(head, entries, count = STEPS_AHEAD) {
   const steps = [];
   let step = { span: head.span, stage: stageNow(head, entries) };
   while (step && steps.length < count) {
-    steps.push({
-      ...step,
-      number: STAGES.indexOf(step.stage) + 1,
-      label: SHORT[step.stage] ?? STAGE_LABELS[step.stage],
-      log: LOG[step.stage] ?? `Log span ${step.span}`,
-    });
+    steps.push({ ...step, number: STAGES.indexOf(step.stage) + 1 });
     step = stepAfter(step);
   }
   return steps;
@@ -72,6 +67,8 @@ export function widgetProps({ parsed, deskEntries }, waiting) {
   const head = headerOf(parsed);
   return {
     steps: stepsAhead(head, deskEntries),
+    // the cycle in order, with the widget's words for each step: `name` on the small one, `label` on the medium
+    stages: STAGES.map((stage) => ({ name: NAMES[stage], label: SHORT[stage] ?? STAGE_LABELS[stage] })),
     taps: [],
     since: `${weekdayShort(head.updated)} ${clock(head.updated)}`,
     waiting,

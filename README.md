@@ -244,8 +244,8 @@ Apple ID the app has to be rebuilt every 7 days, and its provisioning profile ex
 profile), then build again. The iOS bundle can be checked without a phone with
 `npx expo export --platform ios`.
 
-`ios/` is generated, and `npm run ios` uses the one that's there. After a change to `app.json`'s plugins (the check-in widget
-is one), bring it up to date first:
+`ios/` is generated. `npm run release` brings it up to date before it builds, but `npm run ios` uses the one that's there:
+after a change to `app.json`'s plugins (the check-in widget is one), bring it up to date first:
 
 ```
 npm install

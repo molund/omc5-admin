@@ -2,10 +2,8 @@
 // off, as the deploy workflow does.
 import { useTw } from "../theme/tw.js";
 import { isDoubleGirder } from "../lib/doubleGirder.js";
+import { FIRST_SPAN, LAST_SPAN } from "../lib/spans.js";
 import { Body, Notice, Panel, Row, Stepper, Toggle } from "./ui.js";
-
-export const FIRST_SPAN = 3,
-  LAST_SPAN = 104;
 
 const describe = (g) => `Span ${g.span} · ${g.complete ? "hung" : "not hung"}`;
 

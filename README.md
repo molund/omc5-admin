@@ -36,6 +36,19 @@ Further reading: [`docs/velocity-calculation.md`](docs/velocity-calculation.md) 
   change to `src/ProgressCard.svelte` on the site; until then, the live card keeps showing the newest update's latest
   text.
 
+### The check-in widget
+
+An iOS widget for the Home Screen (small and medium) and CarPlay, which shows the small one (its buttons need a car with a
+touchscreen). It shows the gantry's span and step. Its main button logs the next step, the check mark logs the same step
+again, and the back arrow undoes a tap.
+
+- **Taps wait in the widget** and join the waiting changes, as ordinary check-ins at the quarter hour they were tapped, the
+  next time the app is open. Then they're reviewed, edited, discarded and pushed like any other. The widget pushes nothing.
+- Two taps in the same quarter hour are one check-in, the later step. A tap the files have already gone past (the step was
+  posted from somewhere else since) is dropped.
+- It knows only what the app last told it, so it catches up with pushes from elsewhere when the app is opened.
+- On the medium size, "to push" counts the waiting changes and the taps.
+
 ### Titles
 
 A note stores one title, the value after its time stamp. It's the date title ("Clayton Clipper construction update for
@@ -231,6 +244,14 @@ Apple ID the app has to be rebuilt every 7 days, and its provisioning profile ex
 profile), then build again. The iOS bundle can be checked without a phone with
 `npx expo export --platform ios`.
 
+`ios/` is generated, and `npm run ios` uses the one that's there. After a change to `app.json`'s plugins (the check-in widget
+is one), bring it up to date first:
+
+```
+npm install
+npx expo prebuild --platform ios --no-clean
+```
+
 ### The Claude app artifact
 
 ```
@@ -284,6 +305,7 @@ Each file starts with a comment saying what it's for.
 | `src/state/desk.js`        | the Leash Log's copy, the waiting changes, drafts and photos                                                          |
 | `src/services/`            | pushing (from the phone and from the Claude app)                                                                      |
 | `src/platform/`            | one file per platform (see Platform files above)                                                                      |
+| `src/widget/CheckIn.js`    | the check-in widget's layout, run by iOS apart from the app; its rules are in `src/lib/checkInWidget.js`              |
 | `src/theme/`               | the site's colours for twrnc                                                                                          |
 | `tools/apply-changes.mjs`  | the push session's CLI                                                                                                |
 | `scripts/`, `web/`         | the artifact's build and its page                                                                                     |

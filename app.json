@@ -24,6 +24,24 @@
         {
           "photosPermission": "Choose photos to add to an update."
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "ca.olund.statusdesk.widget",
+          "groupIdentifier": "group.ca.olund.statusdesk",
+          "widgets": [
+            {
+              "name": "CheckIn",
+              "displayName": "Check in",
+              "description": "Where the Clayton Clipper is, and a button to log its next step.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "initialLayout": "./src/widget/CheckIn.js"
+              }
+            }
+          ]
+        }
       ]
     ]
   }

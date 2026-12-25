@@ -3,13 +3,14 @@
 // Pushing hands the list to a Claude Code session, which syncs with main first, then commits each change and refreshes the
 // copy, listing what it committed in pushed.json; the Leash Log then drops those from its list. A request saved in the outbox and
 // not yet handled is `pending`; the Leash Log starts the session for it once (`started`, services/outbox.js).
-import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { commitMessage, photosOf } from "../lib/changes.js";
 import { applyAllBoth, applyBoth } from "../lib/deskChanges.js";
 import { EMPTY_DESK, parseDesk } from "../lib/deskFile.js";
 import { SCHEDULE_FILE } from "../lib/scheduleFile.js";
 import { replaceChangeIn } from "../lib/entries.js";
+import { checkInsFrom, widgetProps } from "../lib/checkInWidget.js";
 import { velocity } from "../lib/velocity.js";
 import { parseStatus } from "../lib/statusFile.js";
 import { tooNew } from "../lib/format.js";
@@ -17,6 +18,7 @@ import { ownFile } from "../platform/claude";
 import { startSession } from "../services/outbox.js";
 import { currentModel, DEFAULT_MODEL } from "../services/openrouter.js";
 import { load, save } from "../platform/storage";
+import { HAS_WIDGET, readTaps, showOnWidget } from "../platform/widget";
 
 const DeskContext = createContext(null);
 export const useDesk = () => useContext(DeskContext);
@@ -161,6 +163,42 @@ export function DeskProvider({ children }) {
   );
   const view = useMemo(() => (working ? viewOf(working) : null), [working]);
   const deskEntries = view?.deskEntries ?? [];
+
+  // The check-in widget (widget/CheckIn.js). Whenever the copy is read, which is as soon as the app is on screen, or the
+  // waiting changes change, its new taps join the waiting changes, and then it's shown where things stand. `tapped` is the
+  // last tap taken, kept with the changes, so a tap is never taken twice and the widget is only cleared once its taps are
+  // safe. Drafts are left as they are.
+  const [tapped, setTapped] = usePersisted("widget-tapped", 0);
+  const shown = useRef(null);
+  useEffect(() => {
+    if (!HAS_WIDGET || !view || !changesKept) return;
+    let over = false;
+    readTaps().then((kept) => {
+      if (over) return;
+      const taps = kept.filter((t) => t.tapped > tapped);
+      if (taps.length) {
+        const files = { status: copy.text, desk: copy.desk ?? EMPTY_DESK, schedule: copy.schedule ?? "" };
+        const savedAt = new Date().toISOString();
+        const checkIns = checkInsFrom(files, changes, taps).map((c) => ({
+          ...c.change,
+          id: newId(),
+          message: c.message,
+          savedAt,
+        }));
+        setTapped(taps[taps.length - 1].tapped);
+        if (checkIns.length) setChanges((cs) => [...cs, ...checkIns]);
+        return;
+      }
+      const props = widgetProps(view, changes.length);
+      const now = JSON.stringify(props);
+      if (!kept.length && shown.current === now) return;
+      shown.current = now;
+      showOnWidget(props);
+    });
+    return () => {
+      over = true;
+    };
+  }, [copy, view, changes, changesKept, tapped]);
 
   // its photos belong to the change now, not a draft
   const keepPhotos = (change) => {

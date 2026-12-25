@@ -19,11 +19,12 @@ const looks = (tw) => ({
   // the Posts panel's way to all of them, set off under its few posts by a line
   postsFoot: tw`border-t border-line pt-3`,
   // Add +'s menu, under it: a row for each way to add something
-  addMenu: tw`rounded-md border border-line bg-panel`,
+  addMenu: tw`overflow-hidden rounded-md border border-line bg-panel`,
   addOption: tw`border-t border-line px-3 py-2.5`,
   addOptionFirst: tw`px-3 py-2.5`,
   addOptionText: tw`text-sm font-semibold text-button-ink`,
-  pressed: tw`opacity-80`,
+  // a row while it's pressed: a background that stands out from the menu's in both themes
+  addOptionPressed: tw`bg-line`,
   off: tw`opacity-50`,
 });
 
@@ -102,7 +103,7 @@ export function HomeScreen({ go, onOpen, onReview }) {
                       onPress={() => go(a.page)}
                       style={({ pressed, hovered }) => [
                         i ? s.addOption : s.addOptionFirst,
-                        (pressed || hovered) && !a.off && s.pressed,
+                        (pressed || hovered) && !a.off && s.addOptionPressed,
                         a.off && s.off,
                       ]}
                     >

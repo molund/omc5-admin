@@ -235,7 +235,7 @@ molund/omc5 and is never formatted (see `.prettierignore`). The commit rules are
 It's an Expo project (React Native on iOS). With Xcode installed and an iPhone in Developer Mode, plugged in:
 
 ```
-npm run ios            # expo run:ios: builds with Xcode and installs on the phone
+npm run ios            # updates ios/, builds with Xcode and installs on the phone
 ```
 
 Sign in with an Apple ID under Xcode's signing settings the first time; the signing team is in `app.json`. With a free
@@ -244,13 +244,8 @@ Apple ID the app has to be rebuilt every 7 days, and its provisioning profile ex
 profile), then build again. The iOS bundle can be checked without a phone with
 `npx expo export --platform ios`.
 
-`ios/` is generated. `npm run release` brings it up to date before it builds, but `npm run ios` uses the one that's there:
-after a change to `app.json`'s plugins (the check-in widget is one), bring it up to date first:
-
-```
-npm install
-npx expo prebuild --platform ios --no-clean
-```
+`ios/` is generated, and both `npm run ios` and `npm run release` bring it up to date with `app.json` before they build. After a
+change to the packages, run `npm install` first.
 
 ### The Claude app artifact
 

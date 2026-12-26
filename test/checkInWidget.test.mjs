@@ -409,7 +409,7 @@ test("the time is under the span: the last check-in's, or the tap's", () => {
   assert.ok(draw(props, "systemMedium").words.includes("Thurs 11:15 AM"));
   const tapped = { ...props, taps: [{ ...props.steps[1], step: 1, tapped: Date.parse("2026-12-25T19:33:00-07:00") }] };
   assert.ok(
-    draw(tapped).words.some((w) => /(^|\/wk )7:30 PM$/.test(w)),
+    draw(tapped).words.some((w) => /^7:30 PM( |$)/.test(w)),
     "the small one has no room for the day",
   );
 });
@@ -512,7 +512,12 @@ day-shift-off:
       ];
       const { add } = takeFromWidget({ ...files, schedule }, [], [], { taps, held: 0 }, 0);
       const { desk: after } = applyAllBoth({ ...files, schedule }, [{ ...add[0].change, id: "t" }]);
-      assert.equal(draw({ ...props, taps }).words[1].split(" ")[0], `${real(after)}/wk`);
+      assert.equal(
+        draw({ ...props, taps })
+          .words[1].split(" ")
+          .at(-1),
+        `${real(after)}/wk`,
+      );
       assert.equal(draw({ ...props, taps }, "systemMedium").words[1], `${real(after)} spans/wk`);
     }
 });

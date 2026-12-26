@@ -323,7 +323,7 @@ const CheckIn = (props, environment) => {
           {small && last && !props.failed ? (
             // beside Undo and Push there's room for only the span on the first line; the pick is from just now, so its day goes
             <Text modifiers={text(9, "semibold", c.accent)}>
-              {`${spansPerWeek ? `${spansPerWeek}/wk ` : ""}${time.replace(/^\w+ /, "")}`}
+              {`${time.replace(/^\w+ /, "")}${spansPerWeek ? ` ${spansPerWeek}/wk` : ""}`}
             </Text>
           ) : (
             <Text modifiers={text(small ? 9 : 11, "regular", c.mute)}>{small ? shortDay(time) : time}</Text>

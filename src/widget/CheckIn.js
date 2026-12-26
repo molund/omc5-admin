@@ -81,7 +81,7 @@ const CheckIn = (props, environment) => {
     const span = Math.floor(i / 3) < firstRow || (number === 1 && arrivalOnly) ? nextSpan : base.span;
     const step = steps.findIndex((s) => s.span === span && s.number === number);
     // two are outlined: the step that's picked, in blue with blue words, and the one the gantry is at, in the words' own colour
-    // until it's picked itself (checked in at again)
+    // and two thirds as thick, until it's picked itself (checked in at again)
     const picked = !!last && step === last.step;
     const outlined = picked || step === 0;
     const color = picked ? c.accent : c.ink;
@@ -97,7 +97,14 @@ const CheckIn = (props, environment) => {
           background(tinted ? "#ffffff26" : c.line),
           clipShape("roundedRectangle", 8),
           ...(outlined
-            ? [strokeBorder({ content: color, style: { lineWidth: 2 }, shape: "roundedRectangle", cornerRadius: 8 })]
+            ? [
+                strokeBorder({
+                  content: color,
+                  style: { lineWidth: picked ? 2 : 4 / 3 },
+                  shape: "roundedRectangle",
+                  cornerRadius: 8,
+                }),
+              ]
             : []),
           opacity(cast ? 0.6 : step < 0 ? 0.35 : 1),
         ]}

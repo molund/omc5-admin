@@ -1,4 +1,4 @@
-// Stands in for @expo/ui and expo-widgets when the widget's layout is run in Node: a component is its name, a modifier nothing.
+// Stands in for @expo/ui and expo-widgets when the widget's layout is run in Node: a component is its name, a modifier nothing, but for the outline.
 const none = () => null;
 export const Button = "Button",
   HStack = "HStack",
@@ -21,4 +21,5 @@ export {
   none as opacity,
   none as padding,
 };
+export const strokeBorder = () => "outline";
 export const createWidget = (name, layout, initialProps) => ({ name, layout, initialProps });

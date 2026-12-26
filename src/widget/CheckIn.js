@@ -19,16 +19,17 @@ import {
   multilineTextAlignment,
   opacity,
   padding,
+  strokeBorder,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
 
 const CheckIn = (props, environment) => {
   "widget";
-  // the app's colours (theme/tw.js): ink, mute, line, accent, accent-ink and panel
+  // the app's colours (theme/tw.js): ink, mute, line, accent and panel
   const c =
     environment.colorScheme === "dark"
-      ? { ink: "#e6eaed", mute: "#a3adb5", line: "#39424b", accent: "#6cb4f0", onAccent: "#0c1117", panel: "#1d2329" }
-      : { ink: "#1f2933", mute: "#5b6670", line: "#cbd2d9", accent: "#0b5fa5", onAccent: "#ffffff", panel: "#ffffff" };
+      ? { ink: "#e6eaed", mute: "#a3adb5", line: "#39424b", accent: "#6cb4f0", panel: "#1d2329" }
+      : { ink: "#1f2933", mute: "#5b6670", line: "#cbd2d9", accent: "#0b5fa5", panel: "#ffffff" };
   const text = (size, weight, color, lines = 1) => [
     font({ size, weight }),
     foregroundStyle(color),
@@ -79,28 +80,30 @@ const CheckIn = (props, environment) => {
     const number = i + 1;
     const span = Math.floor(i / 3) < firstRow || (number === 1 && arrivalOnly) ? nextSpan : base.span;
     const step = steps.findIndex((s) => s.span === span && s.number === number);
-    // the step that's picked is the only filled button
+    // outlined: the step that's picked, or else the one the gantry is at
     const picked = !!last && step === last.step;
-    const color = picked && !tinted ? c.onAccent : step === 0 && !last ? c.accent : c.ink;
+    const outlined = last ? picked : step === 0;
     const cast = step < 0 && (props.cast ?? []).includes(`${span}:${number}`);
     const passed = step < 0 && !cast && span === base.span && number < base.number;
-    const mark = picked ? " · Logged" : step === 0 && !last ? " · Now" : passed ? " ✓" : "";
     // no span past the end of the route
-    const over = steps.some((s) => s.span === span) ? `${small ? "" : "Span "}${span}${mark}` : "";
+    const over = steps.some((s) => s.span === span) ? `${small ? "" : "Span "}${span}${passed ? " ✓" : ""}` : "";
     const face = (
       <VStack
         spacing={0}
         modifiers={[
           frame({ maxWidth: Infinity, maxHeight: Infinity }),
-          background(tinted ? (picked ? "#ffffff66" : "#ffffff26") : picked ? c.accent : c.line),
+          background(tinted ? "#ffffff26" : c.line),
           clipShape("roundedRectangle", 8),
+          ...(outlined
+            ? [strokeBorder({ content: c.accent, style: { lineWidth: 2 }, shape: "roundedRectangle", cornerRadius: 8 })]
+            : []),
           opacity(cast ? 0.6 : step < 0 ? 0.35 : 1),
         ]}
       >
-        {over ? <Text modifiers={text(small ? 8 : 9, "medium", color)}>{over}</Text> : null}
+        {over ? <Text modifiers={text(small ? 8 : 9, "medium", c.ink)}>{over}</Text> : null}
         <Text
           modifiers={[
-            ...text(small ? 9 : 12, "semibold", color, small ? 2 : 1),
+            ...text(small ? 9 : 12, "semibold", c.ink, small ? 2 : 1),
             multilineTextAlignment("center"),
             padding({ horizontal: small ? 1 : 2 }),
           ]}

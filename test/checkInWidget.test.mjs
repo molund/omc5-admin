@@ -104,7 +104,6 @@ test("a tap logs a step, and undo takes it back", () => {
   assert.ok(draw(props).words.includes(`Span ${now.span}`));
   const tapped = tap(props, `log${next.number}`);
   assert.deepEqual([tapped.taps[0].span, tapped.taps[0].stage], [next.span, next.stage]);
-  assert.ok(draw(tapped).words.includes(`${next.span} · Logged`));
   assert.ok(draw(tapped, "systemMedium").words.includes("2 to push"));
   assert.deepEqual(tap(tapped, "undo").taps, []);
 });
@@ -363,12 +362,12 @@ test("the row the gantry is at comes first, its columns stay, and every button h
     return [0, 1, 2].map((n) => words.slice(n * 6, n * 6 + 6).filter((_, i) => i % 2 === 0));
   };
   assert.deepEqual(rows(49, "hangers down"), [
-    ["49 ✓", "49 · Now", "49"],
+    ["49 ✓", "49", "49"],
     ["50", "50", "50"],
     ["50", "50", "50"],
   ]);
   assert.deepEqual(rows(49, "gluing started"), [
-    ["49 · Now", "49", "49"],
+    ["49", "49", "49"],
     ["49", "49", "49"],
     ["50", "50", "50"],
   ]);
@@ -386,4 +385,17 @@ test("the time is beside the span: the last check-in's, or the tap's", () => {
   assert.equal(draw(props, "systemMedium").words[1], "Thurs 11:15 AM");
   const tapped = { ...props, taps: [{ ...props.steps[1], step: 1, tapped: Date.parse("2026-12-25T19:33:00-07:00") }] };
   assert.equal(draw(tapped).words[1], "Fri 7:30 PM");
+});
+
+test("one step is outlined: the one the gantry is at, then the one that's picked", () => {
+  const outlined = (props) =>
+    draw(props)
+      .buttons.filter((b) => b.props.children.props.modifiers.includes("outline"))
+      .map((b) => b.props.target.split(":")[0]);
+  const props = widgetProps({ parsed, deskEntries }, 0);
+  const [now, next] = props.steps.map((s) => `log${s.number}`);
+  assert.deepEqual(outlined(props), [now]);
+  const tapped = tap(props, next);
+  assert.deepEqual(outlined(tapped), [next]);
+  assert.deepEqual(outlined(tap(tapped, "undo")), [now]);
 });

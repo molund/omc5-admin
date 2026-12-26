@@ -75,7 +75,7 @@ test("a stage is timed by its first report, and listed once, newest first, witho
     entry(17, 49, "gluing started", 40),
     entry(15, 48, "hangers down"),
   ]);
-  assert.deepEqual([g.step, g.since, g.percent], ["hangers down", "Dec 21 8:00 AM", 60]);
+  assert.deepEqual([g.step, g.since, g.percent], ["hangers down", "Mon Dec 21 8:00 AM", 60]);
   assert.equal(at(49, "gluing started").step, "gluing");
   assert.deepEqual(g.log, [
     { span: 49, step: "gluing started", when: "Dec 17 8:00 AM", percent: 40 },
@@ -104,7 +104,7 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
   const families = ["systemSmall", "systemMedium", "systemLarge"];
   for (const family of families) {
     const { words, of } = shown(family);
-    const [day, time] = [glance.since.split(" ").slice(0, 2).join(" "), glance.since.split(" ").slice(2).join(" ")];
+    const [day, time] = [glance.since.split(" ").slice(0, 3).join(" "), glance.since.split(" ").slice(3).join(" ")];
     assert.ok(words.includes(day) && words.includes(time));
     assert.ok(words.includes(`${glance.span} ${glance.step} since`));
     // and each row of the log has its span

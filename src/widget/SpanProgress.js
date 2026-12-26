@@ -93,7 +93,7 @@ const SpanProgress = (props, environment) => {
       : null;
 
   // the span and the stage it's at, and when that was first reported
-  const [month, date, ...time] = (props.since ?? "").split(" ");
+  const [weekday, month, date, ...time] = (props.since ?? "").split(" ");
   const stage = (size) =>
     props.since ? (
       <HStack spacing={4}>
@@ -104,7 +104,7 @@ const SpanProgress = (props, environment) => {
   const since = (day, clock) =>
     props.since ? (
       <VStack alignment="leading" spacing={0}>
-        <Text modifiers={text(day, "bold", c.ink)}>{`${month} ${date}`}</Text>
+        <Text modifiers={text(day, "bold", c.ink)}>{`${weekday} ${month} ${date}`}</Text>
         <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
       </VStack>
     ) : null;
@@ -164,7 +164,7 @@ const SpanProgress = (props, environment) => {
           <VStack alignment="leading" spacing={1}>
             {stage(11)}
             <HStack spacing={4}>
-              {since(19, 11)}
+              {since(17, 11)}
               <Spacer minLength={2} />
               {donut(38, 10)}
             </HStack>
@@ -191,7 +191,7 @@ const SpanProgress = (props, environment) => {
         modifiers={[frame({ width: 104, maxHeight: Infinity, alignment: "topLeading" })]}
       >
         {stage(11)}
-        {since(20, 12)}
+        {since(18, 12)}
         <Spacer minLength={4} />
         {donut(60, 15)}
       </VStack>

@@ -3,7 +3,7 @@
 // whenever those change: from the app (platform/widget), a push or a refresh (scripts/widgetPush.swift).
 import { STAGES, isNotObserved } from "./stages.js";
 import { isDoubleGirder } from "./doubleGirder.js";
-import { clock, compareKeys } from "./time.js";
+import { clock, compareKeys, weekdayShort } from "./time.js";
 import { slugsOf } from "./titles.js";
 
 // the most stages the large widget's log has room for
@@ -26,6 +26,8 @@ function firstReports(deskEntries) {
   }
   return [...first.values()].sort((a, b) => compareKeys(b.key, a.key));
 }
+/** "Mon", three letters for every day. */
+const weekday = (key) => weekdayShort(key).slice(0, 3);
 const when = (key) => `${day(key)} ${clock(key)}`;
 // left out when there's none, since iOS can't keep a null
 const percentOf = (e) => (e?.progress == null ? {} : { percent: e.progress });
@@ -52,7 +54,7 @@ export function glanceOf({ parsed, deskEntries, steps, label }) {
       .replace(/^All s/, "S")
       .replace(/ started$/, ""),
     // when it was first reported, and how far through it the latest check-in to say so was
-    since: reported ? when(reported.key) : "",
+    since: reported ? `${weekday(reported.key)} ${when(reported.key)}` : "",
     ...percentOf(deskEntries.find((e) => now(e) && e.progress != null)),
     done: own.filter((s) => STAGES.indexOf(s) <= STAGES.indexOf(stage)).length,
     total: own.length,

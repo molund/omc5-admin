@@ -21,5 +21,5 @@ export {
   none as opacity,
   none as padding,
 };
-export const strokeBorder = () => "outline";
+export const strokeBorder = ({ content }) => `outline ${content}`;
 export const createWidget = (name, layout, initialProps) => ({ name, layout, initialProps });

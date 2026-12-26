@@ -80,9 +80,11 @@ const CheckIn = (props, environment) => {
     const number = i + 1;
     const span = Math.floor(i / 3) < firstRow || (number === 1 && arrivalOnly) ? nextSpan : base.span;
     const step = steps.findIndex((s) => s.span === span && s.number === number);
-    // outlined: the step that's picked, or else the one the gantry is at
+    // two are outlined: the step that's picked, in blue with blue words, and the one the gantry is at, in the words' own colour
+    // until it's picked itself (checked in at again)
     const picked = !!last && step === last.step;
-    const outlined = last ? picked : step === 0;
+    const outlined = picked || step === 0;
+    const color = picked ? c.accent : c.ink;
     const cast = step < 0 && (props.cast ?? []).includes(`${span}:${number}`);
     const passed = step < 0 && !cast && span === base.span && number < base.number;
     // no span past the end of the route
@@ -95,15 +97,15 @@ const CheckIn = (props, environment) => {
           background(tinted ? "#ffffff26" : c.line),
           clipShape("roundedRectangle", 8),
           ...(outlined
-            ? [strokeBorder({ content: c.accent, style: { lineWidth: 2 }, shape: "roundedRectangle", cornerRadius: 8 })]
+            ? [strokeBorder({ content: color, style: { lineWidth: 2 }, shape: "roundedRectangle", cornerRadius: 8 })]
             : []),
           opacity(cast ? 0.6 : step < 0 ? 0.35 : 1),
         ]}
       >
-        {over ? <Text modifiers={text(small ? 8 : 9, "medium", c.ink)}>{over}</Text> : null}
+        {over ? <Text modifiers={text(small ? 8 : 9, "medium", color)}>{over}</Text> : null}
         <Text
           modifiers={[
-            ...text(small ? 9 : 12, "semibold", c.ink, small ? 2 : 1),
+            ...text(small ? 9 : 12, "semibold", color, small ? 2 : 1),
             multilineTextAlignment("center"),
             padding({ horizontal: small ? 1 : 2 }),
           ]}

@@ -387,15 +387,32 @@ test("the time is beside the span: the last check-in's, or the tap's", () => {
   assert.equal(draw(tapped).words[1], "Fri 7:30 PM");
 });
 
-test("one step is outlined: the one the gantry is at, then the one that's picked", () => {
-  const outlined = (props) =>
-    draw(props)
-      .buttons.filter((b) => b.props.children.props.modifiers.includes("outline"))
-      .map((b) => b.props.target.split(":")[0]);
+test("the step the gantry is at is outlined, and the one that's picked is outlined in blue", () => {
+  // the light theme's ink and accent
+  const outlines = (props) =>
+    Object.fromEntries(
+      draw(props).buttons.flatMap((b) => {
+        const outline = b.props.children.props.modifiers.find((m) => m?.startsWith("outline "));
+        return outline ? [[b.props.target.split(":")[0], outline]] : [];
+      }),
+    );
   const props = widgetProps({ parsed, deskEntries }, 0);
   const [now, next] = props.steps.map((s) => `log${s.number}`);
-  assert.deepEqual(outlined(props), [now]);
+  assert.deepEqual(outlines(props), { [now]: "outline #1f2933" });
   const tapped = tap(props, next);
-  assert.deepEqual(outlined(tapped), [next]);
-  assert.deepEqual(outlined(tap(tapped, "undo")), [now]);
+  assert.deepEqual(outlines(tapped), { [now]: "outline #1f2933", [next]: "outline #0b5fa5" });
+  assert.deepEqual(outlines(tap(tapped, "undo")), { [now]: "outline #1f2933" });
+  assert.deepEqual(outlines(tap(props, now)), { [now]: "outline #0b5fa5" });
+});
+
+test("the step the gantry is at can be checked in at again, and undone", () => {
+  const d = desk();
+  const [now] = d.widget.steps;
+  d.pick(0, 60);
+  d.open();
+  assert.deepEqual([d.stages(), d.changes[0].time], [[now.stage], toKey(new Date(minutesAfter(60)))]);
+  assert.deepEqual([d.widget.taps[0].step, d.widget.steps[0]], [0, now]);
+  d.undo();
+  d.open();
+  assert.deepEqual([d.changes, d.widget.taps], [[], []]);
 });

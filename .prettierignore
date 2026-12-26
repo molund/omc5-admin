@@ -5,3 +5,5 @@ ios/
 android/
 # verbatim copies from molund/omc5, read by the tests
 test/fixtures/
+# generated (scripts/widget-velocity.mjs)
+src/widget/velocityCode.js

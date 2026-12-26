@@ -11,7 +11,10 @@ import { applyAllBoth } from "../src/lib/deskChanges.js";
 import { parseDesk } from "../src/lib/deskFile.js";
 import { replaceChangeIn } from "../src/lib/entries.js";
 import { headerOf, parseStatus } from "../src/lib/statusFile.js";
-import { parseKey, toKey } from "../src/lib/time.js";
+import { dayOf, parseKey, shiftKey, toKey } from "../src/lib/time.js";
+import { velocity } from "../src/lib/velocity.js";
+import { velocityFrom } from "../src/lib/widgetVelocity.js";
+import { velocityCodeFile } from "../scripts/widget-velocity.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const files = {
@@ -40,6 +43,9 @@ await build({
   logLevel: "silent",
 });
 const { default: widget } = await import(here("./.out/check-in-widget.mjs"));
+
+// iOS has it beside the layout (withVelocity in CheckIn.js)
+globalThis.widgetVelocity = { velocityFrom };
 
 const nodes = (n) => (Array.isArray(n) ? n.flatMap(nodes) : n?.props ? [n, ...nodes(n.props.children)] : []);
 const draw = (props, widgetFamily = "systemSmall") => {
@@ -97,7 +103,9 @@ test("the steps stop at the end of the route", () => {
 });
 
 test("the widget's props have no nulls, which iOS can't keep", () => {
-  assert.doesNotMatch(JSON.stringify(widgetProps({ parsed, deskEntries }, 0)), /null/);
+  const { log, ...props } = widgetProps({ parsed, deskEntries }, 0);
+  assert.equal(typeof log, "string");
+  assert.doesNotMatch(JSON.stringify(props), /null/);
 });
 
 test("before the app has been opened, the widget has no buttons", () => {
@@ -131,8 +139,8 @@ const onwards = (props, pages) => (pages ? onwards(tap(props, "on"), pages - 1) 
 // the grid as it shows: the span over each button, or "-" for a step with no button, three to a row
 const grid = (props) => {
   const { words, buttons } = draw(props);
-  const spans = words.slice(2).filter((_, i) => i % 2 === 0);
-  const names = words.slice(2).filter((_, i) => i % 2);
+  const spans = words.slice(3).filter((_, i) => i % 2 === 0);
+  const names = words.slice(3).filter((_, i) => i % 2);
   const live = new Set(buttons.map((b) => b.props.target.split(":")[0]));
   const cells = spans.map((s, i) => {
     const number = widget.stageNames.indexOf(names[i]) + 1;
@@ -393,12 +401,12 @@ test("one with something newer saved on top stays, whatever comes and goes after
   assert.deepEqual([d.widget.taps[0].step, d.changes.length], [1, 1]);
 });
 
-test("the time is beside the span: the last check-in's, or the tap's", () => {
+test("the time is under the span: the last check-in's, or the tap's", () => {
   const props = { ...widgetProps({ parsed, deskEntries }, 0), since: "Thurs 11:15 AM" };
-  assert.equal(draw(props).words[1], "Thu 11:15 AM");
-  assert.equal(draw(props, "systemMedium").words[1], "Thurs 11:15 AM");
+  assert.ok(draw(props).words.includes("Thu 11:15 AM"));
+  assert.ok(draw(props, "systemMedium").words.includes("Thurs 11:15 AM"));
   const tapped = { ...props, taps: [{ ...props.steps[1], step: 1, tapped: Date.parse("2026-12-25T19:33:00-07:00") }] };
-  assert.equal(draw(tapped).words[1], "Fri 7:30 PM");
+  assert.ok(draw(tapped).words.includes("Fri 7:30 PM"));
 });
 
 test("the step the gantry is at is outlined, and the one that's picked is outlined in blue", () => {
@@ -429,4 +437,44 @@ test("the step the gantry is at can be checked in at again, and undone", () => {
   d.undo();
   d.open();
   assert.deepEqual([d.changes, d.widget.taps], [[], []]);
+});
+
+test("the velocity shown is what the app works out once the check-in is in the files", () => {
+  // with a shutdown, nights off, and a day shift that's off with no end date
+  const before = (days) => dayOf(shiftKey(head.updated, -days * 24 * 60));
+  const schedule = `irregular-shutdowns:
+  - label: Lightning
+    type: weather
+    start: ${before(3)}T20:00-07:00
+    hours: 10
+night-shift-off:
+  - start: ${before(20)}
+    end: ${before(5)}
+day-shift-off:
+  - start: ${before(2)}
+`;
+  assert.notEqual(velocity(parseDesk(files.desk, schedule)).spansPerWeek, velocity(parseDesk(files.desk)).spansPerWeek);
+  const props = widgetPropsFor({ ...files, schedule }, [], []);
+  const real = (desk) => velocity(parseDesk(desk, schedule)).spansPerWeek.toFixed(2);
+  assert.equal(draw(props).words[1], `${real(files.desk)}/wk`);
+  for (const step of [0, 1, 2, props.steps.length - 1])
+    for (const minutes of [60, 60 * 30, 60 * 100]) {
+      const taps = [
+        { step, span: props.steps[step].span, stage: props.steps[step].stage, tapped: minutesAfter(minutes) },
+      ];
+      const { add } = takeFromWidget({ ...files, schedule }, [], [], { taps, held: 0 }, 0);
+      const { desk: after } = applyAllBoth({ ...files, schedule }, [{ ...add[0].change, id: "t" }]);
+      assert.equal(draw({ ...props, taps }).words[1], `${real(after)}/wk`);
+      assert.equal(draw({ ...props, taps }, "systemMedium").words[1], `${real(after)} spans/wk`);
+    }
+});
+
+test("the widget's copy of the velocity's code is up to date, and gives the same figure on its own", async () => {
+  const file = readFileSync(here("../src/widget/velocityCode.js"), "utf8");
+  assert.equal(file, await velocityCodeFile(), "run npm run widget-velocity");
+  const { velocityCode: code } = await import("../src/widget/velocityCode.js");
+  const alone = new Function(`${code}\nreturn widgetVelocity;`)();
+  const { log, steps } = widgetProps({ parsed, deskEntries }, 0);
+  for (const pick of [null, { ...steps[1], tapped: minutesAfter(60) }])
+    assert.equal(alone.velocityFrom(log, pick), velocityFrom(log, pick));
 });

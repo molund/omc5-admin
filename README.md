@@ -51,6 +51,9 @@ A step picked further on is the only one logged: the ones skipped on the way hav
 - **It holds one check-in at a time**, outlined in blue with blue words, which can be changed until it's pushed: picking
   another step takes its place, with the new tap's time, and the back arrow undoes it. Tapping the logged step again
   changes nothing. To record two steps, push the first before logging the second.
+- **The velocity** (spans per week) is beside the span: as it is, or, in blue, as it will be once the picked step is pushed.
+  The widget works it out with the app's own calculation, bundled into it by `npm run widget-velocity`
+  (`scripts/widget-velocity.mjs`). `npm run ios` and `npm run release` do that too, and the tests fail if it's out of date.
 - **The check-in joins the waiting changes** when the app is next open, at the quarter hour it was tapped. There it's reviewed,
   edited, discarded and pushed like any other, and swapping or undoing it on the widget swaps or removes it there too. The
   widget pushes nothing.

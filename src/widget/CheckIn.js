@@ -22,6 +22,13 @@ import {
   strokeBorder,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
+// by name: the build that hands iOS the layout has no Babel helpers, which a default import needs
+import { velocityCode } from "./velocityCode.js";
+
+// The layout goes to iOS as text, and the velocity's calculation (lib/widgetVelocity.js) goes with it, as `widgetVelocity`. Run
+// anywhere else, it's still a function.
+const withVelocity = (layout) =>
+  typeof layout === "string" ? `(() => {${velocityCode}\nreturn ${layout}\n})()` : layout;
 
 const CheckIn = (props, environment) => {
   "widget";
@@ -211,11 +218,27 @@ const CheckIn = (props, environment) => {
   // "Thu 11:15 AM" for "Thurs 11:15 AM", to fit beside Undo on the small one
   const shortDay = (t) => t.replace(/^(Tue|Thu)[a-z]+/, "$1");
   const waiting = (props.waiting ?? 0) + (last ? 1 : 0);
+  // the velocity as it is, or, in blue, as it will be with the check-in that's picked
+  let spansPerWeek = "";
+  try {
+    spansPerWeek = props.log ? widgetVelocity.velocityFrom(props.log, last ?? null) : "";
+  } catch {
+    // the rest of the widget works without it
+  }
   return (
     <VStack alignment="leading" spacing={4} modifiers={whole}>
-      <HStack spacing={small ? 4 : 8} modifiers={[frame({ height: 24 }), padding({ horizontal: 4 })]}>
-        <Text modifiers={text(small ? 12 : 15, "bold", c.ink)}>{`Span ${here.span}`}</Text>
-        <Text modifiers={text(small ? 10 : 13, "regular", c.mute)}>{small ? shortDay(time) : time}</Text>
+      <HStack spacing={small ? 4 : 8} modifiers={[frame({ height: small ? 26 : 32 }), padding({ horizontal: 4 })]}>
+        <VStack alignment="leading" spacing={0}>
+          <HStack alignment="firstTextBaseline" spacing={small ? 5 : 8}>
+            <Text modifiers={text(small ? 12 : 15, "bold", c.ink)}>{`Span ${here.span}`}</Text>
+            {spansPerWeek ? (
+              <Text modifiers={text(small ? 11 : 13, "semibold", last ? c.accent : c.mute)}>
+                {`${spansPerWeek}${small ? "/wk" : " spans/wk"}`}
+              </Text>
+            ) : null}
+          </HStack>
+          <Text modifiers={text(small ? 9 : 11, "regular", c.mute)}>{small ? shortDay(time) : time}</Text>
+        </VStack>
         <Spacer minLength={0} />
         {waiting && !small ? <Text modifiers={text(13, "semibold", c.accent)}>{`${waiting} to push`}</Text> : null}
         {undo}
@@ -226,4 +249,4 @@ const CheckIn = (props, environment) => {
   );
 };
 
-export default createWidget("CheckIn", CheckIn, { steps: [], taps: [] });
+export default createWidget("CheckIn", withVelocity(CheckIn), { steps: [], taps: [] });

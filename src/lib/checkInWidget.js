@@ -10,6 +10,7 @@ import { LAST_SPAN } from "./spans.js";
 import { NOT_OBSERVED, STAGES, STAGE_LABELS, isNotObserved, stageFloor } from "./stages.js";
 import { headerOf, parseStatus } from "./statusFile.js";
 import { clock, compareKeys, dayOf, toKey, weekdayShort } from "./time.js";
+import { velocityLog } from "./widgetVelocity.js";
 
 const QUARTER = 15 * 60 * 1000;
 const HUNG = STAGES.indexOf("hung");
@@ -81,6 +82,8 @@ export function widgetProps({ parsed, deskEntries }, waiting, pick) {
     // the check-in it was given: once it isn't in `taps` any more, it was swapped or undone on the widget
     held: pick ? pick.tapped : 0,
     since: `${weekdayShort(head.updated)} ${clock(head.updated)}`,
+    // what the velocity is worked out from, on the widget
+    log: velocityLog(deskEntries),
     waiting,
   };
 }

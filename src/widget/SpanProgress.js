@@ -11,28 +11,18 @@ import {
   lineLimit,
   minimumScaleFactor,
   padding,
-  resizable,
-  widgetAccentedRenderingMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
-import { gantry } from "./logo.js";
-
-// the gantry goes to iOS with the layout, as text, like the check-in widget's logo (withVelocity in CheckIn.js)
-const withGantry = (layout) =>
-  typeof layout === "string"
-    ? `(() => {\nconst widgetGantry = ${JSON.stringify(gantry)};\nreturn ${layout}\n})()`
-    : layout;
 
 const SpanProgress = (props, environment) => {
   "widget";
-  // the app's colours: ink, mute, panel and button-line (theme/tw.js), the gold of Trackside's dates (--date in its
-  // app.css), and the site's progress purple
+  // the app's colours: ink, mute, panel and button-line (theme/tw.js), and the site's progress purple
   // (PROGRESS_COLOUR in molund/omc5's src/lib/layerSwitches.js)
   const purple = "#8473a8";
   const c =
     environment.colorScheme === "dark"
-      ? { ink: "#e6eaed", mute: "#a3adb5", gold: "#c9a456", panel: "#1d2329", line: "#656c76" }
-      : { ink: "#1f2933", mute: "#5b6670", gold: "#86682b", panel: "#ffffff", line: "#818b98" };
+      ? { ink: "#e6eaed", mute: "#a3adb5", panel: "#1d2329", line: "#656c76" }
+      : { ink: "#1f2933", mute: "#5b6670", panel: "#ffffff", line: "#818b98" };
   const text = (size, weight, color) => [
     font({ size, weight }),
     foregroundStyle(color),
@@ -65,25 +55,17 @@ const SpanProgress = (props, environment) => {
       modifiers={[frame({ width: size, height: size }), accessibilityLabel(label)]}
     />
   );
-  // the span's cycle: a slice for each of its stages, filled once it's reached, around the site's gantry
-  const donut = (size) => (
+  // the span's cycle: a slice for each of its stages, filled once it's reached, and how many
+  const donut = (size, words) => (
     <ZStack>
       {ring(
         Array.from({ length: props.total }, (_, i) => ({ y: 1, on: i < props.done })),
         size,
-        0.78,
+        0.66,
         props.total > 1 ? 1 : 0,
         `Stage ${props.done} of ${props.total}`,
       )}
-      <Image
-        uiImage={widgetGantry}
-        modifiers={[
-          resizable(),
-          widgetAccentedRenderingMode("fullColor"),
-          frame({ width: Math.round(size * 0.57), height: Math.round(size * 0.57) }),
-          accessibilityLabel("Clayton Clipper"),
-        ]}
-      />
+      <Text modifiers={text(words, "semibold", c.ink)}>{`${props.done}/${props.total}`}</Text>
     </ZStack>
   );
   // how far through a stage a check-in said it was, as in the app
@@ -107,10 +89,10 @@ const SpanProgress = (props, environment) => {
     props.since ? (
       <VStack alignment="leading" spacing={0}>
         <HStack spacing={4}>
-          <Text modifiers={text(label, "semibold", c.mute)}>{`Stage ${props.done}/${props.total} since`}</Text>
+          <Text modifiers={text(label, "semibold", c.mute)}>This stage since</Text>
           {completion(props.percent, label)}
         </HStack>
-        <Text modifiers={text(day, "bold", c.gold)}>{`${month} ${date}`}</Text>
+        <Text modifiers={text(day, "bold", c.ink)}>{`${month} ${date}`}</Text>
         <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
       </VStack>
     ) : null;
@@ -152,7 +134,7 @@ const SpanProgress = (props, environment) => {
         <HStack alignment="top" spacing={4}>
           {small ? heading(10, 19, 11) : heading(14, 28, 15)}
           <Spacer minLength={2} />
-          {small ? donut(50) : donut(84)}
+          {small ? donut(42, 11) : donut(76, 18)}
         </HStack>
         {small ? log(4, 8.5) : log(9, 13)}
         {stats}
@@ -167,7 +149,7 @@ const SpanProgress = (props, environment) => {
       >
         {heading(11, 20, 12)}
         <Spacer minLength={4} />
-        {donut(72)}
+        {donut(60, 15)}
       </VStack>
       <VStack alignment="leading" spacing={6}>
         {log(5, 11)}
@@ -177,4 +159,4 @@ const SpanProgress = (props, environment) => {
   );
 };
 
-export default createWidget("SpanProgress", withGantry(SpanProgress), {});
+export default createWidget("SpanProgress", SpanProgress, {});

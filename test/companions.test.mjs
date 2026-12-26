@@ -10,7 +10,6 @@ import { glanceOf } from "../src/lib/glance.js";
 import { withStats } from "../src/lib/postStats.js";
 import { parseStatus } from "../src/lib/statusFile.js";
 import { slugsOf } from "../src/lib/titles.js";
-import { gantry } from "../src/widget/logo.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const files = {
@@ -39,8 +38,6 @@ const layoutOf = async (name) => {
   });
   return (await import(outfile)).default;
 };
-// iOS has it beside the layout (withGantry in SpanProgress.js)
-globalThis.widgetGantry = gantry;
 const widgets = { SpanProgress: await layoutOf("SpanProgress") };
 /** Everything drawn, in order: the words, and the rest by type. */
 function draw(name, given, family) {
@@ -113,8 +110,6 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
     const [donut] = of("Chart");
     assert.deepEqual([donut.props.type, donut.props.data.length], ["pie", glance.total]);
     assert.equal(donut.props.data.filter((d) => d.color === "#8473a8").length, glance.done);
-    assert.ok(words.includes(`Stage ${glance.done}/${glance.total} since`));
-    assert.equal(of("Image").filter((i) => i.props.uiImage === gantry).length, 1);
     assert.deepEqual(words.slice(-3), ["1.2K", "7", "0"]);
     assert.ok(!shown(family, glance).words.includes("Latest post"));
   }

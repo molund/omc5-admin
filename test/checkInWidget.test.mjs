@@ -408,10 +408,15 @@ test("the time is under the span: the last check-in's, or the tap's", () => {
   assert.ok(draw(props).words.includes("Thu 11:15 AM"));
   assert.ok(draw(props, "systemMedium").words.includes("Thurs 11:15 AM"));
   const tapped = { ...props, taps: [{ ...props.steps[1], step: 1, tapped: Date.parse("2026-12-25T19:33:00-07:00") }] };
-  assert.ok(
-    draw(tapped).words.some((w) => /^7:30 PM( |$)/.test(w)),
-    "the small one has no room for the day",
-  );
+  assert.ok(draw(tapped).words.includes("Fri 7:30 PM"));
+  // blue while a step is picked, and grey again for what went wrong with a push
+  const ink = (given, word) =>
+    nodes(widget.layout(given, { widgetFamily: "systemSmall", colorScheme: "light" }))
+      .find((n) => n.type === "Text" && n.props.children === word)
+      .props.modifiers.find((m) => String(m).startsWith("ink"));
+  assert.equal(ink(props, "Thu 11:15 AM"), "ink #5b6670");
+  assert.equal(ink(tapped, "Fri 7:30 PM"), "ink #0b5fa5");
+  assert.equal(ink({ ...tapped, failed: "No signal, try again" }, "No signal, try again"), "ink #5b6670");
 });
 
 test("the step the gantry is at is outlined, and the one that's picked is outlined in blue", () => {
@@ -484,22 +489,21 @@ test("the span is blue when the picked step is on another one", () => {
   }
 });
 
-test("Undo and Push take the logo's place while a step is picked, and the arrows stay as they are", () => {
+test("while a step is picked, Push joins the arrows, and Undo is at the top right, in the logo's place on the small one", () => {
   const props = { ...widgetProps({ parsed, deskEntries }, 0), push: "yes" };
   const picked = pick(props, deskSteps[1]);
-  for (const widgetFamily of ["systemSmall", "systemMedium"]) {
-    const parts = (given) => {
-      const [top, , pager] = [widget.layout(given, { widgetFamily, colorScheme: "dark" }).props.children].flat();
-      const names = (part) =>
-        nodes(part)
-          .filter((n) => n.type === "Button" || n.props.uiImage)
-          .map((n) => (n.props.uiImage ? "logo" : n.props.target.split(":")[0]));
-      return { top: names(top), pager: [pager.props.children].flat().filter(Boolean).length };
-    };
-    assert.deepEqual(parts(props), { top: ["logo"], pager: 2 });
-    assert.deepEqual(parts(picked), { top: ["undo", "push"], pager: 2 });
-    assert.deepEqual(parts({ ...picked, pushing: Date.now() }), { top: [], pager: 2 });
-  }
+  const parts = (given, widgetFamily) => {
+    const [top, , pager] = [widget.layout(given, { widgetFamily, colorScheme: "dark" }).props.children].flat();
+    const names = (part) =>
+      nodes(part)
+        .filter((n) => n.type === "Button" || n.props.uiImage)
+        .map((n) => (n.props.uiImage ? "logo" : n.props.target.split(":")[0]));
+    return [names(top), names(pager).at(-1)];
+  };
+  assert.deepEqual(parts(props, "systemSmall"), [["logo"], "on"]);
+  assert.deepEqual(parts(props, "systemMedium"), [["logo"], "on"]);
+  assert.deepEqual(parts(picked, "systemSmall"), [["undo"], "push"]);
+  assert.deepEqual(parts(picked, "systemMedium"), [["undo", "logo"], "push"]);
 });
 
 test("the velocity shown is what the app works out once the check-in is in the files", () => {
@@ -527,12 +531,7 @@ day-shift-off:
       ];
       const { add } = takeFromWidget({ ...files, schedule }, [], [], { taps, held: 0 }, 0);
       const { desk: after } = applyAllBoth({ ...files, schedule }, [{ ...add[0].change, id: "t" }]);
-      assert.equal(
-        draw({ ...props, taps })
-          .words[1].split(" ")
-          .at(-1),
-        `${real(after)}/wk`,
-      );
+      assert.equal(draw({ ...props, taps }).words[1], `${real(after)}/wk`);
       assert.equal(draw({ ...props, taps }, "systemMedium").words[1], `${real(after)} spans/wk`);
     }
 });

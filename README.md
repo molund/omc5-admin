@@ -54,7 +54,7 @@ A step picked further on is the only one logged: the ones skipped on the way hav
 - **The velocity** (spans per week) is beside the span: as it is, or, in blue, as it will be once the picked step is pushed.
   The widget works it out with the app's own calculation, bundled into it by `npm run widget-velocity`
   (`scripts/widget-velocity.mjs`). `npm run ios` and `npm run release` do that too, and the tests fail if it's out of date.
-- **Push** is in the top right corner beside Undo, in the logo's place, while a step is picked, once "Let the widget push" is on (Settings, under the GitHub token). It
+- **Push** is beside the arrows while a step is picked, once "Let the widget push" is on (Settings, under the GitHub token). It
   pushes that check-in alone, without Face ID and with the phone locked, as in the car, then says "Pushed" or why it didn't
   go; one that didn't go stays, to try again. The app follows its landing when it's next open. It says "Push in app" while
   the app has another check-in or a move waiting, which has to go first.

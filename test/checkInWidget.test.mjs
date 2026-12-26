@@ -9,7 +9,6 @@ import { build } from "esbuild";
 import { checkInsFrom, stepsAhead, takeFromWidget, widgetProps, widgetPropsFor } from "../src/lib/checkInWidget.js";
 import { applyAllBoth } from "../src/lib/deskChanges.js";
 import { parseDesk } from "../src/lib/deskFile.js";
-import { STAGES } from "../src/lib/stages.js";
 import { replaceChangeIn } from "../src/lib/entries.js";
 import { headerOf, parseStatus } from "../src/lib/statusFile.js";
 import { parseKey, toKey } from "../src/lib/time.js";
@@ -23,6 +22,7 @@ const files = {
 const parsed = parseStatus(files.status);
 const deskEntries = parseDesk(files.desk);
 const head = headerOf(parsed);
+const deskSteps = stepsAhead(head, deskEntries);
 const minutesAfter = (n) => parseKey(head.updated).getTime() + n * 60 * 1000;
 const names = (steps) => steps.map((s) => `${s.span} ${s.stage}`);
 
@@ -51,6 +51,17 @@ const draw = (props, widgetFamily = "systemSmall") => {
 };
 const button = (props, name) => draw(props, "systemMedium").buttons.find((b) => b.props.target.startsWith(`${name}:`));
 const tap = (props, name) => ({ ...props, ...button(props, name).props.onPress() });
+// a step's button, paging on from the first page to the one it's on
+const logOf = (s) => `log${s.span}-${s.number}`;
+const pageTo = (props, step) => {
+  let at = { ...props, row: 0 };
+  while (!button(at, logOf(step))) {
+    if (!button(at, "on")) return null;
+    at = tap(at, "on");
+  }
+  return at;
+};
+const pick = (props, step) => tap(pageTo(props, step), logOf(step));
 
 test("the steps ahead start where the gantry is and go on into the next span", () => {
   const steps = stepsAhead({ span: 49, complete: true }, [{ key: head.updated, span: 49, stage: "hangers down" }], 4);
@@ -102,65 +113,97 @@ test("a tap logs a step, and undo takes it back", () => {
   const props = widgetProps({ parsed, deskEntries }, 1);
   const [now, next] = props.steps;
   assert.ok(draw(props).words.includes(`Span ${now.span}`));
-  const tapped = tap(props, `log${next.number}`);
+  const tapped = pick(props, next);
   assert.deepEqual([tapped.taps[0].span, tapped.taps[0].stage], [next.span, next.stage]);
   assert.ok(draw(tapped, "systemMedium").words.includes("2 to push"));
   assert.deepEqual(tap(tapped, "undo").taps, []);
 });
 
 test("a second tap on an old picture finds no button", () => {
-  const props = widgetProps({ parsed, deskEntries }, 0);
-  const next = `log${props.steps[1].number}`;
-  const old = button(props, next).props.target;
-  const after = draw(tap(props, next), "systemMedium");
-  assert.ok(!after.buttons.some((b) => b.props.target === old));
+  const props = pageTo(widgetProps({ parsed, deskEntries }, 0), deskSteps[1]);
+  const old = (name) => button(props, name).props.target;
+  const gone = (after, target) => !draw(after, "systemMedium").buttons.some((b) => b.props.target === target);
+  assert.ok(gone(tap(props, logOf(deskSteps[1])), old(logOf(deskSteps[1]))));
+  assert.ok(gone(tap(props, "on"), old("on")));
 });
 
-// what each of the nine buttons logs, from a step on a span; null for one with no button
-const logs = (span, stage) => {
-  const entries = [{ key: head.updated, span, stage }];
-  const props = { ...widgetProps({ parsed, deskEntries }, 0), steps: stepsAhead({ span, complete: false }, entries) };
-  return [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
-    const b = button(props, `log${n}`);
-    if (!b) return null;
-    const [t] = b.props.onPress().taps;
-    assert.equal(STAGES.indexOf(t.stage) + 1, n);
-    return t.span;
+// the widget at a step on a span
+const at = (span, stage) => ({
+  ...widgetProps({ parsed, deskEntries }, 0),
+  steps: stepsAhead({ span, complete: false }, [{ key: head.updated, span, stage }]),
+});
+const onwards = (props, pages) => (pages ? onwards(tap(props, "on"), pages - 1) : props);
+// the grid as it shows: the span over each button, or "-" for a step with no button, three to a row
+const grid = (props) => {
+  const { words, buttons } = draw(props);
+  const spans = words.slice(2, -1).filter((_, i) => i % 2 === 0);
+  const names = words.slice(2, -1).filter((_, i) => i % 2);
+  const live = new Set(buttons.map((b) => b.props.target.split(":")[0]));
+  const cells = spans.map((s, i) => {
+    const number = widget.stageNames.indexOf(names[i]) + 1;
+    return live.has(`log${s}-${number}`) ? s : `-${s}`;
   });
+  return [cells.slice(0, 3).join(" "), cells.slice(3, 6).join(" ")];
 };
+widget.stageNames = widgetProps({ parsed, deskEntries }, 0).stages.map((s) => s.name);
 
-test("the row the gantry is at and the ones after it log on its span, the rest on the next", () => {
-  assert.deepEqual(logs(48, "glued"), [49, 49, 49, null, 48, 48, 48, 48, 48]);
-  assert.deepEqual(logs(48, "arrived at span"), Array(9).fill(48));
-  assert.deepEqual(logs(48, "supports started"), [49, 49, 49, 49, 49, 49, null, null, 48]);
+test("the row the gantry is at comes first, and paging goes on through the spans after it", () => {
+  const start = at(48, "hangers down");
+  assert.deepEqual(grid(start), ["-48 ✓ 48 48", "49 49 49"]);
+  assert.deepEqual(grid(onwards(start, 1)), ["49 49 49", "49 49 49"]);
+  assert.deepEqual(grid(onwards(start, 2)), ["50 50 50", "50 -50 50"]);
+  assert.deepEqual(grid(onwards(start, 3)), ["50 50 50", "51 51 51"]);
+  assert.deepEqual(grid(tap(onwards(start, 3), "back")), grid(onwards(start, 2)));
+  assert.equal(button(start, "back"), undefined);
+  assert.equal(draw(start).words.at(-1), "48–49");
+  assert.equal(draw(onwards(start, 1)).words.at(-1), "49");
 });
 
-test("a step that can't be logged has no button", () => {
-  // span 50 has no glued step, and the double girder spans only their arrival
-  assert.deepEqual(logs(50, "gluing started"), [51, 51, 51, 50, null, 50, 50, 50, 50]);
-  assert.deepEqual(logs(51, "supports started"), [52, null, null, null, null, null, null, null, 51]);
-  assert.deepEqual(logs(52, "arrived at span"), [53, ...Array(8).fill(null)]);
-  assert.deepEqual(logs(104, "supports started"), [...Array(8).fill(null), 104]);
+test("double girder spans have a row for their arrival, and the pages end with the route", () => {
+  const start = at(51, "supports started");
+  assert.deepEqual(grid(start), ["-51 ✓ -51 ✓ 51", "52 -52 -52"]);
+  assert.deepEqual(grid(onwards(start, 1)), ["53 -53 -53", "54 -54 -54"]);
+  const end = at(104, "gluing started");
+  assert.deepEqual(grid(end), ["104 104 104", "104 104 104"]);
+  assert.equal(button(end, "on"), undefined);
+  assert.deepEqual(grid(at(104, "supports started")), ["-104 ✓ -104 ✓ 104", ""]);
+  // an odd number of rows: the last page still has two
+  const odd = at(104, "arrived at span");
+  assert.deepEqual(grid(onwards(odd, 1)), ["104 104 104", "104 104 104"]);
+  assert.equal(button(onwards(odd, 1), "on"), undefined);
+});
+
+test("every step up to four spans on can be reached", () => {
+  const props = at(47 - 1, "arrived at span");
+  assert.equal(Math.max(...props.steps.map((s) => s.span)), 50);
+  assert.ok(props.steps.every((s) => pageTo(props, s)));
 });
 
 test("a step left out for in-place casting says so", () => {
-  const words = (span, stage, family) => {
-    const steps = stepsAhead({ span, complete: false }, [{ key: head.updated, span, stage }]);
-    return draw({ ...widgetProps({ parsed, deskEntries }, 0), steps }, family).words;
-  };
-  const before = words(49, "hangers down", "systemMedium");
-  assert.equal(before[before.indexOf("Cast in place") - 1], "Span 50");
-  assert.ok(!before.includes("Glued"));
-  assert.ok(words(50, "gluing started", "systemMedium").includes("Cast in place"));
-  assert.ok(words(49, "hangers down", "systemSmall").includes("Cast in\nplace"));
-  assert.ok(words(50, "supports started", "systemMedium").includes("Glued"), "span 51's");
-  assert.ok(!words(52, "arrived at span", "systemMedium").includes("Cast in place"), "a double girder span");
+  const { words } = draw(at(50, "gluing started"), "systemMedium");
+  assert.equal(words[words.indexOf("Cast in place") - 1], "Span 50");
+  assert.ok(!words.includes("Glued"));
+  assert.ok(draw(at(50, "gluing started")).words.includes("Cast in\nplace"));
+  assert.ok(draw(at(51, "gluing started"), "systemMedium").words.includes("Glued"));
+  assert.ok(!draw(at(52, "arrived at span"), "systemMedium").words.includes("Cast in place"), "a double girder span");
+});
+
+test("the page stays when a step is picked or undone, and the app shows the page with the check-in on it", () => {
+  const props = widgetProps({ parsed, deskEntries }, 0);
+  const far = props.steps.at(-1);
+  const picked = pick(props, far);
+  assert.ok(picked.row > 0);
+  assert.ok(button(picked, logOf(far)));
+  assert.equal(tap(picked, "undo").row, picked.row);
+  const again = widgetProps({ parsed, deskEntries }, 0, picked.taps[0]);
+  assert.equal(again.row, undefined);
+  assert.ok(button(again, logOf(far)));
 });
 
 test("a step picked further on becomes a check-in at that step", () => {
   const props = widgetProps({ parsed, deskEntries }, 0);
   const target = props.steps[4];
-  const [t] = tap(props, `log${target.number}`).taps;
+  const [t] = pick(props, target).taps;
   const [{ change }] = checkInsFrom(files, [], [{ ...t, tapped: minutesAfter(60) }]);
   assert.deepEqual([change.span, change.stage], [target.span, target.stage]);
 });
@@ -215,20 +258,21 @@ test("the card's text stays while it still shows", () => {
 
 test("picking another step takes the first one's place, and every button still logs the same step", () => {
   const props = widgetProps({ parsed, deskEntries }, 0);
-  const targets = (p) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => button(p, `log${n}`)?.props.onPress().taps?.[0]);
+  const steps = props.steps.slice(0, 9);
+  const targets = (p) => steps.map((s) => button(pageTo(p, s), logOf(s)).props.onPress().taps?.[0]);
   const place = (t) => t && `${t.span} ${t.stage}`;
   const [, one, two] = props.steps;
-  const first = tap(props, `log${two.number}`);
+  const first = pick(props, two);
   assert.deepEqual(
     targets(first)
       .map(place)
-      .filter((_, i) => i + 1 !== two.number),
+      .filter((_, i) => i !== 2),
     targets(props)
       .map(place)
-      .filter((_, i) => i + 1 !== two.number),
+      .filter((_, i) => i !== 2),
   );
   // a step before the one picked, too
-  const second = tap(first, `log${one.number}`);
+  const second = pick(first, one);
   assert.deepEqual(second.taps.map(place), [place(one)]);
   assert.deepEqual(tap(second, "undo").taps, []);
 });
@@ -236,7 +280,7 @@ test("picking another step takes the first one's place, and every button still l
 test("tapping the logged step again keeps its time", () => {
   const props = widgetProps({ parsed, deskEntries }, 0);
   const tapped = { ...props, taps: [{ ...props.steps[1], step: 1, tapped: 5 }] };
-  assert.equal(tap(tapped, `log${props.steps[1].number}`).taps[0].tapped, 5);
+  assert.equal(pick(tapped, props.steps[1]).taps[0].tapped, 5);
 });
 
 // The app and the widget in turn: `open` is the app coming on screen, which goes on until there's nothing left to take
@@ -354,31 +398,6 @@ test("one with something newer saved on top stays, whatever comes and goes after
   assert.deepEqual([d.widget.taps[0].step, d.changes.length], [1, 1]);
 });
 
-test("the row the gantry is at comes first, its columns stay, and every button has its span", () => {
-  // the labels and what's over them, three to a row
-  const rows = (span, stage) => {
-    const steps = stepsAhead({ span, complete: false }, [{ key: head.updated, span, stage }]);
-    const [, , ...words] = draw({ ...widgetProps({ parsed, deskEntries }, 0), steps }).words;
-    return [0, 1, 2].map((n) => words.slice(n * 6, n * 6 + 6).filter((_, i) => i % 2 === 0));
-  };
-  assert.deepEqual(rows(49, "hangers down"), [
-    ["49 ✓", "49", "49"],
-    ["50", "50", "50"],
-    ["50", "50", "50"],
-  ]);
-  assert.deepEqual(rows(49, "gluing started"), [
-    ["49", "49", "49"],
-    ["49", "49", "49"],
-    ["50", "50", "50"],
-  ]);
-  const props = widgetProps({ parsed, deskEntries }, 0);
-  const steps = stepsAhead({ span: 49, complete: true }, [{ key: head.updated, span: 49, stage: "hangers down" }]);
-  const labels = draw({ ...props, steps })
-    .words.slice(2)
-    .filter((_, i) => i % 2);
-  assert.deepEqual(labels.slice(0, 4), ["Cables\ndown", "Hangers\ndown", "Moving\nsupports", "Arrived\nat span"]);
-});
-
 test("the time is beside the span: the last check-in's, or the tap's", () => {
   const props = { ...widgetProps({ parsed, deskEntries }, 0), since: "Thurs 11:15 AM" };
   assert.equal(draw(props).words[1], "Thu 11:15 AM");
@@ -396,8 +415,8 @@ test("the step the gantry is at is outlined, and the one that's picked is outlin
         return outline ? [[b.props.target.split(":")[0], outline]] : [];
       }),
     );
-  const props = widgetProps({ parsed, deskEntries }, 0);
-  const [now, next] = props.steps.map((s) => `log${s.number}`);
+  const props = at(49, "hangers down");
+  const [now, next] = props.steps.map(logOf);
   assert.deepEqual(outlines(props), { [now]: "outline #1f2933" });
   const tapped = tap(props, next);
   assert.deepEqual(outlines(tapped), { [now]: "outline #1f2933", [next]: "outline #0b5fa5" });

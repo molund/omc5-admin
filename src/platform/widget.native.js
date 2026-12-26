@@ -4,15 +4,15 @@ import checkIn from "../widget/CheckIn.js";
 export const HAS_WIDGET = true;
 
 /**
- * @returns {Promise<{ taps: Array<{ step: number, span: number, stage: string, tapped: number }>, held: number }>} The check-in
- *   on it, if any, and the one the app gave it (its `tapped`, or 0).
+ * @returns {Promise<{ taps: Array<{ step: number, span: number, stage: string, tapped: number }>, held: number, paged: boolean }>} The
+ *   check-in on it, if any, the one the app gave it (its `tapped`, or 0), and whether it's been paged since.
  */
 export async function readTaps() {
   try {
     const [entry] = await checkIn.getTimeline();
-    return { taps: entry?.props?.taps ?? [], held: entry?.props?.held ?? 0 };
+    return { taps: entry?.props?.taps ?? [], held: entry?.props?.held ?? 0, paged: entry?.props?.row != null };
   } catch {
-    return { taps: [], held: 0 };
+    return { taps: [], held: 0, paged: false };
   }
 }
 

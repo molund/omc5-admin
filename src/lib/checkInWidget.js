@@ -14,8 +14,8 @@ import { clock, compareKeys, dayOf, toKey, weekdayShort } from "./time.js";
 const QUARTER = 15 * 60 * 1000;
 const HUNG = STAGES.indexOf("hung");
 
-// how many steps the widget gets: over four spans, more than it could need before the app is opened again
-const STEPS_AHEAD = 40;
+// how far the widget can be paged ahead: the rest of the gantry's span, and all of the four after it
+const SPANS_AHEAD = 4;
 
 // the labels that are too long for the medium widget's buttons, shorter
 const SHORT = { "post-tensioning started": "Post-tensioning", "supports started": "Moving supports" };
@@ -54,10 +54,10 @@ function stepAfter({ span, stage }) {
  * The gantry's step now, then the ones after it.
  * @returns {Array<{ span: number, stage: string, number: number }>} `number` is its place in the cycle, from 1.
  */
-export function stepsAhead(head, entries, count = STEPS_AHEAD) {
+export function stepsAhead(head, entries, count = Infinity) {
   const steps = [];
   let step = { span: head.span, stage: stageNow(head, entries) };
-  while (step && steps.length < count) {
+  while (step && step.span <= head.span + SPANS_AHEAD && steps.length < count) {
     steps.push({ ...step, number: STAGES.indexOf(step.stage) + 1 });
     step = stepAfter(step);
   }

@@ -39,12 +39,14 @@ Further reading: [`docs/velocity-calculation.md`](docs/velocity-calculation.md) 
 ### The check-in widget
 
 An iOS widget for the Home Screen (small and medium) and CarPlay, which shows the small one (its buttons need a car with
-a touchscreen). It shows the gantry's span and the time of its last check-in, and a button for each of the nine steps of
-its cycle, three to a row, each with the span it logs. The row the gantry is at comes first, and each step keeps its
-column. That row and the ones after it in the cycle are its span's, and the rows below them are the next span's. The
-step it's at is outlined in white (dark on a light background); tap it to check in there again. A step that can't be
-logged is dimmed, with a tick if it's passed on this span. The rows move on once a check-in is pushed, not when it's
-tapped.
+a touchscreen). It shows the gantry's span and the time of its last check-in, and a button for each step of its cycle,
+three to a row, each with the span it logs. It starts with the row the gantry is at, two rows at a time, and each step
+keeps its column; the arrows at the bottom page on through the four spans after the gantry's, and back. The step it's at
+is outlined in white (dark on a light background); tap it to check in there again. A step that can't be logged is
+dimmed, with a tick if it's passed on this span. The rows move on once a check-in is pushed, not when it's tapped, and
+the widget goes back to its first page, or the one with the check-in on it, when the app is next open.
+
+A step picked further on is the only one logged: the ones skipped on the way have no record.
 
 - **It holds one check-in at a time**, outlined in blue with blue words, which can be changed until it's pushed: picking
   another step takes its place, with the new tap's time, and the back arrow undoes it. Tapping the logged step again

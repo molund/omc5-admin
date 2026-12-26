@@ -1,5 +1,5 @@
 // The check-in widget, for the Home Screen and CarPlay (which shows the small size): the Clayton Clipper's span, and a button
-// for each of the nine steps of its cycle. The function below is compiled apart from the app ("widget") and runs inside iOS's
+// for each step of its cycle, two rows at a time. The function below is compiled apart from the app ("widget") and runs inside iOS's
 // widget process: it can use only its props and @expo/ui, nothing else from this file or the app. A tap runs its button's
 // onPress there, with the app closed, and what that returns is kept with the widget as its new props. The app gives it the
 // steps (lib/checkInWidget.js) and takes its check-in (state/desk.js) whenever it's open. There's one check-in at a time, in
@@ -60,25 +60,35 @@ const CheckIn = (props, environment) => {
 
   // each button's target says where the gantry was when it was drawn, so a second tap on an old picture does nothing
   const from = `${base.span}:${base.stage}:${last ? last.tapped : 0}`;
-  // the step that's already picked keeps its time
-  const log = (step) => () =>
-    last && last.step === step
-      ? {}
-      : { taps: [{ step, span: steps[step].span, stage: steps[step].stage, tapped: Date.now() }] };
   const small = environment.widgetFamily === "systemSmall";
   // tinted, or on a see-through background, iOS draws every colour as one, so only see-through fills leave the words readable
   const tinted = !!environment.widgetRenderingMode && environment.widgetRenderingMode !== "fullColor";
 
-  // The cycle in rows of three, each step always in the same column, with the row the gantry is at first. That row and the
-  // ones after it in the cycle are this span's, and the rows that come round again below them are the next span's. They go
-  // by the step without the widget's check-in, so every button stays where it is until that's pushed. A step that can't be
-  // logged is dimmed, with no button: one that's passed on this span is ticked, and one left out for in-place casting says so.
-  const nextSpan = base.span + 1;
-  const arrivalOnly = steps[1]?.span === nextSpan && base.number === 1;
-  const firstRow = Math.floor((base.number - 1) / 3);
-  const cell = ({ name, label }, i) => {
-    const number = i + 1;
-    const span = Math.floor(i / 3) < firstRow || (number === 1 && arrivalOnly) ? nextSpan : base.span;
+  // The cycle in rows of three, each step always in the same column, from the row the gantry is at on into the spans after it.
+  // A row with nothing to log in it is left out (a double girder span has only its arrival). They go by the step without
+  // the widget's check-in, so every button stays where it is until that's pushed. A step that can't be logged is dimmed,
+  // with no button: one that's passed on the gantry's span is ticked, and one left out for in-place casting says so.
+  const rows = [];
+  steps.forEach(({ span, number }) => {
+    const third = Math.floor((number - 1) / 3);
+    const end = rows[rows.length - 1];
+    if (!end || end.span !== span || end.third !== third) rows.push({ span, third });
+  });
+  // Two rows at a time. `row` is the first one showing, once it has been paged; until then it's the page with the check-in on it.
+  const lastStart = Math.max(0, rows.length - 2);
+  const pickedRow = last
+    ? rows.findIndex((r) => r.span === here.span && r.third === Math.floor((here.number - 1) / 3))
+    : 0;
+  const start = Math.min(lastStart, props.row ?? Math.max(0, pickedRow - (pickedRow % 2)));
+  const showing = rows.slice(start, start + 2);
+
+  // the step that's already picked keeps its time
+  const log = (step) => () =>
+    last && last.step === step
+      ? {}
+      : { taps: [{ step, span: steps[step].span, stage: steps[step].stage, tapped: Date.now() }], row: start };
+  const cell = (span, number) => {
+    const { name, label } = stages[number - 1];
     const step = steps.findIndex((s) => s.span === span && s.number === number);
     // two are outlined: the step that's picked, in blue with blue words, and the one the gantry is at, in the words' own colour
     // and two thirds as thick, until it's picked itself (checked in at again)
@@ -87,8 +97,7 @@ const CheckIn = (props, environment) => {
     const color = picked ? c.accent : c.ink;
     const cast = step < 0 && (props.cast ?? []).includes(`${span}:${number}`);
     const passed = step < 0 && !cast && span === base.span && number < base.number;
-    // no span past the end of the route
-    const over = steps.some((s) => s.span === span) ? `${small ? "" : "Span "}${span}${passed ? " ✓" : ""}` : "";
+    const over = `${small ? "" : "Span "}${span}${passed ? " ✓" : ""}`;
     const face = (
       <VStack
         spacing={0}
@@ -109,7 +118,7 @@ const CheckIn = (props, environment) => {
           opacity(cast ? 0.6 : step < 0 ? 0.35 : 1),
         ]}
       >
-        {over ? <Text modifiers={text(small ? 8 : 9, "medium", color)}>{over}</Text> : null}
+        <Text modifiers={text(11, "medium", color)}>{over}</Text>
         <Text
           modifiers={[
             ...text(small ? 9 : 12, "semibold", color, small ? 2 : 1),
@@ -121,11 +130,13 @@ const CheckIn = (props, environment) => {
         </Text>
       </VStack>
     );
+    const key = String(number);
     return step < 0 ? (
-      face
+      <HStack key={key}>{face}</HStack>
     ) : (
       <Button
-        target={`log${number}:${from}`}
+        key={key}
+        target={`log${span}-${number}:${from}`}
         onPress={log(step)}
         modifiers={[buttonStyle("plain"), accessibilityLabel(`${picked ? "Logged" : "Log"} span ${span}, ${label}`)]}
       >
@@ -133,23 +144,58 @@ const CheckIn = (props, environment) => {
       </Button>
     );
   };
-  const cells = stages.map(cell);
   const grid = (
     <VStack spacing={4}>
-      {[0, 1, 2].map((n) => {
-        const row = (firstRow + n) % 3;
-        return (
-          <HStack key={String(row)} spacing={4}>
-            {cells.slice(row * 3, row * 3 + 3)}
-          </HStack>
-        );
-      })}
+      {showing.map(({ span, third }) => (
+        <HStack key={`${span}-${third}`} spacing={4}>
+          {[1, 2, 3].map((n) => cell(span, third * 3 + n))}
+        </HStack>
+      ))}
     </VStack>
+  );
+
+  // the pages: back and on, with the spans that are showing between them, in the grid's three columns
+  const page = (name, icon, label, to) => {
+    const face = (
+      <HStack
+        modifiers={[
+          frame({ maxWidth: Infinity, maxHeight: Infinity }),
+          background(tinted ? "#ffffff26" : c.line),
+          clipShape("roundedRectangle", 8),
+          opacity(to === start ? 0.35 : 1),
+        ]}
+      >
+        <Image systemName={icon} modifiers={[font({ size: 12, weight: "semibold" }), foregroundStyle(c.ink)]} />
+      </HStack>
+    );
+    return to === start ? (
+      face
+    ) : (
+      <Button
+        target={`${name}:${start}:${from}`}
+        onPress={() => ({ row: to })}
+        modifiers={[buttonStyle("plain"), accessibilityLabel(label)]}
+      >
+        {face}
+      </Button>
+    );
+  };
+  const spans = showing.map((r) => r.span);
+  const first = spans[0];
+  const final = spans[spans.length - 1];
+  const pager = (
+    <HStack spacing={4} modifiers={[frame({ height: 22 })]}>
+      {page("back", "chevron.left", "Earlier steps", Math.max(0, start - 2))}
+      <Text modifiers={[...text(small ? 10 : 13, "medium", c.mute), frame({ maxWidth: Infinity })]}>
+        {first === final ? `${first}` : `${first}–${final}`}
+      </Text>
+      {page("on", "chevron.right", "Later steps", Math.min(lastStart, start + 2))}
+    </HStack>
   );
   const undo = last ? (
     <Button
       target={`undo:${from}`}
-      onPress={() => ({ taps: [] })}
+      onPress={() => ({ taps: [], row: start })}
       modifiers={[buttonStyle("plain"), accessibilityLabel("Undo")]}
     >
       <Image
@@ -180,6 +226,7 @@ const CheckIn = (props, environment) => {
         {undo}
       </HStack>
       {grid}
+      {pager}
     </VStack>
   );
 };

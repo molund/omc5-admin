@@ -193,7 +193,8 @@ export function DeskProvider({ children }) {
       }
       const props = widgetPropsFor(files, changes, sent);
       const now = JSON.stringify(props);
-      const same = kept.held === props.held && kept.taps.length === props.taps.length;
+      // showing it again also puts it back on its first page
+      const same = !kept.paged && kept.held === props.held && kept.taps.length === props.taps.length;
       if (same && shown.current === now) return;
       shown.current = now;
       showOnWidget(props);

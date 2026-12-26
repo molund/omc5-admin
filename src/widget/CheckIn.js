@@ -71,8 +71,11 @@ const CheckIn = (props, environment) => {
     minimumScaleFactor(0.7),
   ];
   const whole = [
-    // iOS's own margins are off (contentMarginsDisabled in app.json), for bigger buttons
-    padding({ top: 9, bottom: 11, horizontal: 11 }),
+    // iOS's own margins are off (contentMarginsDisabled in app.json), for bigger buttons. In CarPlay iOS takes the background
+    // away, and with no edge to keep clear of, it's the full height
+    padding(
+      (environment.showsContainerBackground ?? true) ? { top: 9, bottom: 11, horizontal: 11 } : { horizontal: 11 },
+    ),
     frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
     containerBackground(c.panel, "widget"),
   ];

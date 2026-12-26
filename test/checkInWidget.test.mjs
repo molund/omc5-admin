@@ -567,3 +567,13 @@ test("a push on its way shows its stage, and a tap on it checks again", () => {
     assert.ok(!live.buttons.some((b) => b.props.target.startsWith("check:")));
   }
 });
+
+test("with its background gone, as in CarPlay, it uses the full height", () => {
+  const props = widgetPropsFor(files, [], [], true);
+  const outer = (environment) =>
+    widget
+      .layout(props, { widgetFamily: "systemSmall", colorScheme: "dark", ...environment })
+      .props.modifiers.find((m) => String(m).startsWith("padding"));
+  assert.equal(outer({ showsContainerBackground: false }), 'padding {"horizontal":11}');
+  assert.equal(outer({ showsContainerBackground: true }), 'padding {"top":9,"bottom":11,"horizontal":11}');
+});

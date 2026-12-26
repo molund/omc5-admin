@@ -4,7 +4,6 @@
 import { STAGES, isNotObserved } from "./stages.js";
 import { isDoubleGirder } from "./doubleGirder.js";
 import { clock, compareKeys, parseKey, weekdayShort } from "./time.js";
-import { slugsOf } from "./titles.js";
 import { arrivals } from "./velocity.js";
 
 // the most stages the large widget's log has room for
@@ -47,20 +46,18 @@ function offset(key, from) {
 const percentOf = (e) => (e?.progress == null ? {} : { percent: e.progress });
 
 /**
- * @param {object} parsed status.yaml (parseStatus).
  * @param {object[]} deskEntries The steps logged, newest first (parseDesk).
  * @param {Array<{ span: number, stage: string }>} steps The gantry's step now, and the ones after it.
  * @param {(stage: string) => string} label A step's name.
  * @returns {object} No nulls in it: iOS can't keep them with the widget.
  */
-export function glanceOf({ parsed, deskEntries, steps, label }) {
+export function glanceOf({ deskEntries, steps, label }) {
   const [{ span, stage }] = steps;
   // the span's own steps: a double girder span has only its arrival, and some are left out for in-place casting
   const own = isDoubleGirder(span) ? STAGES.slice(0, 1) : STAGES.filter((s) => !isNotObserved(span, s));
   const now = (e) => e.span === span && e.stage === stage;
   const reports = firstReports(deskEntries);
   const reported = reports.find(now);
-  const latest = parsed?.notes?.[0];
   const row = (time) => (e) => ({
     span: e.span,
     // "Segments hung", to fit beside its time on the small one
@@ -99,7 +96,5 @@ export function glanceOf({ parsed, deskEntries, steps, label }) {
       .map(row((e) => when(e.key))),
     // what a tap turns it to, if there's an arrival to go by
     ...(arrival && { arrival: sinceArrival(arrival) }),
-    // the newest post's slug, whose counts are `stats` (lib/postStats.js)
-    post: latest ? (slugsOf(parsed.notes).get(latest.key) ?? "") : "",
   };
 }

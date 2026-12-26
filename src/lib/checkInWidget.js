@@ -89,7 +89,7 @@ export function widgetProps({ parsed, deskEntries }, waiting, pick) {
     // what the velocity is worked out from, on the widget
     log: velocityLog(deskEntries),
     // what its companion shows
-    glance: glanceOf({ parsed, deskEntries, steps, label }),
+    glance: glanceOf({ deskEntries, steps, label }),
     waiting,
   };
 }

@@ -1,5 +1,5 @@
-// The Span progress widget, for the Home Screen and CarPlay: how far the Clayton Clipper is through its span, when each stage was
-// first reported, and the latest post's views, hearts and comments. A companion to the check-in widget (CheckIn.js, whose comments say how a
+// The Span progress widget, for the Home Screen and CarPlay: how far the Clayton Clipper is through its span, and when each
+// stage was first reported. A companion to the check-in widget (CheckIn.js, whose comments say how a
 // widget's function is run), and a tap anywhere on it turns it from the time since the stage it's at to the time since the gantry arrived at the span, and
 // back. What it shows is lib/glance.js's.
 import { Button, Chart, HStack, Image, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
@@ -175,27 +175,10 @@ const SpanProgress = (props, environment) => {
       ))}
     </VStack>
   );
-  // the latest post's counts, once they've come
-  const short = (n) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 9950 ? 1 : 0)}K`);
-  const stat = (icon, n, name) => (
-    <HStack spacing={3} modifiers={[accessibilityLabel(`${n} ${name}`)]}>
-      <Image systemName={icon} modifiers={[font({ size: small ? 9 : 12 }), foregroundStyle(c.mute)]} />
-      <Text modifiers={text(small ? 10 : 12, "semibold", c.ink)}>{short(n)}</Text>
-    </HStack>
-  );
-  const stats = props.stats ? (
-    <HStack spacing={small ? 7 : 12}>
-      {large ? <Text modifiers={text(12, "regular", c.mute)}>Latest post</Text> : null}
-      {stat("eye", props.stats.views, "views")}
-      {stat("heart", props.stats.hearts, "hearts")}
-      {stat("bubble.left", props.stats.comments, "comments")}
-    </HStack>
-  ) : null;
-  // and the site's logo, in its own colours on a tinted Home Screen too
+  // the site's logo, in its own colours on a tinted Home Screen too
   const logoHeight = small ? 24 : large ? 36 : 28;
   const foot = (
     <HStack spacing={4}>
-      {stats}
       <Spacer minLength={2} />
       <Image
         uiImage={widgetSiteLogo.uri}

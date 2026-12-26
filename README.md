@@ -87,9 +87,8 @@ the stage the gantry is at, with a log of the dates before it, and its arrival a
 
 - **Span progress** (small, medium and large): the span, the stage the gantry is at and when that was first reported, with how long ago that is, to the nearest quarter hour; a donut with a
   slice for each stage of the cycle, filled once it's reached; a log of the stages before it, each at its first report (4 on
-  the small, 5 on the medium, 9 on the large); and the latest post's views, hearts and comments, with the site's logo. A stage whose check-in said
-  how far through it was has the app's completion donut beside it. The counts come from the site's servers when the widgets
-  refresh (`src/lib/postStats.js`), so they appear after the first refresh.
+  the small, 5 on the medium, 9 on the large); and the site's logo. A stage whose check-in said
+  how far through it was has the app's completion donut beside it.
 
 It shows the `glance` in the check-in widget's props (`src/lib/glance.js`), copied to it whenever those change: from the app,
 when that widget pushes, and when either of the two refreshes from main. A step that's picked but not pushed isn't in it.

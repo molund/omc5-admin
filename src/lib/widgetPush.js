@@ -4,7 +4,6 @@
 import { applyBoth } from "./deskChanges.js";
 import { checkInsFrom, widgetProps } from "./checkInWidget.js";
 import { parseDesk } from "./deskFile.js";
-import { withStats } from "./postStats.js";
 import { parseStatus } from "./statusFile.js";
 import { refreshed } from "./widgetRefresh.js";
 import { tracked } from "./widgetTrack.js";
@@ -62,11 +61,8 @@ export async function pushCheckIn(props, token) {
   }
 }
 
-// what it shows with these files, keeping the post's counts until the next refresh
-const shown = (files, props) => {
-  const next = widgetProps(view(files), props.waiting ?? 0);
-  return { ...next, glance: withStats(next.glance, props.glance?.stats) };
-};
+// what it shows with these files
+const shown = (files, props) => widgetProps(view(files), props.waiting ?? 0);
 
 /** Has fetch go through the native code's `send`. */
 function useFetch(send) {

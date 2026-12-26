@@ -7,9 +7,6 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { widgetPropsFor } from "../src/lib/checkInWidget.js";
 import { glanceOf } from "../src/lib/glance.js";
-import { withStats } from "../src/lib/postStats.js";
-import { parseStatus } from "../src/lib/statusFile.js";
-import { slugsOf } from "../src/lib/titles.js";
 import { LOGO_RATIO, logo } from "../src/widget/logo.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -62,8 +59,7 @@ test("the companion's part has no nulls, and says where the gantry is as the che
   assert.equal(glance.span, props.steps[0].span);
 });
 
-const at = (span, stage, deskEntries = []) =>
-  glanceOf({ parsed: { notes: [] }, deskEntries, steps: [{ span, stage }], label: (s) => s });
+const at = (span, stage, deskEntries = []) => glanceOf({ deskEntries, steps: [{ span, stage }], label: (s) => s });
 
 test("a stage is timed by its first report, and listed once, newest first, without the one it's at", () => {
   const entry = (day, span, stage, progress = null) => ({ key: `2026-12-${day}T08:00-07:00`, span, stage, progress });
@@ -131,24 +127,14 @@ test("a tap turns it to the arrival at the span, with the whole log timed from t
   assert.ok(!alone.arrival && !draw("SpanProgress", alone, "systemSmall").of("Button").length);
 });
 
-test("the counts are the newest post's", () => {
-  const { notes } = parseStatus(files.status);
-  assert.equal(glance.post, slugsOf(notes).get(notes[0].key));
-  const stats = { slug: glance.post, views: 1, hearts: 2, comments: 3 };
-  assert.deepEqual(withStats(glance, stats).stats, stats);
-  assert.equal(withStats(glance, { ...stats, slug: "an-older-post" }).stats, undefined);
-  assert.equal(withStats(glance, undefined), glance);
-});
-
 test("a double girder span has one step, and one with in-place casting leaves that step out", () => {
   assert.deepEqual([at(52, "arrived at span").done, at(52, "arrived at span").total], [1, 1]);
   assert.deepEqual([at(49, "hangers down").done, at(49, "hangers down").total], [8, 9]);
   assert.deepEqual([at(50, "gluing started").done, at(50, "gluing started").total], [4, 8]);
 });
 
-test("Span progress: a slice a stage, a longer log the bigger it is, and the post's counts once they've come", () => {
-  const given = { ...glance, stats: { slug: glance.post, views: 1234, hearts: 7, comments: 0 } };
-  const shown = (family, g = given) => draw("SpanProgress", g, family);
+test("Span progress: a slice a stage, and a longer log the bigger it is", () => {
+  const shown = (family, g = glance) => draw("SpanProgress", g, family);
   const families = ["systemSmall", "systemMedium", "systemLarge"];
   for (const family of families) {
     const { words, of } = shown(family);
@@ -161,16 +147,10 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
     const [donut] = of("Chart");
     assert.deepEqual([donut.props.type, donut.props.data.length], ["pie", glance.total]);
     assert.equal(donut.props.data.filter((d) => d.color === "#8473a8").length, glance.done);
-    assert.deepEqual(words.slice(-3), ["1.2K", "7", "0"]);
-    // the logo's there before the counts are
-    for (const g of [given, glance])
-      assert.equal(
-        shown(family, g)
-          .of("Image")
-          .filter((i) => i.props.uiImage === logo).length,
-        1,
-      );
-    assert.ok(!shown(family, glance).words.includes("Latest post"));
+    assert.deepEqual(
+      of("Image").map((i) => i.props.uiImage),
+      [logo],
+    );
   }
   const rows = (family) => glance.log.filter((e) => shown(family).words.includes(e.when)).length;
   assert.deepEqual(
@@ -178,7 +158,7 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
     [4, 5, 9].map((n) => Math.min(n, glance.log.length)),
   );
   // and the app's donut beside a stage whose report said how far through it was
-  const half = { ...given, log: [{ span: 49, step: "Gluing started", when: "Dec 17 6:45 PM", percent: 82 }] };
+  const half = { ...glance, log: [{ span: 49, step: "Gluing started", when: "Dec 17 6:45 PM", percent: 82 }] };
   const small = shown("systemSmall", half).of("Chart");
   assert.deepEqual(
     small.at(-1).props.data.map((d) => d.y),

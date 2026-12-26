@@ -101,9 +101,10 @@ const SpanProgress = (props, environment) => {
         {completion(props.percent, size)}
       </HStack>
     ) : null;
-  // how long ago that is, at the minute iOS shows this for: it's drawn ahead for each one (LeashLogClock in scripts/widgetPush.swift)
+  // how long ago that is, to the nearest quarter hour, when iOS shows this: it's drawn ahead for each one (LeashLogClock in
+  // scripts/widgetPush.swift)
   const minutes = props.sinceAt
-    ? Math.max(0, Math.floor(((environment.date ?? new Date()).getTime() - props.sinceAt) / 60000))
+    ? Math.max(0, Math.round(((environment.date ?? new Date()).getTime() - props.sinceAt) / 900000) * 15)
     : null;
   const parts =
     minutes === null

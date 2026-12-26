@@ -251,15 +251,16 @@ actor LeashLogTracker {
   }
 }
 
-/// The Span progress widget says how long the gantry has been at its stage, to the minute, and iOS shows a widget as it was drawn. So
-/// it's drawn ahead: for each minute of the next hour, then every quarter hour until iOS loads it again.
+/// The Span progress widget says how long the gantry has been at its stage, to the nearest quarter hour, and iOS shows a widget as it
+/// was drawn. So it's drawn ahead, for each time that changes over the next 12 hours. Check-ins are on the quarter hour, so
+/// it's halfway between two.
 enum LeashLogClock {
   static func entries(_ entries: [WidgetsTimelineEntry], name: String) -> [WidgetsTimelineEntry] {
     guard name == "SpanProgress", let entry = entries.last else { return entries }
     let now = Date()
-    let minute = (now.timeIntervalSince1970 / 60).rounded(.down) * 60
-    let ahead = Array(1...60) + Array(stride(from: 75, through: 360, by: 15))
-    let dates = [now] + ahead.map { Date(timeIntervalSince1970: minute + Double($0) * 60) }
+    let quarter: TimeInterval = 15 * 60
+    let last = ((now.timeIntervalSince1970 - quarter / 2) / quarter).rounded(.down) * quarter + quarter / 2
+    let dates = [now] + (1...48).map { Date(timeIntervalSince1970: last + Double($0) * quarter) }
     return dates.map { WidgetsTimelineEntry(date: $0, name: entry.name, props: entry.props, entryIndex: entry.entryIndex) }
   }
 }

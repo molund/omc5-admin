@@ -92,13 +92,13 @@ const SpanProgress = (props, environment) => {
         )
       : null;
 
-  // when the stage it's at was first reported. The check-in widget beside it has the span and the stage, so they aren't said here
+  // when the stage it's at was first reported. The check-in widget beside it has the span, so it isn't said here
   const [month, date, ...time] = (props.since ?? "").split(" ");
   const heading = (label, day, clock) =>
     props.since ? (
       <VStack alignment="leading" spacing={0}>
         <HStack spacing={4}>
-          <Text modifiers={text(label, "semibold", c.mute)}>This stage since</Text>
+          <Text modifiers={text(label, "semibold", c.mute)}>{`${props.step} since`}</Text>
           {completion(props.percent, label)}
         </HStack>
         <Text modifiers={text(day, "bold", c.ink)}>{`${month} ${date}`}</Text>

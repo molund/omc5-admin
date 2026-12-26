@@ -75,7 +75,8 @@ test("a stage is timed by its first report, and listed once, newest first, witho
     entry(17, 49, "gluing started", 40),
     entry(15, 48, "hangers down"),
   ]);
-  assert.deepEqual([g.since, g.percent], ["Dec 21 8:00 AM", 60]);
+  assert.deepEqual([g.step, g.since, g.percent], ["hangers down", "Dec 21 8:00 AM", 60]);
+  assert.equal(at(49, "gluing started").step, "gluing");
   assert.deepEqual(g.log, [
     { span: 49, step: "gluing started", when: "Dec 17 8:00 AM", percent: 40 },
     { span: 48, step: "hangers down", when: "Dec 15 8:00 AM" },
@@ -105,11 +106,9 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
     const { words, of } = shown(family);
     const [day, time] = [glance.since.split(" ").slice(0, 2).join(" "), glance.since.split(" ").slice(2).join(" ")];
     assert.ok(words.includes(day) && words.includes(time));
-    // the check-in widget has the span and the stage: the log can have the stage's name, from an earlier span
+    assert.ok(words.includes(`${glance.step} since`));
+    // the check-in widget has the span
     assert.ok(!words.some((w) => w === String(glance.span) || w === `Span ${glance.span}`));
-    const { label } = props.stages[props.steps[0].number - 1];
-    const logged = glance.log.filter((e) => e.step === label && words.includes(e.when)).length;
-    assert.equal(words.filter((w) => w === label).length, logged);
     const [donut] = of("Chart");
     assert.deepEqual([donut.props.type, donut.props.data.length], ["pie", glance.total]);
     assert.equal(donut.props.data.filter((d) => d.color === "#8473a8").length, glance.done);

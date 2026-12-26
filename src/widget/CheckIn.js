@@ -197,17 +197,17 @@ const CheckIn = (props, environment) => {
     );
   };
   // Push, beside them while a step is picked, if it may (Settings): the native code (scripts/widgetPush.swift) pushes when
-  // `pushing` is set
+  // `pushing` is set. It's the app's green button (theme/tw.js), the same in light and dark
   const pushFace = (words, on) => (
     <HStack
       modifiers={[
         frame({ maxWidth: Infinity, maxHeight: Infinity }),
-        background(tinted ? "#ffffff26" : on ? c.accent : c.line),
+        background(tinted ? "#ffffff26" : on ? "#3c904b" : c.line),
         clipShape("roundedRectangle", 8),
         opacity(on ? 1 : 0.6),
       ]}
     >
-      <Text modifiers={text(small ? 11 : 12, "semibold", on && !tinted ? c.panel : c.ink)}>{words}</Text>
+      <Text modifiers={text(small ? 11 : 12, "semibold", on && !tinted ? "#ffffff" : c.ink)}>{words}</Text>
     </HStack>
   );
   const push =

@@ -32,11 +32,11 @@ const withVelocity = (layout) =>
 
 const CheckIn = (props, environment) => {
   "widget";
-  // the app's colours (theme/tw.js): ink, mute, line, accent and panel
+  // the app's colours (theme/tw.js): ink, mute, line, accent, panel and del-ink (Discard's red)
   const c =
     environment.colorScheme === "dark"
-      ? { ink: "#e6eaed", mute: "#a3adb5", line: "#39424b", accent: "#6cb4f0", panel: "#1d2329" }
-      : { ink: "#1f2933", mute: "#5b6670", line: "#cbd2d9", accent: "#0b5fa5", panel: "#ffffff" };
+      ? { ink: "#e6eaed", mute: "#a3adb5", line: "#39424b", accent: "#6cb4f0", panel: "#1d2329", red: "#f2a69d" }
+      : { ink: "#1f2933", mute: "#5b6670", line: "#cbd2d9", accent: "#0b5fa5", panel: "#ffffff", red: "#a1261b" };
   const text = (size, weight, color, lines = 1) => [
     font({ size, weight }),
     foregroundStyle(color),
@@ -239,8 +239,14 @@ const CheckIn = (props, environment) => {
         modifiers={[buttonStyle("plain"), accessibilityLabel("Undo")]}
       >
         <Image
-          systemName="arrow.uturn.backward.circle.fill"
-          modifiers={[font({ size: 22 }), foregroundStyle(c.accent), frame({ width: small ? 24 : 32, height: 24 })]}
+          systemName="arrow.uturn.backward"
+          modifiers={[
+            font({ size: 12, weight: "bold" }),
+            foregroundStyle(c.red),
+            frame({ width: 24, height: 24 }),
+            background(tinted ? "#ffffff26" : c.line),
+            clipShape("circle"),
+          ]}
         />
       </Button>
     ) : null;

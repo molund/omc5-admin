@@ -6,10 +6,11 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { checkInsFrom, stepsAhead, widgetProps } from "../src/lib/checkInWidget.js";
+import { checkInsFrom, stepsAhead, takeFromWidget, widgetProps, widgetPropsFor } from "../src/lib/checkInWidget.js";
 import { applyAllBoth } from "../src/lib/deskChanges.js";
 import { parseDesk } from "../src/lib/deskFile.js";
 import { STAGES } from "../src/lib/stages.js";
+import { replaceChangeIn } from "../src/lib/entries.js";
 import { headerOf, parseStatus } from "../src/lib/statusFile.js";
 import { parseKey, toKey } from "../src/lib/time.js";
 
@@ -97,13 +98,13 @@ test("before the app has been opened, the widget has no buttons", () => {
   assert.equal(draw(widget.initialProps).buttons.length, 0);
 });
 
-test("a tap moves the widget on, and undo takes it back", () => {
+test("a tap logs a step, and undo takes it back", () => {
   const props = widgetProps({ parsed, deskEntries }, 1);
   const [now, next] = props.steps;
   assert.ok(draw(props).words.includes(`Span ${now.span}`));
   const tapped = tap(props, `log${next.number}`);
   assert.deepEqual([tapped.taps[0].span, tapped.taps[0].stage], [next.span, next.stage]);
-  assert.equal(tap(tapped, `log${next.number}`).taps[1].stage, next.stage);
+  assert.ok(draw(tapped).words.includes("Logged"));
   assert.ok(draw(tapped, "systemMedium").words.includes("2 to push"));
   assert.deepEqual(tap(tapped, "undo").taps, []);
 });
@@ -211,4 +212,145 @@ test("the card's text stays while it still shows", () => {
     [{ ...stepsAhead(head, deskEntries)[1], step: 1, tapped: minutesAfter(60) }],
   )[0];
   assert.deepEqual([change.cardText, change.cardTextUntil], ["Words.", "2030-01-02"]);
+});
+
+test("picking another step takes the first one's place, and every button still logs the same step", () => {
+  const props = widgetProps({ parsed, deskEntries }, 0);
+  const targets = (p) => [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => button(p, `log${n}`)?.props.onPress().taps?.[0]);
+  const place = (t) => t && `${t.span} ${t.stage}`;
+  const [, one, two] = props.steps;
+  const first = tap(props, `log${two.number}`);
+  assert.deepEqual(
+    targets(first)
+      .map(place)
+      .filter((_, i) => i + 1 !== two.number),
+    targets(props)
+      .map(place)
+      .filter((_, i) => i + 1 !== two.number),
+  );
+  // a step before the one picked, too
+  const second = tap(first, `log${one.number}`);
+  assert.deepEqual(second.taps.map(place), [place(one)]);
+  assert.deepEqual(tap(second, "undo").taps, []);
+});
+
+test("tapping the logged step again keeps its time", () => {
+  const props = widgetProps({ parsed, deskEntries }, 0);
+  const tapped = { ...props, taps: [{ ...props.steps[1], step: 1, tapped: 5 }] };
+  assert.equal(tap(tapped, `log${props.steps[1].number}`).taps[0].tapped, 5);
+});
+
+// The app and the widget in turn: `open` is the app coming on screen, which goes on until there's nothing left to take
+const desk = () => {
+  let ids = 0;
+  const d = {
+    changes: [],
+    sent: [],
+    tapped: 0,
+    widget: { taps: [], held: 0 },
+    open() {
+      for (let n = 0; n < 5; n++) {
+        const taken = takeFromWidget(files, d.changes, d.sent, d.widget, d.tapped);
+        if (!taken) return (d.widget = widgetPropsFor(files, d.changes, d.sent));
+        d.tapped = taken.tapped;
+        const added = taken.add.map((c) => ({ ...c.change, id: `c${++ids}`, message: c.message }));
+        d.changes = [...d.changes.filter((c) => c.id !== taken.drop), ...added];
+      }
+      assert.fail("the app never stops taking from the widget");
+    },
+    pick(step, minutes) {
+      const at = d.widget.steps[step];
+      d.widget = { ...d.widget, taps: [{ step, span: at.span, stage: at.stage, tapped: minutesAfter(minutes) }] };
+    },
+    undo: () => (d.widget = tap(d.widget, "undo")),
+    stages: () => d.changes.map((c) => c.stage),
+  };
+  d.open();
+  return d;
+};
+
+test("a check-in the app has taken can still be swapped or undone on the widget", () => {
+  const d = desk();
+  const { steps } = d.widget;
+  d.pick(2, 60);
+  d.open();
+  assert.deepEqual(d.stages(), [steps[2].stage]);
+  assert.deepEqual([d.widget.taps[0].step, d.widget.waiting, d.widget.steps[0]], [2, 0, steps[0]]);
+  d.open();
+  assert.equal(d.changes.length, 1);
+  d.pick(1, 120);
+  d.open();
+  assert.deepEqual(d.stages(), [steps[1].stage]);
+  assert.equal(d.changes[0].time, toKey(new Date(minutesAfter(120))));
+  d.undo();
+  d.open();
+  assert.deepEqual([d.changes, d.widget.taps], [[], []]);
+});
+
+test("undoing it leaves the other waiting changes", () => {
+  const d = desk();
+  d.changes = [{ kind: "card-text", text: "Words.", until: "2030-01-02", id: "other" }];
+  d.open();
+  d.pick(1, 60);
+  d.open();
+  assert.equal(d.changes.length, 2);
+  d.undo();
+  d.open();
+  assert.deepEqual(
+    d.changes.map((c) => c.id),
+    ["other"],
+  );
+});
+
+test("a check-in in a push under way can't be changed, and a step picked since goes on top", () => {
+  const d = desk();
+  const { steps } = d.widget;
+  d.pick(1, 60);
+  d.open();
+  // the push starts, and the widget is tapped before the app has shown it
+  d.sent = [d.changes[0].id];
+  d.undo();
+  d.open();
+  assert.deepEqual([d.stages(), d.widget.taps], [[steps[1].stage], []]);
+  assert.equal(d.widget.steps[0].stage, steps[1].stage);
+  d.pick(1, 120);
+  d.open();
+  assert.deepEqual(d.stages(), [steps[1].stage, steps[2].stage]);
+  // the push failed, so its change is waiting again: the widget's is still the later one
+  d.sent = [];
+  d.undo();
+  d.open();
+  assert.deepEqual(d.stages(), [steps[1].stage]);
+});
+
+test("one that's discarded or edited in the app isn't the widget's any more", () => {
+  const d = desk();
+  d.pick(1, 60);
+  d.open();
+  const [c] = d.changes;
+  const { id, message, widget: mark, ...edited } = c;
+  assert.ok(mark);
+  d.changes = replaceChangeIn(d.changes, id, { ...edited, noteToSelf: "Mine." }, message, "");
+  d.open();
+  assert.deepEqual([d.widget.taps, d.changes.length], [[], 1]);
+  d.changes = [c];
+  d.open();
+  d.changes = [];
+  d.open();
+  assert.deepEqual([d.widget.taps, d.changes.length], [[], 0]);
+});
+
+test("one with something newer saved on top stays, whatever comes and goes after it", () => {
+  const d = desk();
+  const { steps } = d.widget;
+  d.pick(1, 60);
+  d.open();
+  const [mine] = d.changes;
+  const newer = { ...mine, widget: undefined, id: "newer", time: toKey(new Date(minutesAfter(120))), ...steps[2] };
+  d.changes = [mine, { ...newer, complete: mine.complete }];
+  d.open();
+  assert.deepEqual([d.widget.taps, d.changes.length], [[], 2]);
+  d.changes = [mine];
+  d.open();
+  assert.deepEqual([d.widget.taps[0].step, d.changes.length], [1, 1]);
 });

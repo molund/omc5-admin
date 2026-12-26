@@ -10,7 +10,7 @@ import { applyAllBoth, applyBoth } from "../lib/deskChanges.js";
 import { EMPTY_DESK, parseDesk } from "../lib/deskFile.js";
 import { SCHEDULE_FILE } from "../lib/scheduleFile.js";
 import { replaceChangeIn } from "../lib/entries.js";
-import { checkInsFrom, widgetProps } from "../lib/checkInWidget.js";
+import { takeFromWidget, widgetPropsFor } from "../lib/checkInWidget.js";
 import { velocity } from "../lib/velocity.js";
 import { parseStatus } from "../lib/statusFile.js";
 import { tooNew } from "../lib/format.js";
@@ -164,41 +164,44 @@ export function DeskProvider({ children }) {
   const view = useMemo(() => (working ? viewOf(working) : null), [working]);
   const deskEntries = view?.deskEntries ?? [];
 
-  // The check-in widget (widget/CheckIn.js). Whenever the copy is read, which is as soon as the app is on screen, or the
-  // waiting changes change, its new taps join the waiting changes, and then it's shown where things stand. `tapped` is the
-  // last tap taken, kept with the changes, so a tap is never taken twice and the widget is only cleared once its taps are
-  // safe. Drafts are left as they are.
+  // The check-in widget (widget/CheckIn.js). As soon as the app is on screen, and whenever the copy is read or the waiting
+  // changes change, what was done on it is done to them: a new check-in joins them, and one that was swapped or undone there
+  // goes. Then it's shown where things stand. `tapped` is the last tap taken, kept with the changes, so a tap is never taken
+  // twice. Drafts are left as they are.
   const [tapped, setTapped] = usePersisted("widget-tapped", 0);
+  const [woken, setWoken] = useState(0);
   const shown = useRef(null);
   useEffect(() => {
-    if (!HAS_WIDGET || !view || !changesKept) return;
+    if (!HAS_WIDGET) return;
+    const sub = AppState.addEventListener("change", (s) => s === "active" && setWoken((n) => n + 1));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    if (!HAS_WIDGET || copy.text == null || !changesKept) return;
     let over = false;
     readTaps().then((kept) => {
       if (over) return;
-      const taps = kept.filter((t) => t.tapped > tapped);
-      if (taps.length) {
-        const files = { status: copy.text, desk: copy.desk ?? EMPTY_DESK, schedule: copy.schedule ?? "" };
+      const files = { status: copy.text, desk: copy.desk ?? EMPTY_DESK, schedule: copy.schedule ?? "" };
+      const sent = push && !push.landed && !push.failed ? (push.ids ?? []) : [];
+      const taken = takeFromWidget(files, changes, sent, kept, tapped);
+      if (taken) {
         const savedAt = new Date().toISOString();
-        const checkIns = checkInsFrom(files, changes, taps).map((c) => ({
-          ...c.change,
-          id: newId(),
-          message: c.message,
-          savedAt,
-        }));
-        setTapped(taps[taps.length - 1].tapped);
-        if (checkIns.length) setChanges((cs) => [...cs, ...checkIns]);
+        const added = taken.add.map((c) => ({ ...c.change, id: newId(), message: c.message, savedAt }));
+        setTapped(taken.tapped);
+        setChanges((cs) => [...cs.filter((c) => c.id !== taken.drop), ...added]);
         return;
       }
-      const props = widgetProps(view, changes.length);
+      const props = widgetPropsFor(files, changes, sent);
       const now = JSON.stringify(props);
-      if (!kept.length && shown.current === now) return;
+      const same = kept.held === props.held && kept.taps.length === props.taps.length;
+      if (same && shown.current === now) return;
       shown.current = now;
       showOnWidget(props);
     });
     return () => {
       over = true;
     };
-  }, [copy, view, changes, changesKept, tapped]);
+  }, [copy, changes, changesKept, tapped, push, woken]);
 
   // its photos belong to the change now, not a draft
   const keepPhotos = (change) => {

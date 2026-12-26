@@ -1,6 +1,7 @@
 // The check-in widget's rules (src/widget/CheckIn.js draws it, on the Home Screen and in CarPlay). A widget can't run the app's
 // code, so the app hands it the steps ahead, worked out with the same rules as the step picker, and the widget only picks from
-// them. Its taps wait in the widget until the app is next open, and come back here as ordinary check-ins (kind "move").
+// them. Its check-in waits in the widget until the app is next open, and comes back here as an ordinary one (kind "move"), marked
+// with its tap's time (`widget`). Until that's pushed, the widget still holds it, and can swap it for another step or undo it.
 import { applyAllBoth, applyBoth } from "./deskChanges.js";
 import { commitMessage } from "./changes.js";
 import { parseDesk, postedStage } from "./deskFile.js";
@@ -65,17 +66,20 @@ export function stepsAhead(head, entries, count = STEPS_AHEAD) {
 
 /**
  * What the widget shows. No nulls in it: iOS can't keep them with the widget.
- * @param {{ parsed: object, deskEntries: object[] }} view The files, with the waiting changes in them.
- * @param {number} waiting How many changes are waiting to be pushed.
+ * @param {{ parsed: object, deskEntries: object[] }} view The files, with the waiting changes in them, but not the pick.
+ * @param {number} waiting How many changes are waiting to be pushed, without the pick.
+ * @param {{ step: number, span: number, stage: string, tapped: number }} [pick] The check-in the widget can still change.
  */
-export function widgetProps({ parsed, deskEntries }, waiting) {
+export function widgetProps({ parsed, deskEntries }, waiting, pick) {
   const head = headerOf(parsed);
   return {
     steps: stepsAhead(head, deskEntries),
     // the cycle in order, with the widget's words for each step: `name` on the small one, `label` on the medium
     stages: STAGES.map((stage) => ({ name: NAMES[stage], label: SHORT[stage] ?? STAGE_LABELS[stage] })),
     cast: CAST,
-    taps: [],
+    taps: pick ? [pick] : [],
+    // the check-in it was given: once it isn't in `taps` any more, it was swapped or undone on the widget
+    held: pick ? pick.tapped : 0,
     since: `${weekdayShort(head.updated)} ${clock(head.updated)}`,
     waiting,
   };
@@ -119,4 +123,53 @@ export function checkInsFrom(files, changes, taps) {
     ({ status, desk } = applyBoth({ status, desk, schedule: files.schedule }, change));
   });
   return checkIns;
+}
+
+/**
+ * What the widget shows for the files and the waiting changes. The check-in made on it last stays its to change until it's
+ * pushed, as long as nothing newer has been saved on top of it. One edited in the app isn't the widget's any more (its mark
+ * goes: replaceChangeIn).
+ * @param {{ status: string, desk: string, schedule: string }} files The Leash Log's copy.
+ * @param {object[]} changes The changes waiting on it.
+ * @param {string[]} sent The ids of the changes in a push that's under way.
+ */
+export function widgetPropsFor(files, changes, sent) {
+  const viewWith = (cs) => {
+    const { status, desk } = applyAllBoth(files, cs);
+    return { parsed: parseStatus(status), deskEntries: parseDesk(desk, files.schedule) };
+  };
+  const mine = changes.findLast((c) => c.widget && !sent.includes(c.id));
+  if (mine) {
+    const others = changes.filter((c) => c !== mine);
+    const view = viewWith(others);
+    const head = headerOf(view.parsed);
+    const step = stepsAhead(head, view.deskEntries).findIndex((s) => s.span === mine.span && s.stage === mine.stage);
+    if (step >= 0 && compareKeys(mine.time, head.updated) >= 0)
+      return widgetProps(view, others.length, { step, span: mine.span, stage: mine.stage, tapped: mine.widget });
+  }
+  return widgetProps(viewWith(changes), changes.length);
+}
+
+/**
+ * What was done on the widget since the app last looked, as what to do to the waiting changes; null when there's nothing.
+ * A check-in that's in a push under way stays: it's too late to change, so a step picked since goes on top of it.
+ * @param {{ status: string, desk: string, schedule: string }} files
+ * @param {object[]} changes
+ * @param {string[]} sent As for widgetPropsFor.
+ * @param {{ taps: object[], held: number }} kept What the widget has.
+ * @param {number} tapped The last tap taken.
+ * @returns {{ drop: string|null, add: Array<{ change: object, message: string }>, tapped: number }|null}
+ */
+export function takeFromWidget(files, changes, sent, { taps, held }, tapped) {
+  const gone = held && !taps.some((t) => t.tapped === held) ? changes.find((c) => c.widget === held) : null;
+  const drop = gone && !sent.includes(gone.id) ? gone.id : null;
+  const fresh = taps.filter((t) => t.tapped > tapped);
+  if (!drop && !fresh.length) return null;
+  const rest = changes.filter((c) => c.id !== drop);
+  const last = fresh.at(-1)?.tapped ?? tapped;
+  const add = checkInsFrom(files, rest, fresh).map(({ change, message }) => ({
+    change: { ...change, widget: last },
+    message,
+  }));
+  return { drop, add, tapped: last };
 }

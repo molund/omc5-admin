@@ -2,7 +2,8 @@
 // for each of the nine steps of its cycle. The function below is compiled apart from the app ("widget") and runs inside iOS's
 // widget process: it can use only its props and @expo/ui, nothing else from this file or the app. A tap runs its button's
 // onPress there, with the app closed, and what that returns is kept with the widget as its new props. The app gives it the
-// steps (lib/checkInWidget.js) and takes its taps (state/desk.js) whenever it's open.
+// steps (lib/checkInWidget.js) and takes its check-in (state/desk.js) whenever it's open. There's one check-in at a time, in
+// `taps`: until it's pushed, picking another step takes its place, and Undo takes it away.
 import { Button, HStack, Image, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
@@ -43,8 +44,9 @@ const CheckIn = (props, environment) => {
   const stages = props.stages ?? [];
   const taps = props.taps ?? [];
   const last = taps[taps.length - 1];
-  const at = last ? last.step : 0;
-  const here = steps[at];
+  // where the gantry is without the widget's check-in, which is what the buttons go by, and where it is with it
+  const base = steps[0];
+  const here = last ? steps[last.step] : base;
 
   if (!here || !stages.length)
     return (
@@ -55,33 +57,45 @@ const CheckIn = (props, environment) => {
     );
 
   // each button's target says where the gantry was when it was drawn, so a second tap on an old picture does nothing
-  const from = `${taps.length}:${here.span}:${here.stage}`;
-  const log = (step) => () => ({
-    taps: [...taps, { step, span: steps[step].span, stage: steps[step].stage, tapped: Date.now() }],
-  });
+  const from = `${base.span}:${base.stage}:${last ? last.tapped : 0}`;
+  // the step that's already picked keeps its time
+  const log = (step) => () =>
+    last && last.step === step
+      ? {}
+      : { taps: [{ step, span: steps[step].span, stage: steps[step].stage, tapped: Date.now() }] };
   const small = environment.widgetFamily === "systemSmall";
   // tinted, or on a see-through background, iOS draws every colour as one, so only see-through fills leave the words readable
   const tinted = !!environment.widgetRenderingMode && environment.widgetRenderingMode !== "fullColor";
 
-  // Every step of the cycle, always in the same place. From the step it's at on, they're this span's; the ones it has passed
-  // are the next span's. A step that can't be logged on its span (on a double girder one, say) is dimmed, with no button;
+  // Every step of the cycle, always in the same place, and the same step whatever is picked. From the step it's at on, they're
+  // this span's; the ones it has passed are the next span's. A step that can't be logged on its span (on a double girder one, say) is dimmed, with no button;
   // one left out for in-place casting says so.
-  const nextSpan = here.span + 1;
-  const arrivalOnly = steps[at + 1]?.span === nextSpan && here.number === 1;
+  const nextSpan = base.span + 1;
+  const arrivalOnly = steps[1]?.span === nextSpan && base.number === 1;
   const cell = ({ name, label }, i) => {
     const number = i + 1;
-    const span = number < here.number || (number === 1 && arrivalOnly) ? nextSpan : here.span;
-    const step = steps.findIndex((s, k) => k >= at && s.span === span && s.number === number);
-    const isNext = step === at + 1;
-    const color = isNext && !tinted ? c.onAccent : step === at ? c.accent : c.ink;
+    const span = number < base.number || (number === 1 && arrivalOnly) ? nextSpan : base.span;
+    const step = steps.findIndex((s) => s.span === span && s.number === number);
+    // the filled button: the step that's picked, or else the next one
+    const picked = !!last && step === last.step;
+    const filled = last ? picked : step === 1;
+    const color = filled && !tinted ? c.onAccent : step === 0 && !last ? c.accent : c.ink;
     const cast = step < 0 && (props.cast ?? []).includes(`${span}:${number}`);
-    const over = step === at ? "Now" : (step > at || cast) && span === nextSpan ? `Span ${span}` : "";
+    const over = picked
+      ? "Logged"
+      : step === 0
+        ? last
+          ? ""
+          : "Now"
+        : (step > 0 || cast) && span === nextSpan
+          ? `Span ${span}`
+          : "";
     const face = (
       <VStack
         spacing={0}
         modifiers={[
           frame({ maxWidth: Infinity, maxHeight: Infinity }),
-          background(tinted ? (isNext ? "#ffffff66" : "#ffffff26") : isNext ? c.accent : c.line),
+          background(tinted ? (filled ? "#ffffff66" : "#ffffff26") : filled ? c.accent : c.line),
           clipShape("roundedRectangle", 8),
           opacity(cast ? 0.6 : step < 0 ? 0.35 : 1),
         ]}
@@ -98,7 +112,7 @@ const CheckIn = (props, environment) => {
       <Button
         target={`log${number}:${from}`}
         onPress={log(step)}
-        modifiers={[buttonStyle("plain"), accessibilityLabel(`Log span ${span}, ${label}`)]}
+        modifiers={[buttonStyle("plain"), accessibilityLabel(`${picked ? "Logged" : "Log"} span ${span}, ${label}`)]}
       >
         {face}
       </Button>
@@ -115,7 +129,7 @@ const CheckIn = (props, environment) => {
   const undo = last ? (
     <Button
       target={`undo:${from}`}
-      onPress={() => ({ taps: taps.slice(0, -1) })}
+      onPress={() => ({ taps: [] })}
       modifiers={[buttonStyle("plain"), accessibilityLabel("Undo")]}
     >
       <Image
@@ -132,7 +146,7 @@ const CheckIn = (props, environment) => {
     const day = ["Sun", "Mon", "Tues", "Wed", "Thurs", "Fri", "Sat"][d.getUTCDay()];
     return `${day} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
   };
-  const waiting = (props.waiting ?? 0) + taps.length;
+  const waiting = (props.waiting ?? 0) + (last ? 1 : 0);
   return (
     <VStack alignment="leading" spacing={4} modifiers={whole}>
       <HStack spacing={8} modifiers={[frame({ height: 24 }), padding({ horizontal: 4 })]}>

@@ -1,15 +1,18 @@
-// The check-in widget, on the iPhone: what it shows, and the taps it has kept since the app was last open.
+// The check-in widget, on the iPhone: what it shows, and what was tapped on it since the app was last open.
 import checkIn from "../widget/CheckIn.js";
 
 export const HAS_WIDGET = true;
 
-/** @returns {Promise<Array<{ step: number, span: number, stage: string, tapped: number }>>} Oldest first. */
+/**
+ * @returns {Promise<{ taps: Array<{ step: number, span: number, stage: string, tapped: number }>, held: number }>} The check-in
+ *   on it, if any, and the one the app gave it (its `tapped`, or 0).
+ */
 export async function readTaps() {
   try {
     const [entry] = await checkIn.getTimeline();
-    return entry?.props?.taps ?? [];
+    return { taps: entry?.props?.taps ?? [], held: entry?.props?.held ?? 0 };
   } catch {
-    return [];
+    return { taps: [], held: 0 };
   }
 }
 

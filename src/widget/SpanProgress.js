@@ -1,7 +1,7 @@
-// The Span progress widget, for the Home Screen and CarPlay: how far through its cycle the Clayton Clipper is on its span, with the
-// latest check-ins on the bigger sizes. A companion to the check-in widget (CheckIn.js, whose comments say how a widget's
-// function is run), with nothing to tap: a tap opens the app. What it shows is lib/glance.js's.
-import { HStack, RoundedRectangle, Spacer, Text, VStack } from "@expo/ui/swift-ui";
+// The Span progress widget, for the Home Screen and CarPlay: the stage the Clayton Clipper is at, when each was first reported, and
+// the latest post's views, hearts and comments. A companion to the check-in widget (CheckIn.js, whose comments say how a
+// widget's function is run), with nothing to tap: a tap opens the app. What it shows is lib/glance.js's.
+import { Chart, HStack, Image, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   containerBackground,
@@ -10,14 +10,14 @@ import {
   frame,
   lineLimit,
   minimumScaleFactor,
-  opacity,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
 
 const SpanProgress = (props, environment) => {
   "widget";
-  // the app's colours (theme/tw.js): ink, mute, accent, panel and button-line
+  // the app's colours: ink, mute, accent, panel and button-line (theme/tw.js), and its completion donut's orange (lib/donut.js)
+  const orange = "#D4600A";
   const c =
     environment.colorScheme === "dark"
       ? { ink: "#e6eaed", mute: "#a3adb5", accent: "#6cb4f0", panel: "#1d2329", line: "#656c76" }
@@ -28,8 +28,10 @@ const SpanProgress = (props, environment) => {
     lineLimit(1),
     minimumScaleFactor(0.7),
   ];
+  const small = environment.widgetFamily === "systemSmall";
+  const large = environment.widgetFamily === "systemLarge";
   const whole = [
-    padding({ all: 14 }),
+    padding({ all: small ? 11 : 14 }),
     frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
     containerBackground(c.panel, "widget"),
   ];
@@ -41,57 +43,116 @@ const SpanProgress = (props, environment) => {
       </VStack>
     );
 
-  const small = environment.widgetFamily === "systemSmall";
-  const large = environment.widgetFamily === "systemLarge";
-  // a block for each step of the span: solid once it's reached, and a faint one still to come, so it isn't told by hue alone
-  const blocks = (height) => (
-    <HStack spacing={3} modifiers={[frame({ height }), accessibilityLabel(`Step ${props.done} of ${props.total}`)]}>
-      {Array.from({ length: props.total }, (_, i) => (
-        <RoundedRectangle
-          key={String(i)}
-          cornerRadius={3}
-          modifiers={[foregroundStyle(i < props.done ? c.accent : c.line), opacity(i < props.done ? 1 : 0.35)]}
-        />
+  // a ring of slices, each filled or faint
+  const ring = (slices, size, inner, inset, label) => (
+    <Chart
+      type="pie"
+      data={slices.map(({ y, on }, i) => ({ x: String(i), y, color: on ? orange : `${c.line}59` }))}
+      showGrid={false}
+      animate={false}
+      pieStyle={{ innerRadius: inner, angularInset: inset, opacity: 1 }}
+      modifiers={[frame({ width: size, height: size }), accessibilityLabel(label)]}
+    />
+  );
+  // the span's cycle: a slice for each of its stages, filled once it's reached, and how many
+  const donut = (size, words) => (
+    <ZStack>
+      {ring(
+        Array.from({ length: props.total }, (_, i) => ({ y: 1, on: i < props.done })),
+        size,
+        0.66,
+        props.total > 1 ? 1 : 0,
+        `Stage ${props.done} of ${props.total}`,
+      )}
+      <Text modifiers={text(words, "semibold", c.ink)}>{`${props.done}/${props.total}`}</Text>
+    </ZStack>
+  );
+  // how far through a stage a check-in said it was, as in the app
+  const completion = (percent, size) =>
+    percent >= 0
+      ? ring(
+          [
+            { y: percent, on: true },
+            { y: 100 - percent, on: false },
+          ],
+          size,
+          0.45,
+          0,
+          `${percent}% complete`,
+        )
+      : null;
+
+  // what it's at, since it was first reported
+  const heading = (span, step, since) => (
+    <VStack alignment="leading" spacing={0}>
+      <Text modifiers={text(span, "bold", c.ink)}>{`Span ${props.span}`}</Text>
+      <HStack spacing={4}>
+        <Text modifiers={text(step, "semibold", c.accent)}>{props.step}</Text>
+        {completion(props.percent, step)}
+      </HStack>
+      <Text modifiers={text(since, "regular", c.mute)}>{props.since}</Text>
+    </VStack>
+  );
+  // the stages before it, each when it was first reported, newest first
+  const log = (rows, size) => (
+    <VStack spacing={0} modifiers={[frame({ maxHeight: Infinity })]}>
+      {(props.log ?? []).slice(0, rows).map(({ span, step, when, percent }, i) => (
+        <HStack key={String(i)} spacing={small ? 3 : large ? 8 : 6} modifiers={[frame({ maxHeight: Infinity })]}>
+          <Text modifiers={text(size, "semibold", c.mute)}>{String(span)}</Text>
+          <Text modifiers={text(size, "medium", c.ink)}>{step}</Text>
+          {completion(percent, size)}
+          <Spacer minLength={2} />
+          <Text modifiers={text(size, "regular", c.mute)}>{when}</Text>
+        </HStack>
       ))}
+    </VStack>
+  );
+  // the latest post's counts, once they've come
+  const short = (n) => (n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 9950 ? 1 : 0)}K`);
+  const stat = (icon, n, name) => (
+    <HStack spacing={3} modifiers={[accessibilityLabel(`${n} ${name}`)]}>
+      <Image systemName={icon} modifiers={[font({ size: small ? 9 : 12 }), foregroundStyle(c.mute)]} />
+      <Text modifiers={text(small ? 10 : 12, "semibold", c.ink)}>{short(n)}</Text>
     </HStack>
   );
-  const next = props.next ? `Next: ${props.next}` : "";
+  const stats = props.stats ? (
+    <HStack spacing={small ? 10 : 12}>
+      {small ? null : <Text modifiers={text(12, "regular", c.mute)}>Latest post</Text>}
+      {small ? null : <Spacer minLength={2} />}
+      {stat("eye", props.stats.views, "views")}
+      {stat("heart", props.stats.hearts, "hearts")}
+      {stat("bubble.left", props.stats.comments, "comments")}
+    </HStack>
+  ) : null;
 
-  if (small)
+  if (small || large)
     return (
-      <VStack alignment="leading" spacing={2} modifiers={whole}>
-        <Text modifiers={text(24, "bold", c.ink)}>{`Span ${props.span}`}</Text>
-        <Text modifiers={text(14, "semibold", c.accent)}>{props.step}</Text>
-        <Text modifiers={text(11, "regular", c.mute)}>{props.since}</Text>
-        <Spacer minLength={4} />
-        {blocks(16)}
-        <Text modifiers={[...text(11, "regular", c.mute), padding({ top: 4 })]}>{next}</Text>
+      <VStack alignment="leading" spacing={small ? 5 : 10} modifiers={whole}>
+        <HStack alignment="top" spacing={4}>
+          {small ? heading(19, 12, 9) : heading(28, 17, 13)}
+          <Spacer minLength={2} />
+          {small ? donut(42, 11) : donut(76, 18)}
+        </HStack>
+        {small ? log(4, 8.5) : log(9, 13)}
+        {stats}
       </VStack>
     );
-
-  // the latest check-ins, newest first
-  const rows = (props.recent ?? []).slice(0, large ? 7 : 3).map(({ span, step, day, time }, i) => (
-    <HStack key={String(i)} spacing={10} modifiers={[frame({ maxHeight: Infinity })]}>
-      <Text modifiers={text(large ? 14 : 12, "semibold", c.mute)}>{String(span)}</Text>
-      <Text modifiers={text(large ? 14 : 12, "medium", c.ink)}>{step}</Text>
-      <Spacer minLength={4} />
-      <Text modifiers={text(large ? 13 : 12, "regular", c.mute)}>{`${day}, ${time}`}</Text>
-    </HStack>
-  ));
   return (
-    <VStack alignment="leading" spacing={large ? 8 : 6} modifiers={whole}>
-      <HStack alignment="firstTextBaseline" spacing={8}>
-        <Text modifiers={text(large ? 26 : 20, "bold", c.ink)}>{`Span ${props.span}`}</Text>
-        <Text modifiers={text(large ? 16 : 14, "semibold", c.accent)}>{props.step}</Text>
+    <HStack alignment="top" spacing={16} modifiers={whole}>
+      <VStack
+        alignment="leading"
+        spacing={0}
+        modifiers={[frame({ width: 104, maxHeight: Infinity, alignment: "topLeading" })]}
+      >
+        {heading(20, 13, 11)}
         <Spacer minLength={4} />
-        <Text modifiers={text(12, "regular", c.mute)}>{props.since}</Text>
-      </HStack>
-      {blocks(large ? 20 : 14)}
-      {large ? <Text modifiers={text(13, "regular", c.mute)}>{next}</Text> : null}
-      <VStack spacing={0} modifiers={[frame({ maxHeight: Infinity })]}>
-        {rows}
+        {donut(60, 15)}
       </VStack>
-    </VStack>
+      <VStack alignment="leading" spacing={6}>
+        {log(5, 11)}
+        {stats}
+      </VStack>
+    </HStack>
   );
 };
 

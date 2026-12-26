@@ -4,6 +4,7 @@
 import { applyAllBoth } from "./deskChanges.js";
 import { checkInsFrom, widgetPropsFor } from "./checkInWidget.js";
 import { EMPTY_DESK } from "./deskFile.js";
+import { statsFor, withStats } from "./postStats.js";
 import { SCHEDULE_FILE } from "./scheduleFile.js";
 import { headerOf, parseStatus } from "./statusFile.js";
 import { compareKeys } from "./time.js";
@@ -15,11 +16,22 @@ const LOST = "Push didn't land, see app";
 
 /**
  * @param {object} props What the widget has.
- * @returns {Promise<object>} What to change in its props: nothing when main hasn't moved, or can't be reached.
+ * @returns {Promise<object>} What to change in its props: nothing when main and the latest post's counts haven't moved, or
+ *   can't be reached.
  */
 export async function refreshed(props) {
   // before the app has first been opened, and while the widget pushes
   if (!props.steps?.length || Date.now() - (props.pushing ?? 0) < 60 * 1000) return {};
+  const change = await caughtUp(props);
+  const glance = change.glance ?? props.glance;
+  if (!glance?.post) return change;
+  const stats = await statsFor(glance.post).catch(() => props.glance?.stats);
+  const counted = withStats(glance, stats);
+  return change.glance || JSON.stringify(counted) !== JSON.stringify(glance) ? { ...change, glance: counted } : change;
+}
+
+/** The same, for main alone. */
+async function caughtUp(props) {
   let commit, files;
   const pushed = JSON.parse(props.pushed || "[]");
   try {

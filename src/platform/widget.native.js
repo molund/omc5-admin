@@ -8,14 +8,15 @@ export const HAS_WIDGET = true;
 
 /**
  * @returns {Promise<{ taps: Array<{ step: number, span: number, stage: string, tapped: number }>, held: number, paged: boolean,
- *   pushed: string, pushing: number }>} The check-in on it, if any, the one the app gave it (its `tapped`, or 0), whether it's been
- *   paged since, what it has pushed since, and when a push of its own that's under way began.
+ *   pushed: string, pushing: number, stats?: object }>} The check-in on it, if any, the one the app gave it (its `tapped`, or 0), whether it's been
+ *   paged since, what it has pushed since, when a push of its own that's under way began, and the latest post's counts
+ *   (lib/postStats.js), if it has any.
  */
 export async function readTaps() {
   try {
     const [entry] = await checkIn.getTimeline();
-    const { taps = [], held = 0, row, pushed = "", pushing = 0 } = entry?.props ?? {};
-    return { taps, held, paged: row >= 0, pushed, pushing };
+    const { taps = [], held = 0, row, pushed = "", pushing = 0, glance } = entry?.props ?? {};
+    return { taps, held, paged: row >= 0, pushed, pushing, stats: glance?.stats };
   } catch {
     return { taps: [], held: 0, paged: false, pushed: "", pushing: 0 };
   }

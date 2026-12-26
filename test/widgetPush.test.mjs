@@ -88,16 +88,21 @@ function gitHub({ desk = null, runs = [], down = false, status = 200 } = {}) {
 const push = async (props, gh, token = "github_pat_x") => ({ ...props, ...(await call("run", props, token, gh.send)) });
 
 /** iOS loads the widget again, with main at these files. */
-async function refresh(props, main, { commit = "a".repeat(40), down = false } = {}) {
+async function refresh(props, main, { commit = "a".repeat(40), down = false, counts = [120, 7, 3] } = {}) {
   const asked = [];
   const names = { "status.yaml": "status", "gantry-cycles.yaml": "desk", "shift-schedule.yaml": "schedule" };
   const send = (request, answer) =>
     setImmediate(() => {
-      const { url, headers } = JSON.parse(request);
+      const { url, headers, body } = JSON.parse(request);
       asked.push(url);
       assert.ok(!headers.Authorization, "no token");
       if (down) return answer(0, "offline");
       if (url.includes("/info/refs")) return answer(200, `003d${commit} refs/heads/main\n`);
+      // the latest post's counts, from the site's own servers
+      if (url === "https://comments.olund.ca/hearts/counts")
+        return counts ? answer(200, JSON.stringify({ views: [counts[0]], hearts: [counts[1]] })) : answer(500, "");
+      if (url === "https://comments.olund.ca/api/v1/counts?site=trackside")
+        return counts ? answer(200, JSON.stringify([{ url: JSON.parse(body)[0], count: counts[2] }])) : answer(500, "");
       assert.ok(url.startsWith(`https://raw.githubusercontent.com/molund/omc5/${commit}/`), url);
       answer(200, main[names[url.split("/").pop()]]);
     });
@@ -227,9 +232,27 @@ test("loading it again catches up with a check-in made somewhere else", async ()
   assert.notEqual(after.log, props.log, "the velocity's too");
   assert.deepEqual([after.row, after.note, after.push], [-1, "", "yes"]);
   assert.doesNotMatch(JSON.stringify({ ...after.change, log: "" }), /null/);
-  // main hasn't moved since: one small request, and nothing to change
+  // main hasn't moved since: one small request for it, two for the counts, and nothing to change
   const again = await refresh(after, mainAfter(1));
-  assert.deepEqual([again.change, again.asked.length], [{}, 1]);
+  assert.deepEqual([again.change, again.asked.length], [{}, 3]);
+});
+
+test("the latest post's counts come with each refresh, and stay when they can't be fetched or a check-in is pushed", async () => {
+  const props = widgetPropsFor(files, [], [], true);
+  assert.equal(props.glance.stats, undefined);
+  const first = await refresh(props, files);
+  const stats = { slug: props.glance.post, views: 120, hearts: 7, comments: 3 };
+  assert.deepEqual(first.glance.stats, stats);
+  // they've moved, and main hasn't
+  const more = await refresh(first, files, { counts: [121, 8, 3] });
+  assert.deepEqual([Object.keys(more.change), more.glance.stats.views], [["glance"], 121]);
+  assert.deepEqual((await refresh(more, files, { counts: null })).change, {});
+  // main has moved, and they can't be fetched
+  assert.deepEqual((await refresh(first, mainAfter(1), { counts: null })).glance.stats, stats);
+  const { span, stage } = props.steps[1];
+  const tapped = start + 2 * HOUR;
+  const pushed = await push({ ...first, taps: [{ step: 1, span, stage, tapped }], pushing: 1 }, gitHub());
+  assert.deepEqual([pushed.note, pushed.glance.stats], ["Pushed", stats]);
 });
 
 test("with no signal, before the app has been opened, or while it pushes, nothing changes", async () => {

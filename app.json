@@ -54,7 +54,7 @@
             {
               "name": "SpanProgress",
               "displayName": "Span progress",
-              "description": "How far the Clayton Clipper is through its span, and the latest check-ins.",
+              "description": "The Clayton Clipper's stage, when each was first reported, and the latest post's views, hearts and comments.",
               "ios": {
                 "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"],
                 "contentMarginsDisabled": true,

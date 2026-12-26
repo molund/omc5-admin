@@ -4,6 +4,7 @@
 import { applyBoth } from "./deskChanges.js";
 import { checkInsFrom, widgetProps } from "./checkInWidget.js";
 import { parseDesk } from "./deskFile.js";
+import { withStats } from "./postStats.js";
 import { parseStatus } from "./statusFile.js";
 import { refreshed } from "./widgetRefresh.js";
 import { filesAt, pushChanges, stillLanding } from "../services/github.js";
@@ -38,12 +39,12 @@ export async function pushCheckIn(props, token) {
     const [checkIn] = checkInsFrom(files, [], [pick]);
     const done = { pushing: 0, failed: "", push: props.push };
     // it's there already: pushed from somewhere else, or by an earlier try whose answer was lost
-    if (!checkIn) return { ...widgetProps(view(files), props.waiting ?? 0), ...done, row: 0, note: "Already logged" };
+    if (!checkIn) return { ...shown(files, props), ...done, row: 0, note: "Already logged" };
     const { change, message } = checkIn;
     const { head } = await pushChanges({ token, changes: [{ ...change, id: "widget", message }], photos: {}, onTop });
     const after = { ...files, ...applyBoth(files, change) };
     return {
-      ...widgetProps(view(after), props.waiting ?? 0),
+      ...shown(after, props),
       ...done,
       row: 0,
       note: "Pushed",
@@ -57,6 +58,12 @@ export async function pushCheckIn(props, token) {
     return { pushing: 0, failed: WORDS[e?.code] ?? "Didn't push, try again" };
   }
 }
+
+// what it shows with these files, keeping the post's counts until the next refresh
+const shown = (files, props) => {
+  const next = widgetProps(view(files), props.waiting ?? 0);
+  return { ...next, glance: withStats(next.glance, props.glance?.stats) };
+};
 
 /** Has fetch go through the native code's `send`. */
 function useFetch(send) {

@@ -11,6 +11,7 @@ import { EMPTY_DESK, parseDesk } from "../lib/deskFile.js";
 import { SCHEDULE_FILE } from "../lib/scheduleFile.js";
 import { replaceChangeIn } from "../lib/entries.js";
 import { pushedFromWidget, takeFromWidget, widgetPropsFor } from "../lib/checkInWidget.js";
+import { withStats } from "../lib/postStats.js";
 import { velocity } from "../lib/velocity.js";
 import { parseStatus } from "../lib/statusFile.js";
 import { tooNew } from "../lib/format.js";
@@ -221,7 +222,7 @@ export function DeskProvider({ children }) {
       const same = !kept.paged && kept.held === props.held && kept.taps.length === props.taps.length;
       if (same && shown.current === now) return;
       shown.current = now;
-      showOnWidget(props);
+      showOnWidget({ ...props, glance: withStats(props.glance, kept.stats) });
     });
     return () => {
       over = true;

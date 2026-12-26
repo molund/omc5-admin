@@ -143,7 +143,7 @@ final class LeashLogPush: @unchecked Sendable {
           url.scheme == "https", let host = url.host,
           // the token goes to GitHub's API and nowhere else
           host == "api.github.com" ||
-            (["github.com", "raw.githubusercontent.com"].contains(host) && headers["Authorization"] == nil) else {
+            (["github.com", "raw.githubusercontent.com", "comments.olund.ca"].contains(host) && headers["Authorization"] == nil) else {
       answer.call(withArguments: [0, "Not sent"])
       return
     }

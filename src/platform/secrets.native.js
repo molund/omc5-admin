@@ -1,5 +1,6 @@
 // The GitHub token on the phone: in the iPhone's Keychain (expo-secure-store), on this device only (not in iCloud Keychain
-// or backups, and not readable while the phone is locked). It's saved so that reading it needs Face ID, so every push asks.
+// or backups, and not readable while the phone is locked). It's saved so that reading it needs Face ID, so every push
+// from the app asks. The check-in widget can have a copy that doesn't (below).
 // The token never goes anywhere else: not in the Leash Log's storage, the code or an error message. What the Leash Log shows about it
 // (its last four characters and when it expires) is kept apart, in storage.native.js, and needs no Face ID.
 import * as SecureStore from "expo-secure-store";
@@ -30,6 +31,24 @@ export async function readToken(reason) {
 
 export async function removeToken() {
   await SecureStore.deleteItemAsync(KEY, OPTIONS);
+}
+
+// The check-in widget's own copy of the token, when it's allowed to push (Settings): without Face ID, which a widget can't ask
+// for, and readable while the phone is locked, as it is in the car, once it has been unlocked since it was started. It's on this
+// device only, and shared with the widget through their app group. scripts/widgetPush.swift reads it, by the same names.
+const WIDGET_KEY = "github-token-widget";
+const WIDGET_OPTIONS = {
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+  keychainService: "leash-log-widget",
+  accessGroup: "group.ca.olund.statusdesk",
+};
+
+export async function saveWidgetToken(token) {
+  await SecureStore.setItemAsync(WIDGET_KEY, token, WIDGET_OPTIONS);
+}
+
+export async function removeWidgetToken() {
+  await SecureStore.deleteItemAsync(WIDGET_KEY, WIDGET_OPTIONS);
 }
 
 // The OpenRouter key (services/openrouter.js), beside it in the Keychain, on this device only, but without Face ID: asking a

@@ -1,5 +1,5 @@
 // Push on the phone: Face ID, then the token from the Keychain, then the changes to GitHub (services/github.js).
-import { readToken } from "../platform/secrets";
+import { readToken, removeWidgetToken } from "../platform/secrets";
 import { GitHubError, followWith, pushChanges } from "./github.js";
 
 /**
@@ -20,6 +20,7 @@ export async function pushFromPhone({ changes, photos, tokenInfo, setTokenInfo, 
     throw new GitHubError("face_id", "Face ID didn't confirm it's you, so nothing was pushed.", e?.message ?? "");
   }
   if (!token) {
+    await removeWidgetToken().catch(() => {});
     setTokenInfo(null);
     throw needsSettings(
       "token_gone",

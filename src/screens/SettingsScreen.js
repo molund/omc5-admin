@@ -5,7 +5,16 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTw } from "../theme/tw.js";
 import { useDesk } from "../state/desk.js";
-import { canKeepToken, removeAIKey, removeToken, saveAIKey, saveToken } from "../platform/secrets";
+import {
+  canKeepToken,
+  readToken,
+  removeAIKey,
+  removeToken,
+  removeWidgetToken,
+  saveAIKey,
+  saveToken,
+  saveWidgetToken,
+} from "../platform/secrets";
 import { BRANCH, checkToken, NEW_TOKEN_URL, REPO_NAME, AUTHOR } from "../services/github.js";
 import { checkKey, MODELS, NEW_KEY_URL, priceText } from "../services/openrouter.js";
 import { cachedPrices, refreshPrices } from "../services/modelPrices.js";
@@ -38,7 +47,10 @@ function TokenForm({ onSaved, onCancel }) {
     try {
       const info = await checkToken(value);
       await saveToken(value.trim());
-      desk.setTokenInfo({ ...info, rejected: false });
+      // the check-in widget goes on pushing, with the new one
+      const widget = !!desk.tokenInfo?.widget;
+      if (widget) await saveWidgetToken(value.trim());
+      desk.setTokenInfo({ ...info, rejected: false, widget });
       setValue("");
       onSaved?.();
     } catch (e) {
@@ -77,6 +89,51 @@ function TokenForm({ onSaved, onCancel }) {
   );
 }
 
+/** Whether the check-in widget may push by itself, with its own copy of the token. */
+function WidgetPush({ info }) {
+  const { tw } = useTw();
+  const desk = useDesk();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function change() {
+    setBusy(true);
+    setError(null);
+    try {
+      if (info.widget) await removeWidgetToken();
+      else {
+        const token = await readToken("Let the check-in widget push without Face ID");
+        if (!token) throw new Error("The token isn't in the Keychain any more. Replace it first.");
+        await saveWidgetToken(token);
+      }
+      desk.setTokenInfo((t) => t && { ...t, widget: !info.widget });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Body small mute>
+        {info.widget
+          ? "The check-in widget pushes its check-in without Face ID, even with the phone locked. It has its own copy of the token."
+          : "The check-in widget can push its check-in without Face ID, even with the phone locked, as in the car."}
+      </Body>
+      {error && <Notice tone="problem">{error.message}</Notice>}
+      <Row style={tw`justify-start`}>
+        <Button
+          small
+          title={info.widget ? "Stop the widget pushing" : "Let the widget push"}
+          disabled={busy}
+          onPress={change}
+        />
+      </Row>
+    </>
+  );
+}
+
 function SavedToken({ info }) {
   const { tw, colors } = useTw();
   const desk = useDesk();
@@ -102,7 +159,7 @@ function SavedToken({ info }) {
       </Body>
       {!info.expiresAt && <Notice>This token never expires. A token with an expiry date is safer.</Notice>}
       <Body small mute>
-        Kept in this iPhone's Keychain, on this device only. Push asks for Face ID each time.
+        Kept in this iPhone's Keychain, on this device only. Push here asks for Face ID each time.
       </Body>
       {removing ? (
         <View style={tw`gap-2 rounded-md bg-bg p-2.5`}>
@@ -115,6 +172,7 @@ function SavedToken({ info }) {
               title="Remove"
               onPress={async () => {
                 await removeToken().catch(() => {});
+                await removeWidgetToken().catch(() => {});
                 desk.setTokenInfo(null);
                 setRemoving(false);
               }}
@@ -127,6 +185,7 @@ function SavedToken({ info }) {
           <Button small kind="danger" title="Remove" onPress={() => setRemoving(true)} />
         </Row>
       )}
+      <WidgetPush info={info} />
     </>
   );
 }

@@ -6,10 +6,11 @@
   "type": "module",
   "scripts": {
     "start": "expo start",
-    "ios": "npm run widget-velocity && expo prebuild --platform ios --no-clean && expo run:ios",
-    "release": "npm run widget-velocity && expo prebuild --platform ios --no-clean && expo run:ios --configuration Release --device",
+    "ios": "npm run widget-velocity && npm run widget-push && expo prebuild --platform ios --no-clean && expo run:ios",
+    "release": "npm run widget-velocity && npm run widget-push && expo prebuild --platform ios --no-clean && expo run:ios --configuration Release --device",
     "sign": "xcodebuild -workspace ios/*.xcworkspace -scheme \"$(basename ios/*.xcworkspace .xcworkspace)\" -configuration Release -destination generic/platform=iOS -allowProvisioningUpdates -quiet build",
     "widget-velocity": "node scripts/widget-velocity.mjs",
+    "widget-push": "node scripts/widget-push.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.mjs",
     "format": "prettier --write .",

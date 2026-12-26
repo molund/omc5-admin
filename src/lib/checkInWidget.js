@@ -135,8 +135,17 @@ export function checkInsFrom(files, changes, taps) {
  * @param {{ status: string, desk: string, schedule: string }} files The Leash Log's copy.
  * @param {object[]} changes The changes waiting on it.
  * @param {string[]} sent The ids of the changes in a push that's under way.
+ * @param {boolean} [canPush] Whether it may push without Face ID (Settings). Its `push` is then "yes", or "app" while something
+ *   else has to be pushed from the app first; "" when it may not.
  */
-export function widgetPropsFor(files, changes, sent) {
+export function widgetPropsFor(files, changes, sent, canPush = false) {
+  // it pushes its own check-in alone, so not while something waiting in the app says where the gantry is: that goes first
+  const headWith = (cs) => {
+    const { span, complete, updated } = headerOf(parseStatus(applyAllBoth(files, cs).status));
+    return `${span} ${complete} ${updated}`;
+  };
+  const push = (others) =>
+    !canPush ? "" : headWith(others) === headWith(others.filter((c) => sent.includes(c.id))) ? "yes" : "app";
   const viewWith = (cs) => {
     const { status, desk } = applyAllBoth(files, cs);
     return { parsed: parseStatus(status), deskEntries: parseDesk(desk, files.schedule) };
@@ -148,9 +157,12 @@ export function widgetPropsFor(files, changes, sent) {
     const head = headerOf(view.parsed);
     const step = stepsAhead(head, view.deskEntries).findIndex((s) => s.span === mine.span && s.stage === mine.stage);
     if (step >= 0 && compareKeys(mine.time, head.updated) >= 0)
-      return widgetProps(view, others.length, { step, span: mine.span, stage: mine.stage, tapped: mine.widget });
+      return {
+        ...widgetProps(view, others.length, { step, span: mine.span, stage: mine.stage, tapped: mine.widget }),
+        push: push(others),
+      };
   }
-  return widgetProps(viewWith(changes), changes.length);
+  return { ...widgetProps(viewWith(changes), changes.length), push: push(changes) };
 }
 
 /**
@@ -175,4 +187,25 @@ export function takeFromWidget(files, changes, sent, { taps, held }, tapped) {
     message,
   }));
   return { drop, add, tapped: last };
+}
+
+/**
+ * What the widget pushed since the app last looked (lib/widgetPush.js), as what to do to the waiting changes, so that the app
+ * follows it like a push of its own; null when there's nothing. One that's already in the files has landed.
+ * @param {{ status: string, desk: string, schedule: string }} files
+ * @param {object[]} changes
+ * @param {string} pushed The widget's `pushed`.
+ * @param {number} seen The last push taken.
+ * @returns {{ drop: string[], add: Array<{ change: object, message: string }>, head: string, at: number }|null}
+ */
+export function pushedFromWidget(files, changes, pushed, seen) {
+  const fresh = JSON.parse(pushed || "[]").filter((p) => p.at > seen);
+  if (!fresh.length) return null;
+  const { head, at } = fresh.at(-1);
+  // the app may have had the check-in waiting too
+  const drop = changes.filter((c) => c.widget && fresh.some((p) => p.tapped === c.widget)).map((c) => c.id);
+  const add = fresh
+    .filter(({ change, tapped }) => checkInsFrom(files, [], [{ ...change, tapped }]).length)
+    .map(({ change, message, tapped }) => ({ change: { ...change, widget: tapped }, message }));
+  return { drop, add, head, at };
 }

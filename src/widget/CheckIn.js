@@ -53,6 +53,8 @@ const CheckIn = (props, environment) => {
   const stages = props.stages ?? [];
   const taps = props.taps ?? [];
   const last = taps[taps.length - 1];
+  // a push of its own that's under way; one that never answered is over after a minute
+  const pushing = !!props.pushing && Date.now() - props.pushing < 60000;
   // where the gantry is without the widget's check-in, which is what the buttons go by, and where it is with it
   const base = steps[0];
   const here = last ? steps[last.step] : base;
@@ -89,11 +91,17 @@ const CheckIn = (props, environment) => {
   const start = Math.min(lastStart, props.row ?? Math.max(0, pickedRow - (pickedRow % 2)));
   const showing = rows.slice(start, start + 2);
 
+  // what the last push came to goes with the next tap
+  const heard = { failed: "", note: "" };
   // the step that's already picked keeps its time
   const log = (step) => () =>
     last && last.step === step
       ? {}
-      : { taps: [{ step, span: steps[step].span, stage: steps[step].stage, tapped: Date.now() }], row: start };
+      : {
+          ...heard,
+          taps: [{ step, span: steps[step].span, stage: steps[step].stage, tapped: Date.now() }],
+          row: start,
+        };
   const cell = (span, number) => {
     const { name, label } = stages[number - 1];
     const step = steps.findIndex((s) => s.span === span && s.number === number);
@@ -138,7 +146,7 @@ const CheckIn = (props, environment) => {
       </VStack>
     );
     const key = String(number);
-    return step < 0 ? (
+    return step < 0 || pushing ? (
       <HStack key={key}>{face}</HStack>
     ) : (
       <Button
@@ -188,24 +196,54 @@ const CheckIn = (props, environment) => {
       </Button>
     );
   };
+  // Push, beside them while a step is picked, if it may (Settings): the native code (scripts/widgetPush.swift) pushes when
+  // `pushing` is set
+  const pushFace = (words, on) => (
+    <HStack
+      modifiers={[
+        frame({ maxWidth: Infinity, maxHeight: Infinity }),
+        background(tinted ? "#ffffff26" : on ? c.accent : c.line),
+        clipShape("roundedRectangle", 8),
+        opacity(on ? 1 : 0.6),
+      ]}
+    >
+      <Text modifiers={text(small ? 11 : 12, "semibold", on && !tinted ? c.panel : c.ink)}>{words}</Text>
+    </HStack>
+  );
+  const push =
+    !last || !props.push ? null : pushing ? (
+      pushFace("Pushing…", false)
+    ) : props.push === "app" ? (
+      pushFace("Push in app", false)
+    ) : (
+      <Button
+        target={`push:${from}`}
+        onPress={() => ({ ...heard, pushing: Date.now() })}
+        modifiers={[buttonStyle("plain"), accessibilityLabel("Push to GitHub")]}
+      >
+        {pushFace("Push", true)}
+      </Button>
+    );
   const pager = (
     <HStack spacing={4} modifiers={[frame({ height: 22 })]}>
       {page("back", "chevron.up", "Earlier steps", Math.max(0, start - (start % 2 || 2)))}
       {page("on", "chevron.down", "Later steps", Math.min(lastStart, start + 2))}
+      {push}
     </HStack>
   );
-  const undo = last ? (
-    <Button
-      target={`undo:${from}`}
-      onPress={() => ({ taps: [], row: start })}
-      modifiers={[buttonStyle("plain"), accessibilityLabel("Undo")]}
-    >
-      <Image
-        systemName="arrow.uturn.backward.circle.fill"
-        modifiers={[font({ size: 22 }), foregroundStyle(c.accent), frame({ width: small ? 24 : 32, height: 24 })]}
-      />
-    </Button>
-  ) : null;
+  const undo =
+    last && !pushing ? (
+      <Button
+        target={`undo:${from}`}
+        onPress={() => ({ ...heard, taps: [], row: start })}
+        modifiers={[buttonStyle("plain"), accessibilityLabel("Undo")]}
+      >
+        <Image
+          systemName="arrow.uturn.backward.circle.fill"
+          modifiers={[font({ size: 22 }), foregroundStyle(c.accent), frame({ width: small ? 24 : 32, height: 24 })]}
+        />
+      </Button>
+    ) : null;
 
   // a tap's time, as its check-in will have it: BC time, UTC−7 all year, to the nearest quarter hour
   const when = (ms) => {
@@ -214,9 +252,11 @@ const CheckIn = (props, environment) => {
     const day = ["Sun", "Mon", "Tues", "Wed", "Thurs", "Fri", "Sat"][d.getUTCDay()];
     return `${day} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
   };
-  const time = last ? when(last.tapped) : (props.since ?? "");
+  const since = last ? when(last.tapped) : (props.since ?? "");
+  // or what the last push came to
+  const time = props.failed && last ? props.failed : props.note && !last ? `${props.note} · ${since}` : since;
   // "Thu 11:15 AM" for "Thurs 11:15 AM", to fit beside Undo on the small one
-  const shortDay = (t) => t.replace(/^(Tue|Thu)[a-z]+/, "$1");
+  const shortDay = (t) => t.replace(/\b(Tue|Thu)[a-z]+/, "$1");
   const waiting = (props.waiting ?? 0) + (last ? 1 : 0);
   // the velocity as it is, or, in blue, as it will be with the check-in that's picked
   let spansPerWeek = "";

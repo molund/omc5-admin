@@ -10,7 +10,7 @@ import { applyAllBoth, applyBoth } from "../lib/deskChanges.js";
 import { EMPTY_DESK, parseDesk } from "../lib/deskFile.js";
 import { SCHEDULE_FILE } from "../lib/scheduleFile.js";
 import { replaceChangeIn } from "../lib/entries.js";
-import { takeFromWidget, widgetPropsFor } from "../lib/checkInWidget.js";
+import { pushedFromWidget, takeFromWidget, widgetPropsFor } from "../lib/checkInWidget.js";
 import { velocity } from "../lib/velocity.js";
 import { parseStatus } from "../lib/statusFile.js";
 import { tooNew } from "../lib/format.js";
@@ -167,8 +167,10 @@ export function DeskProvider({ children }) {
   // The check-in widget (widget/CheckIn.js). As soon as the app is on screen, and whenever the copy is read or the waiting
   // changes change, what was done on it is done to them: a new check-in joins them, and one that was swapped or undone there
   // goes. Then it's shown where things stand. `tapped` is the last tap taken, kept with the changes, so a tap is never taken
-  // twice. Drafts are left as they are.
+  // twice. Drafts are left as they are. What the widget pushed itself (lib/widgetPush.js) is followed like a push from here;
+  // `widget-pushed` is the last one taken.
   const [tapped, setTapped] = usePersisted("widget-tapped", 0);
+  const [widgetPushed, setWidgetPushed] = usePersisted("widget-pushed", 0);
   const [woken, setWoken] = useState(0);
   const shown = useRef(null);
   useEffect(() => {
@@ -183,6 +185,28 @@ export function DeskProvider({ children }) {
       if (over) return;
       const files = { status: copy.text, desk: copy.desk ?? EMPTY_DESK, schedule: copy.schedule ?? "" };
       const sent = push && !push.landed && !push.failed ? (push.ids ?? []) : [];
+      const went = pushedFromWidget(files, changes, kept.pushed, widgetPushed);
+      if (went) {
+        const savedAt = new Date().toISOString();
+        const added = went.add.map((c) => ({ ...c.change, id: newId(), message: c.message, savedAt }));
+        setWidgetPushed(went.at);
+        setTapped((t) => Math.max(t, ...went.add.map((c) => c.change.widget)));
+        setChanges((cs) => [...cs.filter((c) => !went.drop.includes(c.id)), ...added]);
+        // it went on top of a push from here that was still landing, so its landing lands both
+        const ids = [...sent.filter((id) => !went.drop.includes(id)), ...added.map((c) => c.id)];
+        if (ids.length)
+          setPush({
+            kind: "push",
+            via: "github",
+            head: went.head,
+            ids,
+            skipped: [],
+            requestedAt: new Date(went.at).toISOString(),
+          });
+        return;
+      }
+      // its push is under way: what comes of it shows the next time the app looks
+      if (Date.now() - kept.pushing < 60 * 1000) return;
       const taken = takeFromWidget(files, changes, sent, kept, tapped);
       if (taken) {
         const savedAt = new Date().toISOString();
@@ -191,7 +215,7 @@ export function DeskProvider({ children }) {
         setChanges((cs) => [...cs.filter((c) => c.id !== taken.drop), ...added]);
         return;
       }
-      const props = widgetPropsFor(files, changes, sent);
+      const props = widgetPropsFor(files, changes, sent, !!tokenInfo?.widget);
       const now = JSON.stringify(props);
       // showing it again also puts it back on its first page
       const same = !kept.paged && kept.held === props.held && kept.taps.length === props.taps.length;
@@ -202,7 +226,7 @@ export function DeskProvider({ children }) {
     return () => {
       over = true;
     };
-  }, [copy, changes, changesKept, tapped, push, woken]);
+  }, [copy, changes, changesKept, tapped, widgetPushed, push, woken, tokenInfo?.widget]);
 
   // its photos belong to the change now, not a draft
   const keepPhotos = (change) => {

@@ -54,9 +54,18 @@ A step picked further on is the only one logged: the ones skipped on the way hav
 - **The velocity** (spans per week) is beside the span: as it is, or, in blue, as it will be once the picked step is pushed.
   The widget works it out with the app's own calculation, bundled into it by `npm run widget-velocity`
   (`scripts/widget-velocity.mjs`). `npm run ios` and `npm run release` do that too, and the tests fail if it's out of date.
-- **The check-in joins the waiting changes** when the app is next open, at the quarter hour it was tapped. There it's reviewed,
-  edited, discarded and pushed like any other, and swapping or undoing it on the widget swaps or removes it there too. The
-  widget pushes nothing.
+- **Push** is beside the arrows while a step is picked, once "Let the widget push" is on (Settings, under the GitHub token). It
+  pushes that check-in alone, without Face ID and with the phone locked, as in the car, then says "Pushed" or why it didn't
+  go; one that didn't go stays, to try again. The app follows its landing when it's next open. It says "Push in app" while
+  the app has another check-in or a move waiting, which has to go first.
+  - The widget has its own copy of the token, readable whenever the phone has been unlocked since it was started. Turning it
+    off, or removing the token, deletes that copy.
+  - The push is the app's own (`src/lib/widgetPush.js`), run by a small piece of Swift (`scripts/widgetPush.swift`).
+    `npm run widget-push` adds both to expo-widgets' button code in `node_modules`, and `npm run ios` and `npm run release`
+    do that first.
+- **A check-in that isn't pushed there joins the waiting changes** when the app is next open, at the quarter hour it was
+  tapped. There it's reviewed, edited, discarded and pushed like any other, and swapping or undoing it on the widget swaps or
+  removes it there too.
 - The widget can't change it any more once a push of it is under way, once it's edited in the app, or once something newer is
   saved on top of it.
 - A tap the files have already gone past (the step was posted from somewhere else since) is dropped.
@@ -175,6 +184,7 @@ and write** and **Actions: read-only**, nothing else (not Workflows), with an ex
 - It's kept in the iPhone's Keychain (expo-secure-store), on this device only (not in iCloud Keychain or backups), saved
   so that reading it needs Face ID. The Leash Log keeps only its last four characters and expiry date, to show, and warns a
   week before the token expires.
+- "Let the widget push" keeps a second copy for the check-in widget, without Face ID (see "The check-in widget").
 - Actions: read-only lets the Leash Log follow a push's runs with the token Face ID unlocked for it, kept in memory only
   until the push is done: every 5 seconds, under GitHub's limit of 5,000 requests an hour. Without it, the Leash Log follows
   the push without a token, every 15 seconds, under the limit of 60.

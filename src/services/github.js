@@ -197,6 +197,45 @@ export async function pushChanges({ token, changes, photos, onTop }) {
   return { head: parent, base, pushed, skipped, expiresAt: seen.expiresAt ?? null };
 }
 
+/**
+ * What a push goes on top of when the app isn't there to say (the check-in widget's: lib/widgetPush.js): the desk branch's last
+ * commit while it's still landing, or undefined for main. Pushing on main then would drop it. A landing that failed doesn't
+ * count, nor does one GitHub never started.
+ */
+export async function stillLanding(token) {
+  const api = (path) => call(token, {}, "GET", path);
+  const main = (await api("/git/ref/heads/main")).object.sha;
+  const head = await api(`/git/ref/heads/${BRANCH}`).then(
+    (r) => r.object.sha,
+    (e) => {
+      if (e.status === 404) return null; // no push has been made yet
+      throw e;
+    },
+  );
+  if (!head || head === main) return undefined;
+  followWith(token, head);
+  const { stage } = await pushStatus(head);
+  if (stage === "landing") return head;
+  if (stage !== "waiting") return undefined;
+  const made = new Date((await api(`/git/commits/${head}`)).committer.date);
+  return Date.now() - made < 10 * 60 * 1000 ? head : undefined;
+}
+
+/** status.yaml, gantry-cycles.yaml and shift-schedule.yaml as they are at a commit or branch. */
+export async function filesAt(token, ref) {
+  const read = (path) => call(token, {}, "GET", `/contents/${path}?ref=${ref}`, undefined, true);
+  const orElse = (none) => (e) => {
+    if (e.status === 404) return none;
+    throw e;
+  };
+  const [status, desk, schedule] = await Promise.all([
+    read("status.yaml"),
+    read("gantry-cycles.yaml").catch(orElse(EMPTY_DESK)),
+    read("shift-schedule.yaml").catch(orElse("")),
+  ]);
+  return { status, desk, schedule };
+}
+
 // The token a push was made with, kept in memory only (never stored) while that push is followed: with it GitHub allows
 // 5,000 requests an hour, without it 60, shared by everything on the same network. It needs Actions: read-only to see the
 // runs; without that GitHub refuses it, and the push is followed without it.

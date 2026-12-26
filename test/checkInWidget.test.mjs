@@ -439,6 +439,31 @@ test("the step the gantry is at can be checked in at again, and undone", () => {
   assert.deepEqual([d.changes, d.widget.taps], [[], []]);
 });
 
+test("Push shows while a step is picked, if the widget may push, and nothing else can be tapped while it goes", () => {
+  const props = widgetProps({ parsed, deskEntries }, 0);
+  const picked = pick(props, deskSteps[1]);
+  assert.ok(!button(picked, "push"), "not allowed in Settings");
+  assert.ok(!button({ ...props, push: "yes" }, "push"), "nothing picked");
+  assert.ok(draw({ ...picked, push: "app" }).words.includes("Push in app"));
+  assert.ok(!button({ ...picked, push: "app" }, "push"));
+
+  const pushing = tap({ ...picked, push: "yes" }, "push");
+  assert.ok(pushing.pushing > 0);
+  const { words, buttons } = draw(pushing);
+  assert.ok(words.includes("Pushing…"));
+  assert.ok(buttons.every((b) => /^(back|on):/.test(b.props.target)));
+  // one that never answered
+  assert.ok(button({ ...pushing, pushing: Date.now() - 61000 }, "push"));
+
+  // what came of it, until the next tap
+  const failed = { ...pushing, pushing: 0, failed: "No signal, try again" };
+  assert.ok(draw(failed).words.includes("No signal, try again"));
+  assert.equal(tap(failed, "undo").failed, "");
+  const done = { ...props, push: "yes", note: "Pushed" };
+  assert.ok(draw(done, "systemMedium").words.includes(`Pushed · ${props.since}`));
+  assert.equal(pick(done, deskSteps[1]).note, "");
+});
+
 test("the velocity shown is what the app works out once the check-in is in the files", () => {
   // with a shutdown, nights off, and a day shift that's off with no end date
   const before = (days) => dayOf(shiftKey(head.updated, -days * 24 * 60));

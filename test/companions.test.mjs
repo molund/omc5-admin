@@ -57,7 +57,6 @@ function draw(name, given, family) {
 test("the companion's part has no nulls, and says where the gantry is as the check-in widget does", () => {
   assert.doesNotMatch(JSON.stringify(glance), /null/);
   assert.equal(glance.span, props.steps[0].span);
-  assert.equal(glance.step, props.stages[props.steps[0].number - 1].label);
 });
 
 const at = (span, stage, deskEntries = []) =>
@@ -101,7 +100,13 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
   const families = ["systemSmall", "systemMedium", "systemLarge"];
   for (const family of families) {
     const { words, of } = shown(family);
-    assert.ok(words.includes(`Span ${glance.span}`) && words.includes(glance.since));
+    const [day, time] = [glance.since.split(" ").slice(0, 2).join(" "), glance.since.split(" ").slice(2).join(" ")];
+    assert.ok(words.includes(day) && words.includes(time));
+    // the check-in widget has the span and the stage: the log can have the stage's name, from an earlier span
+    assert.ok(!words.some((w) => w === String(glance.span) || w === `Span ${glance.span}`));
+    const { label } = props.stages[props.steps[0].number - 1];
+    const logged = glance.log.filter((e) => e.step === label && words.includes(e.when)).length;
+    assert.equal(words.filter((w) => w === label).length, logged);
     const [donut] = of("Chart");
     assert.deepEqual([donut.props.type, donut.props.data.length], ["pie", glance.total]);
     assert.equal(donut.props.data.filter((d) => d.color === "#8473a8").length, glance.done);

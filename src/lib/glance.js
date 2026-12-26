@@ -47,8 +47,7 @@ export function glanceOf({ parsed, deskEntries, steps, label }) {
   const latest = parsed?.notes?.[0];
   return {
     span,
-    step: label(stage),
-    // when it was first reported, and how far through it the latest check-in to say so was
+    // when the stage it's at was first reported, and how far through it the latest check-in to say so was
     since: reported ? when(reported.key) : "",
     ...percentOf(deskEntries.find((e) => now(e) && e.progress != null)),
     done: own.filter((s) => STAGES.indexOf(s) <= STAGES.indexOf(stage)).length,

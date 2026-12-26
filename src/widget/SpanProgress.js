@@ -1,5 +1,5 @@
-// The Span progress widget, for the Home Screen and CarPlay: the stage the Clayton Clipper is at, when each was first reported, and
-// the latest post's views, hearts and comments. A companion to the check-in widget (CheckIn.js, whose comments say how a
+// The Span progress widget, for the Home Screen and CarPlay: how far the Clayton Clipper is through its span, when each stage was
+// first reported, and the latest post's views, hearts and comments. A companion to the check-in widget (CheckIn.js, whose comments say how a
 // widget's function is run), with nothing to tap: a tap opens the app. What it shows is lib/glance.js's.
 import { Chart, HStack, Image, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
 import {
@@ -16,13 +16,13 @@ import { createWidget } from "expo-widgets";
 
 const SpanProgress = (props, environment) => {
   "widget";
-  // the app's colours: ink, mute, accent, panel and button-line (theme/tw.js), and the site's progress purple
+  // the app's colours: ink, mute, panel and button-line (theme/tw.js), and the site's progress purple
   // (PROGRESS_COLOUR in molund/omc5's src/lib/layerSwitches.js)
   const purple = "#8473a8";
   const c =
     environment.colorScheme === "dark"
-      ? { ink: "#e6eaed", mute: "#a3adb5", accent: "#6cb4f0", panel: "#1d2329", line: "#656c76" }
-      : { ink: "#1f2933", mute: "#5b6670", accent: "#0b5fa5", panel: "#ffffff", line: "#818b98" };
+      ? { ink: "#e6eaed", mute: "#a3adb5", panel: "#1d2329", line: "#656c76" }
+      : { ink: "#1f2933", mute: "#5b6670", panel: "#ffffff", line: "#818b98" };
   const text = (size, weight, color) => [
     font({ size, weight }),
     foregroundStyle(color),
@@ -83,23 +83,25 @@ const SpanProgress = (props, environment) => {
         )
       : null;
 
-  // what it's at, since it was first reported
-  const heading = (span, step, since) => (
-    <VStack alignment="leading" spacing={0}>
-      <Text modifiers={text(span, "bold", c.ink)}>{`Span ${props.span}`}</Text>
-      <HStack spacing={4}>
-        <Text modifiers={text(step, "semibold", c.accent)}>{props.step}</Text>
-        {completion(props.percent, step)}
-      </HStack>
-      <Text modifiers={text(since, "regular", c.mute)}>{props.since}</Text>
-    </VStack>
-  );
-  // the stages before it, each when it was first reported, newest first
+  // when the stage it's at was first reported. The check-in widget beside it has the span and the stage, so they aren't said here
+  const [month, date, ...time] = (props.since ?? "").split(" ");
+  const heading = (label, day, clock) =>
+    props.since ? (
+      <VStack alignment="leading" spacing={0}>
+        <HStack spacing={4}>
+          <Text modifiers={text(label, "semibold", c.mute)}>This stage since</Text>
+          {completion(props.percent, label)}
+        </HStack>
+        <Text modifiers={text(day, "bold", c.ink)}>{`${month} ${date}`}</Text>
+        <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
+      </VStack>
+    ) : null;
+  // the stages before it, each when it was first reported, newest first, with the span only on an earlier one's
   const log = (rows, size) => (
     <VStack spacing={0} modifiers={[frame({ maxHeight: Infinity })]}>
       {(props.log ?? []).slice(0, rows).map(({ span, step, when, percent }, i) => (
         <HStack key={String(i)} spacing={small ? 3 : large ? 8 : 6} modifiers={[frame({ maxHeight: Infinity })]}>
-          <Text modifiers={text(size, "semibold", c.mute)}>{String(span)}</Text>
+          {span === props.span ? null : <Text modifiers={text(size, "semibold", c.mute)}>{String(span)}</Text>}
           <Text modifiers={text(size, "medium", c.ink)}>{step}</Text>
           {completion(percent, size)}
           <Spacer minLength={2} />
@@ -130,7 +132,7 @@ const SpanProgress = (props, environment) => {
     return (
       <VStack alignment="leading" spacing={small ? 5 : 10} modifiers={whole}>
         <HStack alignment="top" spacing={4}>
-          {small ? heading(19, 12, 9) : heading(28, 17, 13)}
+          {small ? heading(10, 19, 11) : heading(14, 28, 15)}
           <Spacer minLength={2} />
           {small ? donut(42, 11) : donut(76, 18)}
         </HStack>
@@ -145,7 +147,7 @@ const SpanProgress = (props, environment) => {
         spacing={0}
         modifiers={[frame({ width: 104, maxHeight: Infinity, alignment: "topLeading" })]}
       >
-        {heading(20, 13, 11)}
+        {heading(11, 20, 12)}
         <Spacer minLength={4} />
         {donut(60, 15)}
       </VStack>

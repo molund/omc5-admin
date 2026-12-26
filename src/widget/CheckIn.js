@@ -154,7 +154,7 @@ const CheckIn = (props, environment) => {
     </VStack>
   );
 
-  // the pages: back and on, with the spans that are showing between them, in the grid's three columns
+  // the pages: back (up) and on (down)
   const page = (name, icon, label, to) => {
     const face = (
       <HStack
@@ -180,16 +180,10 @@ const CheckIn = (props, environment) => {
       </Button>
     );
   };
-  const spans = showing.map((r) => r.span);
-  const first = spans[0];
-  const final = spans[spans.length - 1];
   const pager = (
     <HStack spacing={4} modifiers={[frame({ height: 22 })]}>
-      {page("back", "chevron.left", "Earlier steps", Math.max(0, start - 2))}
-      <Text modifiers={[...text(small ? 10 : 13, "medium", c.mute), frame({ maxWidth: Infinity })]}>
-        {first === final ? `${first}` : `${first}–${final}`}
-      </Text>
-      {page("on", "chevron.right", "Later steps", Math.min(lastStart, start + 2))}
+      {page("back", "chevron.up", "Earlier steps", Math.max(0, start - 2))}
+      {page("on", "chevron.down", "Later steps", Math.min(lastStart, start + 2))}
     </HStack>
   );
   const undo = last ? (

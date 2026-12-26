@@ -136,8 +136,8 @@ const onwards = (props, pages) => (pages ? onwards(tap(props, "on"), pages - 1) 
 // the grid as it shows: the span over each button, or "-" for a step with no button, three to a row
 const grid = (props) => {
   const { words, buttons } = draw(props);
-  const spans = words.slice(2, -1).filter((_, i) => i % 2 === 0);
-  const names = words.slice(2, -1).filter((_, i) => i % 2);
+  const spans = words.slice(2).filter((_, i) => i % 2 === 0);
+  const names = words.slice(2).filter((_, i) => i % 2);
   const live = new Set(buttons.map((b) => b.props.target.split(":")[0]));
   const cells = spans.map((s, i) => {
     const number = widget.stageNames.indexOf(names[i]) + 1;
@@ -155,8 +155,6 @@ test("the row the gantry is at comes first, and paging goes on through the spans
   assert.deepEqual(grid(onwards(start, 3)), ["50 50 50", "51 51 51"]);
   assert.deepEqual(grid(tap(onwards(start, 3), "back")), grid(onwards(start, 2)));
   assert.equal(button(start, "back"), undefined);
-  assert.equal(draw(start).words.at(-1), "48–49");
-  assert.equal(draw(onwards(start, 1)).words.at(-1), "49");
 });
 
 test("double girder spans have a row for their arrival, and the pages end with the route", () => {

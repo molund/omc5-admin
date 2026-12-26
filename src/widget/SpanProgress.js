@@ -112,12 +112,17 @@ const SpanProgress = (props, environment) => {
       face(whole)
     );
 
-  // the span and that stage, and when it was first reported
+  // the span and that stage, and when it was first reported. From the arrival (or while that's the stage it's at), it's how long the
+  // gantry has been there
+  const heading =
+    turned || props.sinceAt === props.arrival?.sinceAt
+      ? `On span ${props.span} since`
+      : `${props.span} ${props.step} since`;
   const [weekday, month, date, ...time] = (from.since ?? "").split(" ");
   const stage = (size) =>
     from.since ? (
       <HStack spacing={4}>
-        <Text modifiers={text(size, "semibold", c.mute)}>{`${props.span} ${from.step} since`}</Text>
+        <Text modifiers={text(size, "semibold", c.mute)}>{heading}</Text>
         {completion(from.percent, size)}
       </HStack>
     ) : null;

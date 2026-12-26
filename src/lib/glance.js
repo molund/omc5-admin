@@ -72,7 +72,6 @@ export function glanceOf({ parsed, deskEntries, steps, label }) {
   // that wasn't logged is estimated, as for the velocity, and its time says "~"
   const arrival = arrivals(deskEntries)[span];
   const sinceArrival = ({ key, estimated }) => ({
-    step: label(STAGES[0]),
     since: `${weekday(key)} ${day(key)} ${estimated ? "~" : ""}${clock(key)}`,
     sinceAt: ms(key),
     log: reports

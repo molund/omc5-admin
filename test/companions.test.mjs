@@ -103,7 +103,7 @@ test("a tap turns it to the arrival at the span, with the whole log timed from t
     entry("16T09:00", 48, "supports started"),
   ];
   const g = at(49, "gluing started", steps);
-  assert.deepEqual([g.arrival.step, g.arrival.since], ["arrived at span", "Thu Dec 17 7:00 AM"]);
+  assert.equal(g.arrival.since, "Thu Dec 17 7:00 AM");
   assert.deepEqual(
     g.arrival.log.map((e) => [e.span, e.step, e.when]),
     [
@@ -118,10 +118,13 @@ test("a tap turns it to the arrival at the span, with the whole log timed from t
     const words = (p) => draw("SpanProgress", p, family, date).words;
     const turned = tap(g);
     assert.ok(words(g).includes("49 gluing since") && words(g).includes("Dec 17 6:30 PM"));
-    assert.ok(words(turned).includes("49 arrived at span since") && words(turned).includes("+11h 30m"));
+    assert.ok(words(turned).includes("On span 49 since") && words(turned).includes("+11h 30m"));
     assert.ok(words(turned).some((w) => /^3(d 0h 0m| days 0 hours 0 minutes)$/.test(w)));
     assert.deepEqual(words(tap(turned)), words(g));
   }
+  // and it's the same way in while the arrival is the stage it's at
+  const arrived = at(49, "arrived at span", steps.slice(2));
+  assert.ok(draw("SpanProgress", arrived, "systemSmall", date).words.includes("On span 49 since"));
   // an arrival that wasn't logged is estimated, and with nothing to estimate it from there's nothing to tap
   assert.match(at(49, "gluing started", steps.toSpliced(2, 1)).arrival.since, / ~\d/);
   const alone = at(49, "gluing started", steps.slice(0, 1));

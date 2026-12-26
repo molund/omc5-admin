@@ -20,17 +20,17 @@ const STEPS_AHEAD = 40;
 // the labels that are too long for the medium widget's buttons, shorter
 const SHORT = { "post-tensioning started": "Post-tensioning", "supports started": "Moving supports" };
 
-// what the small widget's buttons say, a third of its width each
+// what the small widget's buttons say, on two lines, a third of its width each
 const NAMES = {
-  "arrived at span": "Arrived",
-  "hanging started": "Hanging",
-  hung: "All hung",
-  "gluing started": "Gluing",
+  "arrived at span": "Arrived\nat span",
+  "hanging started": "Hanging\nstarted",
+  hung: "Segments\nhung",
+  "gluing started": "Gluing\nstarted",
   glued: "Glued",
-  "post-tensioning started": "Tension",
-  "cables down": "Cables",
-  "hangers down": "Hangers",
-  "supports started": "Moving",
+  "post-tensioning started": "Post-\ntensioning",
+  "cables down": "Cables\ndown",
+  "hangers down": "Hangers\ndown",
+  "supports started": "Moving\nsupports",
 };
 
 // the steps left out for in-place casting, as "span:number", so their buttons can say why they're off

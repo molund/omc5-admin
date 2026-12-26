@@ -16,6 +16,7 @@ import {
   frame,
   lineLimit,
   minimumScaleFactor,
+  multilineTextAlignment,
   opacity,
   padding,
 } from "@expo/ui/swift-ui/modifiers";
@@ -28,10 +29,10 @@ const CheckIn = (props, environment) => {
     environment.colorScheme === "dark"
       ? { ink: "#e6eaed", mute: "#a3adb5", line: "#39424b", accent: "#6cb4f0", onAccent: "#0c1117", panel: "#1d2329" }
       : { ink: "#1f2933", mute: "#5b6670", line: "#cbd2d9", accent: "#0b5fa5", onAccent: "#ffffff", panel: "#ffffff" };
-  const text = (size, weight, color) => [
+  const text = (size, weight, color, lines = 1) => [
     font({ size, weight }),
     foregroundStyle(color),
-    lineLimit(1),
+    lineLimit(lines),
     minimumScaleFactor(0.7),
   ];
   const whole = [
@@ -67,29 +68,26 @@ const CheckIn = (props, environment) => {
   // tinted, or on a see-through background, iOS draws every colour as one, so only see-through fills leave the words readable
   const tinted = !!environment.widgetRenderingMode && environment.widgetRenderingMode !== "fullColor";
 
-  // Every step of the cycle, always in the same place, and the same step whatever is picked. From the step it's at on, they're
-  // this span's; the ones it has passed are the next span's. A step that can't be logged on its span (on a double girder one, say) is dimmed, with no button;
-  // one left out for in-place casting says so.
+  // The cycle in rows of three, each step always in the same column, with the row the gantry is at first. That row and the
+  // ones after it in the cycle are this span's, and the rows that come round again below them are the next span's. They go
+  // by the step without the widget's check-in, so every button stays where it is until that's pushed. A step that can't be
+  // logged is dimmed, with no button: one that's passed on this span is ticked, and one left out for in-place casting says so.
   const nextSpan = base.span + 1;
   const arrivalOnly = steps[1]?.span === nextSpan && base.number === 1;
+  const firstRow = Math.floor((base.number - 1) / 3);
   const cell = ({ name, label }, i) => {
     const number = i + 1;
-    const span = number < base.number || (number === 1 && arrivalOnly) ? nextSpan : base.span;
+    const span = Math.floor(i / 3) < firstRow || (number === 1 && arrivalOnly) ? nextSpan : base.span;
     const step = steps.findIndex((s) => s.span === span && s.number === number);
     // the filled button: the step that's picked, or else the next one
     const picked = !!last && step === last.step;
     const filled = last ? picked : step === 1;
     const color = filled && !tinted ? c.onAccent : step === 0 && !last ? c.accent : c.ink;
     const cast = step < 0 && (props.cast ?? []).includes(`${span}:${number}`);
-    const over = picked
-      ? "Logged"
-      : step === 0
-        ? last
-          ? ""
-          : "Now"
-        : (step > 0 || cast) && span === nextSpan
-          ? `Span ${span}`
-          : "";
+    const passed = step < 0 && !cast && span === base.span && number < base.number;
+    const mark = picked ? " · Logged" : step === 0 && !last ? " · Now" : passed ? " ✓" : "";
+    // no span past the end of the route
+    const over = steps.some((s) => s.span === span) ? `${small ? "" : "Span "}${span}${mark}` : "";
     const face = (
       <VStack
         spacing={0}
@@ -101,8 +99,14 @@ const CheckIn = (props, environment) => {
         ]}
       >
         {over ? <Text modifiers={text(small ? 8 : 9, "medium", color)}>{over}</Text> : null}
-        <Text modifiers={[...text(small ? 11 : 12, "semibold", color), padding({ horizontal: 2 })]}>
-          {cast ? (small ? "Cast" : "Cast in place") : small ? name : label}
+        <Text
+          modifiers={[
+            ...text(small ? 9 : 12, "semibold", color, small ? 2 : 1),
+            multilineTextAlignment("center"),
+            padding({ horizontal: small ? 1 : 2 }),
+          ]}
+        >
+          {cast ? (small ? "Cast in\nplace" : "Cast in place") : small ? name : label}
         </Text>
       </VStack>
     );
@@ -121,9 +125,14 @@ const CheckIn = (props, environment) => {
   const cells = stages.map(cell);
   const grid = (
     <VStack spacing={4}>
-      <HStack spacing={4}>{cells.slice(0, 3)}</HStack>
-      <HStack spacing={4}>{cells.slice(3, 6)}</HStack>
-      <HStack spacing={4}>{cells.slice(6, 9)}</HStack>
+      {[0, 1, 2].map((n) => {
+        const row = (firstRow + n) % 3;
+        return (
+          <HStack key={String(row)} spacing={4}>
+            {cells.slice(row * 3, row * 3 + 3)}
+          </HStack>
+        );
+      })}
     </VStack>
   );
   const undo = last ? (

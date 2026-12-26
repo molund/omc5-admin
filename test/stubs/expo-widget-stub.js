@@ -17,6 +17,7 @@ export {
   none as frame,
   none as lineLimit,
   none as minimumScaleFactor,
+  none as multilineTextAlignment,
   none as opacity,
   none as padding,
 };

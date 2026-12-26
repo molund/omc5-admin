@@ -104,7 +104,7 @@ test("a tap logs a step, and undo takes it back", () => {
   assert.ok(draw(props).words.includes(`Span ${now.span}`));
   const tapped = tap(props, `log${next.number}`);
   assert.deepEqual([tapped.taps[0].span, tapped.taps[0].stage], [next.span, next.stage]);
-  assert.ok(draw(tapped).words.includes("Logged"));
+  assert.ok(draw(tapped).words.includes(`${next.span} · Logged`));
   assert.ok(draw(tapped, "systemMedium").words.includes("2 to push"));
   assert.deepEqual(tap(tapped, "undo").taps, []);
 });
@@ -130,10 +130,10 @@ const logs = (span, stage) => {
   });
 };
 
-test("all nine steps can be picked: the ones passed are the next span's", () => {
-  assert.deepEqual(logs(48, "glued"), [49, 49, 49, 49, 48, 48, 48, 48, 48]);
+test("the row the gantry is at and the ones after it log on its span, the rest on the next", () => {
+  assert.deepEqual(logs(48, "glued"), [49, 49, 49, null, 48, 48, 48, 48, 48]);
   assert.deepEqual(logs(48, "arrived at span"), Array(9).fill(48));
-  assert.deepEqual(logs(48, "supports started"), [49, 49, 49, 49, 49, 49, 49, 49, 48]);
+  assert.deepEqual(logs(48, "supports started"), [49, 49, 49, 49, 49, 49, null, null, 48]);
 });
 
 test("a step that can't be logged has no button", () => {
@@ -153,8 +153,8 @@ test("a step left out for in-place casting says so", () => {
   assert.equal(before[before.indexOf("Cast in place") - 1], "Span 50");
   assert.ok(!before.includes("Glued"));
   assert.ok(words(50, "gluing started", "systemMedium").includes("Cast in place"));
-  assert.ok(words(49, "hangers down", "systemSmall").includes("Cast"));
-  assert.ok(words(50, "post-tensioning started", "systemMedium").includes("Glued"), "span 51's");
+  assert.ok(words(49, "hangers down", "systemSmall").includes("Cast in\nplace"));
+  assert.ok(words(50, "supports started", "systemMedium").includes("Glued"), "span 51's");
   assert.ok(!words(52, "arrived at span", "systemMedium").includes("Cast in place"), "a double girder span");
 });
 
@@ -353,4 +353,29 @@ test("one with something newer saved on top stays, whatever comes and goes after
   d.changes = [mine];
   d.open();
   assert.deepEqual([d.widget.taps[0].step, d.changes.length], [1, 1]);
+});
+
+test("the row the gantry is at comes first, its columns stay, and every button has its span", () => {
+  // the labels and what's over them, three to a row
+  const rows = (span, stage) => {
+    const steps = stepsAhead({ span, complete: false }, [{ key: head.updated, span, stage }]);
+    const [, ...words] = draw({ ...widgetProps({ parsed, deskEntries }, 0), steps }).words;
+    return [0, 1, 2].map((n) => words.slice(n * 6, n * 6 + 6).filter((_, i) => i % 2 === 0));
+  };
+  assert.deepEqual(rows(49, "hangers down"), [
+    ["49 ✓", "49 · Now", "49"],
+    ["50", "50", "50"],
+    ["50", "50", "50"],
+  ]);
+  assert.deepEqual(rows(49, "gluing started"), [
+    ["49 · Now", "49", "49"],
+    ["49", "49", "49"],
+    ["50", "50", "50"],
+  ]);
+  const props = widgetProps({ parsed, deskEntries }, 0);
+  const steps = stepsAhead({ span: 49, complete: true }, [{ key: head.updated, span: 49, stage: "hangers down" }]);
+  const labels = draw({ ...props, steps })
+    .words.slice(1)
+    .filter((_, i) => i % 2);
+  assert.deepEqual(labels.slice(0, 4), ["Cables\ndown", "Hangers\ndown", "Moving\nsupports", "Arrived\nat span"]);
 });

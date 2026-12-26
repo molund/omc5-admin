@@ -19,16 +19,21 @@ import {
   multilineTextAlignment,
   opacity,
   padding,
+  resizable,
   strokeBorder,
+  widgetAccentedRenderingMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
 // by name: the build that hands iOS the layout has no Babel helpers, which a default import needs
+import { LOGO_RATIO, logo } from "./logo.js";
 import { velocityCode } from "./velocityCode.js";
 
-// The layout goes to iOS as text, and the velocity's calculation (lib/widgetVelocity.js) goes with it, as `widgetVelocity`. Run
-// anywhere else, it's still a function.
+// The layout goes to iOS as text, and the velocity's calculation (lib/widgetVelocity.js) goes with it, as `widgetVelocity`, and
+// the logo, as `widgetLogo`. Run anywhere else, it's still a function.
 const withVelocity = (layout) =>
-  typeof layout === "string" ? `(() => {${velocityCode}\nreturn ${layout}\n})()` : layout;
+  typeof layout === "string"
+    ? `(() => {${velocityCode}\nconst widgetLogo = ${JSON.stringify({ uri: logo, ratio: LOGO_RATIO })};\nreturn ${layout}\n})()`
+    : layout;
 
 const CheckIn = (props, environment) => {
   "widget";
@@ -232,13 +237,6 @@ const CheckIn = (props, environment) => {
         {pushFace("Push", true)}
       </Button>
     );
-  const pager = (
-    <HStack spacing={4} modifiers={[frame({ height: 22 })]}>
-      {page("back", "chevron.up", "Earlier steps", Math.max(0, start - (start % 2 || 2)))}
-      {page("on", "chevron.down", "Later steps", Math.min(lastStart, start + 2))}
-      {push}
-    </HStack>
-  );
   const undo =
     last && !pushing ? (
       <Button
@@ -251,12 +249,21 @@ const CheckIn = (props, environment) => {
           modifiers={[
             font({ size: 12, weight: "bold" }),
             foregroundStyle(c.red),
-            frame({ width: 28, height: 24 }),
+            small ? frame({ maxWidth: Infinity, maxHeight: Infinity }) : frame({ width: 28, height: 24 }),
             ...buttonLook(),
           ]}
         />
       </Button>
     ) : null;
+  // the small one's header has no room for Undo beside the logo, so it's down here, at the other end from Push
+  const pager = (
+    <HStack spacing={4} modifiers={[frame({ height: 22 })]}>
+      {small ? undo : null}
+      {page("back", "chevron.up", "Earlier steps", Math.max(0, start - (start % 2 || 2)))}
+      {page("on", "chevron.down", "Later steps", Math.min(lastStart, start + 2))}
+      {push}
+    </HStack>
+  );
 
   // a tap's time, as its check-in will have it: BC time, UTC−7 all year, to the nearest quarter hour
   const when = (ms) => {
@@ -278,9 +285,26 @@ const CheckIn = (props, environment) => {
   } catch {
     // the rest of the widget works without it
   }
+  // the site's logo, in its own colours in CarPlay too, which draws everything else in one: it would be a white shape there
+  const logoHeight = small ? 24 : 32;
+  const mark = (
+    <Image
+      uiImage={widgetLogo.uri}
+      modifiers={[
+        resizable(),
+        widgetAccentedRenderingMode("fullColor"),
+        frame({ width: Math.round(logoHeight * widgetLogo.ratio), height: logoHeight }),
+        accessibilityLabel("Clayton Clipper"),
+      ]}
+    />
+  );
   return (
     <VStack alignment="leading" spacing={4} modifiers={whole}>
-      <HStack spacing={small ? 4 : 8} modifiers={[frame({ height: small ? 26 : 32 }), padding({ horizontal: 4 })]}>
+      <HStack
+        spacing={small ? 5 : 8}
+        modifiers={[frame({ height: small ? 26 : 32 }), padding(small ? { horizontal: 1 } : { horizontal: 4 })]}
+      >
+        {mark}
         <VStack alignment="leading" spacing={0}>
           <HStack alignment="firstTextBaseline" spacing={small ? 5 : 8}>
             <Text modifiers={text(small ? 12 : 15, "semibold", c.ink)}>{`Span ${here.span}`}</Text>
@@ -294,7 +318,7 @@ const CheckIn = (props, environment) => {
         </VStack>
         <Spacer minLength={0} />
         {waiting && !small ? <Text modifiers={text(13, "semibold", c.accent)}>{`${waiting} to push`}</Text> : null}
-        {undo}
+        {small ? null : undo}
       </HStack>
       {grid}
       {pager}

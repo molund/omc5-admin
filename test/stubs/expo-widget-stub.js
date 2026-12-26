@@ -23,6 +23,8 @@ export {
   none as multilineTextAlignment,
   none as opacity,
   none as padding,
+  none as resizable,
+  none as widgetAccentedRenderingMode,
 };
 export const strokeBorder = ({ content }) => `outline ${content}`;
 export const createWidget = (name, layout, initialProps) => ({ name, layout, initialProps });

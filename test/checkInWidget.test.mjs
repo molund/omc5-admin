@@ -14,6 +14,7 @@ import { headerOf, parseStatus } from "../src/lib/statusFile.js";
 import { dayOf, parseKey, shiftKey, toKey } from "../src/lib/time.js";
 import { velocity } from "../src/lib/velocity.js";
 import { velocityFrom } from "../src/lib/widgetVelocity.js";
+import { LOGO_RATIO, logo } from "../src/widget/logo.js";
 import { velocityCodeFile } from "../scripts/widget-velocity.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -46,6 +47,7 @@ const { default: widget } = await import(here("./.out/check-in-widget.mjs"));
 
 // iOS has it beside the layout (withVelocity in CheckIn.js)
 globalThis.widgetVelocity = { velocityFrom };
+globalThis.widgetLogo = { uri: logo, ratio: LOGO_RATIO };
 
 const nodes = (n) => (Array.isArray(n) ? n.flatMap(nodes) : n?.props ? [n, ...nodes(n.props.children)] : []);
 const draw = (props, widgetFamily = "systemSmall") => {
@@ -462,6 +464,19 @@ test("Push shows while a step is picked, if the widget may push, and nothing els
   const done = { ...props, push: "yes", note: "Pushed" };
   assert.ok(draw(done, "systemMedium").words.includes(`Pushed · ${props.since}`));
   assert.equal(pick(done, deskSteps[1]).note, "");
+});
+
+test("the logo comes first, and on the small one Undo is in the bottom row, away from Push", () => {
+  const picked = { ...pick(widgetProps({ parsed, deskEntries }, 0), deskSteps[1]), push: "yes" };
+  for (const family of ["systemSmall", "systemMedium"]) {
+    const [first] = nodes(widget.layout(picked, { widgetFamily: family, colorScheme: "dark" })).filter(
+      (n) => n.type === "Image" || n.type === "Text",
+    );
+    assert.equal(first.props.uiImage, logo);
+  }
+  const names = (family) => draw(picked, family).buttons.map((b) => b.props.target.split(":")[0]);
+  assert.deepEqual([names("systemSmall").at(-1), names("systemMedium")[0]], ["push", "undo"]);
+  assert.ok(names("systemSmall").indexOf("undo") > names("systemSmall").findLastIndex((n) => n.startsWith("log")));
 });
 
 test("the velocity shown is what the app works out once the check-in is in the files", () => {

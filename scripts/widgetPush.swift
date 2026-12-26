@@ -1,6 +1,9 @@
 // The check-in widget's push, and its refresh from main. The work is the app's own JavaScript (src/lib/widgetPush.js), run here in JavaScriptCore; this gives it
 // the widget's token, from the Keychain, and a way to reach api.github.com, and keeps what it returns with the widget.
 final class LeashLogPush: @unchecked Sendable {
+  // the widgets' names in app.json. The first has everything they show; the others get a copy of their part of it
+  private static let checkIn = "CheckIn"
+  private static let companions = ["Velocity", "SpanProgress"]
   // as src/platform/secrets.native.js saves it, through expo-secure-store
   private static let tokenService = "leash-log-widget:no-auth"
   private static let tokenAccount = "github-token-widget"
@@ -36,11 +39,27 @@ final class LeashLogPush: @unchecked Sendable {
     let current = timeline[entryIndex]["props"] as? [String: Any] ?? [:]
     timeline[entryIndex]["props"] = current.merging(change) { _, new in new }
     WidgetsStorage.set(timeline, forKey: key)
+    share(timeline[entryIndex], shownBy: source)
   }
 
-  /// Catches the widget up with main. What was done on it meanwhile wins: then this one is dropped, and the next one does it.
+  /// Gives the check-in widget's companions their part of its props (src/lib/glance.js), and has iOS load the widgets again, all but
+  /// the one that's being loaded.
+  private static func share(_ entry: [String: Any], shownBy source: String) {
+    if let props = entry["props"] as? [String: Any], let glance = props["glance"] as? [String: Any] {
+      for name in companions {
+        var own = entry
+        own["props"] = glance
+        WidgetsStorage.set([own], forKey: "__expo_widgets_\(name)_timeline")
+      }
+    }
+    for name in [checkIn] + companions where name != source {
+      WidgetCenter.shared.reloadTimelines(ofKind: name)
+    }
+  }
+
+  /// Catches the widgets up with main, whichever of them (`source`) iOS is loading. What was done on it meanwhile wins: then this one is dropped, and the next one does it.
   static func refresh(source: String) async {
-    let key = "__expo_widgets_\(source)_timeline"
+    let key = "__expo_widgets_\(checkIn)_timeline"
     guard let before = entries(key, 0)?[0]["props"] as? [String: Any],
           let data = try? JSONSerialization.data(withJSONObject: before),
           let json = String(data: data, encoding: .utf8),
@@ -53,8 +72,11 @@ final class LeashLogPush: @unchecked Sendable {
           NSDictionary(dictionary: current).isEqual(to: before) else {
       return
     }
-    timeline[0]["props"] = current.merging(change) { _, new in new }
+    let after = current.merging(change) { _, new in new }
+    guard !NSDictionary(dictionary: after).isEqual(to: before) else { return }
+    timeline[0]["props"] = after
     WidgetsStorage.set(timeline, forKey: key)
+    share(timeline[0], shownBy: source)
   }
 
   private static func entries(_ key: String, _ index: Int) -> [[String: Any]]? {
@@ -157,7 +179,7 @@ final class LeashLogPush: @unchecked Sendable {
   }
 }
 
-/// When the widget refreshes from main: each time iOS loads it, but for its own reload after a tap, which has to show at once.
+/// When the widgets refresh from main: each time iOS loads one, but for its own reload after a tap, which has to show at once.
 actor LeashLogRefresh {
   static let shared = LeashLogRefresh()
 
@@ -170,7 +192,7 @@ actor LeashLogRefresh {
   }
 
   func run(source: String) async {
-    // the small and the medium one load together, from the same props: the second waits for the first's
+    // they load together, each size and each companion, from the same props: the rest wait for the first's
     if let running {
       await running.value
       return

@@ -11,6 +11,7 @@ import { filesAt, pushChanges, stillLanding } from "../services/github.js";
 const view = (files) => ({
   parsed: parseStatus(files.status),
   deskEntries: parseDesk(files.desk, files.schedule),
+  desk: files.desk,
 });
 
 // what went wrong, short enough for the small widget

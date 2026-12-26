@@ -75,6 +75,18 @@ A step picked further on is the only one logged: the ones skipped on the way hav
   didn't land, see app". After a tap it doesn't look, so the tap shows at once.
 - On the medium size, "to push" counts the waiting changes, with the widget's check-in.
 
+### Its companions: Velocity and Span progress
+
+Two more widgets, with nothing to tap (a tap opens the app), after the Claude widget they grew out of:
+
+- **Velocity** (small and medium): spans a week now, what it was at the step before, and a chart of the past six weeks from
+  `calculated-chart-data`, from 0 up.
+- **Span progress** (small, medium and large): the span, the step it's at, a block for each step of its cycle, and what's next;
+  the latest 3 check-ins on the medium and 7 on the large.
+
+Both show the `glance` in the check-in widget's props (`src/lib/glance.js`), copied to them whenever those change: from the app,
+when that widget pushes, and when any of the three refreshes from main. A step that's picked but not pushed isn't in them.
+
 ### Titles
 
 A note stores one title, the value after its time stamp. It's the date title ("Clayton Clipper construction update for

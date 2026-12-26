@@ -1,5 +1,8 @@
-// The check-in widget, on the iPhone: what it shows, and what was tapped on it since the app was last open.
+// The check-in widget, on the iPhone: what it shows, and what was tapped on it since the app was last open. Its companions, Velocity and
+// Span progress, show its `glance` (lib/glance.js).
 import checkIn from "../widget/CheckIn.js";
+import spanProgress from "../widget/SpanProgress.js";
+import velocity from "../widget/Velocity.js";
 
 export const HAS_WIDGET = true;
 
@@ -18,10 +21,11 @@ export async function readTaps() {
   }
 }
 
-/** Shows this on the widget. It replaces everything in it, the taps too, so they're taken first. */
+/** Shows this on the widget and its companions. It replaces everything in it, the taps too, so they're taken first. */
 export function showOnWidget(props) {
   try {
     checkIn.updateSnapshot(props);
+    for (const companion of [velocity, spanProgress]) companion.updateSnapshot(props.glance);
   } catch {
     // the widget isn't worth stopping the app for
   }

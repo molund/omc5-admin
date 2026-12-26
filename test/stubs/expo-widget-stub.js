@@ -1,11 +1,14 @@
 // Stands in for @expo/ui and expo-widgets when the widget's layout is run in Node: a component is its name, a modifier nothing, but for the outline.
 const none = () => null;
 export const Button = "Button",
+  Chart = "Chart",
   HStack = "HStack",
   Image = "Image",
+  RoundedRectangle = "RoundedRectangle",
   Spacer = "Spacer",
   Text = "Text",
-  VStack = "VStack";
+  VStack = "VStack",
+  ZStack = "ZStack";
 export {
   none as accessibilityLabel,
   none as background,

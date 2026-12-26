@@ -40,6 +40,26 @@
                 "contentMarginsDisabled": true,
                 "initialLayout": "./src/widget/CheckIn.js"
               }
+            },
+            {
+              "name": "Velocity",
+              "displayName": "Velocity",
+              "description": "The Clayton Clipper's spans a week, over the past six weeks.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./src/widget/Velocity.js"
+              }
+            },
+            {
+              "name": "SpanProgress",
+              "displayName": "Span progress",
+              "description": "How far the Clayton Clipper is through its span, and the latest check-ins.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./src/widget/SpanProgress.js"
+              }
             }
           ]
         }

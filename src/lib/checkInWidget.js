@@ -6,6 +6,7 @@ import { applyAllBoth, applyBoth } from "./deskChanges.js";
 import { commitMessage } from "./changes.js";
 import { parseDesk, postedStage } from "./deskFile.js";
 import { isDoubleGirder } from "./doubleGirder.js";
+import { glanceOf } from "./glance.js";
 import { LAST_SPAN } from "./spans.js";
 import { NOT_OBSERVED, STAGES, STAGE_LABELS, isNotObserved, stageFloor } from "./stages.js";
 import { headerOf, parseStatus } from "./statusFile.js";
@@ -67,23 +68,28 @@ export function stepsAhead(head, entries, count = Infinity) {
 
 /**
  * What the widget shows. No nulls in it: iOS can't keep them with the widget.
- * @param {{ parsed: object, deskEntries: object[] }} view The files, with the waiting changes in them, but not the pick.
+ * @param {{ parsed: object, deskEntries: object[], desk: string }} view The files (`desk` is gantry-cycles.yaml's text), with the waiting changes in them, but not the pick.
  * @param {number} waiting How many changes are waiting to be pushed, without the pick.
  * @param {{ step: number, span: number, stage: string, tapped: number }} [pick] The check-in the widget can still change.
  */
-export function widgetProps({ parsed, deskEntries }, waiting, pick) {
+export function widgetProps({ parsed, deskEntries, desk }, waiting, pick) {
   const head = headerOf(parsed);
+  const steps = stepsAhead(head, deskEntries);
+  const label = (stage) => SHORT[stage] ?? STAGE_LABELS[stage];
+  const since = `${weekdayShort(head.updated)} ${clock(head.updated)}`;
   return {
-    steps: stepsAhead(head, deskEntries),
+    steps,
     // the cycle in order, with the widget's words for each step: `name` on the small one, `label` on the medium
-    stages: STAGES.map((stage) => ({ name: NAMES[stage], label: SHORT[stage] ?? STAGE_LABELS[stage] })),
+    stages: STAGES.map((stage) => ({ name: NAMES[stage], label: label(stage) })),
     cast: CAST,
     taps: pick ? [pick] : [],
     // the check-in it was given: once it isn't in `taps` any more, it was swapped or undone on the widget
     held: pick ? pick.tapped : 0,
-    since: `${weekdayShort(head.updated)} ${clock(head.updated)}`,
+    since,
     // what the velocity is worked out from, on the widget
     log: velocityLog(deskEntries),
+    // what its companions show
+    glance: glanceOf({ deskEntries, desk, steps, since, label }),
     waiting,
   };
 }
@@ -154,7 +160,7 @@ export function widgetPropsFor(files, changes, sent, canPush = false) {
   });
   const viewWith = (cs) => {
     const { status, desk } = applyAllBoth(files, cs);
-    return { parsed: parseStatus(status), deskEntries: parseDesk(desk, files.schedule) };
+    return { parsed: parseStatus(status), deskEntries: parseDesk(desk, files.schedule), desk };
   };
   const mine = changes.findLast((c) => c.widget && !sent.includes(c.id));
   if (mine) {

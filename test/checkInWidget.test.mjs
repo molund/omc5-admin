@@ -88,12 +88,7 @@ test("a double girder span has only its arrival", () => {
     [{ key: head.updated, span: 51, stage: "supports started" }],
     5,
   );
-  assert.deepEqual(names(steps).slice(1, 5), [
-    "52 arrived at span",
-    "53 arrived at span",
-    "54 arrived at span",
-    "55 arrived at span",
-  ]);
+  assert.deepEqual(names(steps).slice(1, 5), ["52 arrived at span", "53 arrived at span"]);
 });
 
 test("the steps stop at the end of the route", () => {
@@ -152,7 +147,9 @@ test("the row the gantry is at comes first, and paging goes on through the spans
   assert.deepEqual(grid(start), ["-48 ✓ 48 48", "49 49 49"]);
   assert.deepEqual(grid(onwards(start, 1)), ["49 49 49", "49 49 49"]);
   assert.deepEqual(grid(onwards(start, 2)), ["50 50 50", "50 -50 50"]);
-  assert.deepEqual(grid(onwards(start, 3)), ["50 50 50", "51 51 51"]);
+  // the last page has two rows too, and there's nothing after it
+  assert.deepEqual(grid(onwards(start, 3)), ["50 -50 50", "50 50 50"]);
+  assert.equal(button(onwards(start, 3), "on"), undefined);
   assert.deepEqual(grid(tap(onwards(start, 3), "back")), grid(onwards(start, 2)));
   assert.equal(button(start, "back"), undefined);
 });
@@ -160,7 +157,7 @@ test("the row the gantry is at comes first, and paging goes on through the spans
 test("double girder spans have a row for their arrival, and the pages end with the route", () => {
   const start = at(51, "supports started");
   assert.deepEqual(grid(start), ["-51 ✓ -51 ✓ 51", "52 -52 -52"]);
-  assert.deepEqual(grid(onwards(start, 1)), ["53 -53 -53", "54 -54 -54"]);
+  assert.deepEqual(grid(onwards(start, 1)), ["52 -52 -52", "53 -53 -53"]);
   const end = at(104, "gluing started");
   assert.deepEqual(grid(end), ["104 104 104", "104 104 104"]);
   assert.equal(button(end, "on"), undefined);
@@ -171,9 +168,9 @@ test("double girder spans have a row for their arrival, and the pages end with t
   assert.equal(button(onwards(odd, 1), "on"), undefined);
 });
 
-test("every step up to four spans on can be reached", () => {
+test("every step of three spans can be reached", () => {
   const props = at(47 - 1, "arrived at span");
-  assert.equal(Math.max(...props.steps.map((s) => s.span)), 50);
+  assert.equal(Math.max(...props.steps.map((s) => s.span)), 48);
   assert.ok(props.steps.every((s) => pageTo(props, s)));
 });
 

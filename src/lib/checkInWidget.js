@@ -14,8 +14,8 @@ import { clock, compareKeys, dayOf, toKey, weekdayShort } from "./time.js";
 const QUARTER = 15 * 60 * 1000;
 const HUNG = STAGES.indexOf("hung");
 
-// how far the widget can be paged ahead: the rest of the gantry's span, and all of the four after it
-const SPANS_AHEAD = 4;
+// how far the widget can be paged ahead: three spans, the gantry's and the two after it
+const SPANS_AHEAD = 2;
 
 // the labels that are too long for the medium widget's buttons, shorter
 const SHORT = { "post-tensioning started": "Post-tensioning", "supports started": "Moving supports" };

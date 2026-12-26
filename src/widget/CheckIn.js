@@ -154,7 +154,8 @@ const CheckIn = (props, environment) => {
     </VStack>
   );
 
-  // the pages: back (up) and on (down)
+  // the pages: back (up) and on (down). The last one may be only a row further on, so that it has two rows: back from it is
+  // that row again
   const page = (name, icon, label, to) => {
     const face = (
       <HStack
@@ -182,7 +183,7 @@ const CheckIn = (props, environment) => {
   };
   const pager = (
     <HStack spacing={4} modifiers={[frame({ height: 22 })]}>
-      {page("back", "chevron.up", "Earlier steps", Math.max(0, start - 2))}
+      {page("back", "chevron.up", "Earlier steps", Math.max(0, start - (start % 2 || 2)))}
       {page("on", "chevron.down", "Later steps", Math.min(lastStart, start + 2))}
     </HStack>
   );

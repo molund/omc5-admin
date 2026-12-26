@@ -41,10 +41,10 @@ Further reading: [`docs/velocity-calculation.md`](docs/velocity-calculation.md) 
 An iOS widget for the Home Screen (small and medium) and CarPlay, which shows the small one (its buttons need a car with
 a touchscreen). It shows the gantry's span and the time of its last check-in, and a button for each step of its cycle,
 three to a row, each with the span it logs. It starts with the row the gantry is at, two rows at a time, and each step
-keeps its column; the arrows at the bottom page on through the four spans after the gantry's, and back. The step it's at
-is outlined in white (dark on a light background); tap it to check in there again. A step that can't be logged is
-dimmed, with a tick if it's passed on this span. The rows move on once a check-in is pushed, not when it's tapped, and
-the widget goes back to its first page, or the one with the check-in on it, when the app is next open.
+keeps its column; the arrows at the bottom page on through three spans, the gantry's and the two after it, and back. The
+step it's at is outlined in white (dark on a light background); tap it to check in there again. A step that can't be
+logged is dimmed, with a tick if it's passed on this span. The rows move on once a check-in is pushed, not when it's
+tapped, and the widget goes back to its first page, or the one with the check-in on it, when the app is next open.
 
 A step picked further on is the only one logged: the ones skipped on the way have no record.
 

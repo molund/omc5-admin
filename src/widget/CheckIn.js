@@ -142,7 +142,7 @@ const CheckIn = (props, environment) => {
     >
       <Image
         systemName="arrow.uturn.backward.circle.fill"
-        modifiers={[font({ size: 22 }), foregroundStyle(c.accent), frame({ width: 32, height: 24 })]}
+        modifiers={[font({ size: 22 }), foregroundStyle(c.accent), frame({ width: small ? 24 : 32, height: 24 })]}
       />
     </Button>
   ) : null;
@@ -154,14 +154,15 @@ const CheckIn = (props, environment) => {
     const day = ["Sun", "Mon", "Tues", "Wed", "Thurs", "Fri", "Sat"][d.getUTCDay()];
     return `${day} ${h % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
   };
+  const time = last ? when(last.tapped) : (props.since ?? "");
+  // "Thu 11:15 AM" for "Thurs 11:15 AM", to fit beside Undo on the small one
+  const shortDay = (t) => t.replace(/^(Tue|Thu)[a-z]+/, "$1");
   const waiting = (props.waiting ?? 0) + (last ? 1 : 0);
   return (
     <VStack alignment="leading" spacing={4} modifiers={whole}>
-      <HStack spacing={8} modifiers={[frame({ height: 24 }), padding({ horizontal: 4 })]}>
-        <Text modifiers={text(small ? 17 : 20, "bold", c.ink)}>{`Span ${here.span}`}</Text>
-        {small ? null : (
-          <Text modifiers={text(13, "regular", c.mute)}>{last ? when(last.tapped) : (props.since ?? "")}</Text>
-        )}
+      <HStack spacing={small ? 4 : 8} modifiers={[frame({ height: 24 }), padding({ horizontal: 4 })]}>
+        <Text modifiers={text(small ? 12 : 15, "bold", c.ink)}>{`Span ${here.span}`}</Text>
+        <Text modifiers={text(small ? 10 : 13, "regular", c.mute)}>{small ? shortDay(time) : time}</Text>
         <Spacer minLength={0} />
         {waiting && !small ? <Text modifiers={text(13, "semibold", c.accent)}>{`${waiting} to push`}</Text> : null}
         {undo}

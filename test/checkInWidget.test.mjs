@@ -359,7 +359,7 @@ test("the row the gantry is at comes first, its columns stay, and every button h
   // the labels and what's over them, three to a row
   const rows = (span, stage) => {
     const steps = stepsAhead({ span, complete: false }, [{ key: head.updated, span, stage }]);
-    const [, ...words] = draw({ ...widgetProps({ parsed, deskEntries }, 0), steps }).words;
+    const [, , ...words] = draw({ ...widgetProps({ parsed, deskEntries }, 0), steps }).words;
     return [0, 1, 2].map((n) => words.slice(n * 6, n * 6 + 6).filter((_, i) => i % 2 === 0));
   };
   assert.deepEqual(rows(49, "hangers down"), [
@@ -375,7 +375,15 @@ test("the row the gantry is at comes first, its columns stay, and every button h
   const props = widgetProps({ parsed, deskEntries }, 0);
   const steps = stepsAhead({ span: 49, complete: true }, [{ key: head.updated, span: 49, stage: "hangers down" }]);
   const labels = draw({ ...props, steps })
-    .words.slice(1)
+    .words.slice(2)
     .filter((_, i) => i % 2);
   assert.deepEqual(labels.slice(0, 4), ["Cables\ndown", "Hangers\ndown", "Moving\nsupports", "Arrived\nat span"]);
+});
+
+test("the time is beside the span: the last check-in's, or the tap's", () => {
+  const props = { ...widgetProps({ parsed, deskEntries }, 0), since: "Thurs 11:15 AM" };
+  assert.equal(draw(props).words[1], "Thu 11:15 AM");
+  assert.equal(draw(props, "systemMedium").words[1], "Thurs 11:15 AM");
+  const tapped = { ...props, taps: [{ ...props.steps[1], step: 1, tapped: Date.parse("2026-12-25T19:33:00-07:00") }] };
+  assert.equal(draw(tapped).words[1], "Fri 7:30 PM");
 });

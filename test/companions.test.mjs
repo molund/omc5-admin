@@ -138,7 +138,7 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
     assert.ok(words.includes(`Span ${glance.span}`) && words.includes(glance.since));
     const [donut] = of("Chart");
     assert.deepEqual([donut.props.type, donut.props.data.length], ["pie", glance.total]);
-    assert.equal(donut.props.data.filter((d) => d.color === "#D4600A").length, glance.done);
+    assert.equal(donut.props.data.filter((d) => d.color === "#8473a8").length, glance.done);
     assert.deepEqual(words.slice(-3), ["1.2K", "7", "0"]);
     assert.ok(!shown(family, glance).words.includes("Latest post"));
   }

@@ -16,8 +16,9 @@ import { createWidget } from "expo-widgets";
 
 const SpanProgress = (props, environment) => {
   "widget";
-  // the app's colours: ink, mute, accent, panel and button-line (theme/tw.js), and its completion donut's orange (lib/donut.js)
-  const orange = "#D4600A";
+  // the app's colours: ink, mute, accent, panel and button-line (theme/tw.js), and the site's progress purple
+  // (PROGRESS_COLOUR in molund/omc5's src/lib/layerSwitches.js)
+  const purple = "#8473a8";
   const c =
     environment.colorScheme === "dark"
       ? { ink: "#e6eaed", mute: "#a3adb5", accent: "#6cb4f0", panel: "#1d2329", line: "#656c76" }
@@ -47,7 +48,7 @@ const SpanProgress = (props, environment) => {
   const ring = (slices, size, inner, inset, label) => (
     <Chart
       type="pie"
-      data={slices.map(({ y, on }, i) => ({ x: String(i), y, color: on ? orange : `${c.line}59` }))}
+      data={slices.map(({ y, on }, i) => ({ x: String(i), y, color: on ? purple : `${c.line}59` }))}
       showGrid={false}
       animate={false}
       pieStyle={{ innerRadius: inner, angularInset: inset, opacity: 1 }}

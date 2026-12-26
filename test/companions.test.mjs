@@ -133,7 +133,7 @@ test("a double girder span has one step, and one with in-place casting leaves th
   assert.deepEqual([at(50, "gluing started").done, at(50, "gluing started").total], [4, 8]);
 });
 
-test("Span progress: a slice a stage, and a longer log the bigger it is", () => {
+test("Span progress: a piece of the bar a stage, and a longer log the bigger it is", () => {
   const shown = (family, g = glance) => draw("SpanProgress", g, family);
   const families = ["systemSmall", "systemMedium", "systemLarge"];
   for (const family of families) {
@@ -144,9 +144,12 @@ test("Span progress: a slice a stage, and a longer log the bigger it is", () => 
     // and each row of the log has its span
     for (const e of glance.log.filter((e) => words.includes(e.when)))
       assert.deepEqual(words.slice(words.indexOf(e.when) - 2, words.indexOf(e.when)), [String(e.span), e.step]);
-    const [donut] = of("Chart");
-    assert.deepEqual([donut.props.type, donut.props.data.length], ["pie", glance.total]);
-    assert.equal(donut.props.data.filter((d) => d.color === "#8473a8").length, glance.done);
+    const pieces = of("RoundedRectangle").map((p) => p.props.modifiers.includes("ink #8473a8"));
+    assert.deepEqual(
+      pieces,
+      Array.from({ length: glance.total }, (_, i) => i < glance.done),
+    );
+    assert.equal(words.at(-1), `${glance.done}/${glance.total}`);
     assert.deepEqual(
       of("Image").map((i) => i.props.uiImage),
       [logo],

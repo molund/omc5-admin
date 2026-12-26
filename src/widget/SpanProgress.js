@@ -2,7 +2,7 @@
 // stage was first reported. A companion to the check-in widget (CheckIn.js, whose comments say how a
 // widget's function is run), and a tap anywhere on it turns it from the time since the stage it's at to the time since the gantry arrived at the span, and
 // back. What it shows is lib/glance.js's.
-import { Button, Chart, HStack, Image, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
+import { Button, Chart, HStack, Image, RoundedRectangle, Spacer, Text, VStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonStyle,
@@ -13,6 +13,7 @@ import {
   frame,
   lineLimit,
   minimumScaleFactor,
+  opacity,
   padding,
   resizable,
   shapes,
@@ -68,18 +69,25 @@ const SpanProgress = (props, environment) => {
       modifiers={[frame({ width: size, height: size }), accessibilityLabel(label)]}
     />
   );
-  // the span's cycle: a slice for each of its stages, filled once it's reached, and how many
-  const donut = (size, words) => (
-    <ZStack>
-      {ring(
-        Array.from({ length: props.total }, (_, i) => ({ y: 1, on: i < props.done })),
-        size,
-        0.66,
-        props.total > 1 ? 1 : 0,
-        `Stage ${props.done} of ${props.total}`,
-      )}
-      <Text modifiers={text(words, "semibold", c.ink)}>{`${props.done}/${props.total}`}</Text>
-    </ZStack>
+  // the span's cycle: a piece for each of its stages, filled once it's reached, and how many
+  const bar = (
+    <HStack spacing={small ? 6 : 10} modifiers={[accessibilityLabel(`Stage ${props.done} of ${props.total}`)]}>
+      <HStack spacing={small ? 2 : 3}>
+        {Array.from({ length: props.total }, (_, i) => (
+          <RoundedRectangle
+            key={String(i)}
+            cornerRadius={2}
+            modifiers={[
+              foregroundStyle(i < props.done ? purple : c.line),
+              opacity(i < props.done ? 1 : 0.35),
+              frame({ maxWidth: Infinity }),
+              frame({ height: small ? 8 : large ? 14 : 10 }),
+            ]}
+          />
+        ))}
+      </HStack>
+      <Text modifiers={text(small ? 11 : large ? 15 : 12, "semibold", c.ink)}>{`${props.done}/${props.total}`}</Text>
+    </HStack>
   );
   // how far through a stage a check-in said it was, as in the app
   const completion = (percent, size) =>
@@ -175,11 +183,11 @@ const SpanProgress = (props, environment) => {
       ))}
     </VStack>
   );
-  // the site's logo, in its own colours on a tinted Home Screen too
+  // along the bottom: the bar, and the site's logo, in its own colours on a tinted Home Screen too
   const logoHeight = small ? 24 : large ? 36 : 28;
   const foot = (
-    <HStack spacing={4}>
-      <Spacer minLength={2} />
+    <HStack spacing={small ? 8 : 14}>
+      {bar}
       <Image
         uiImage={widgetSiteLogo.uri}
         modifiers={[
@@ -195,47 +203,29 @@ const SpanProgress = (props, environment) => {
   if (small || large)
     return page((modifiers) => (
       <VStack alignment="leading" spacing={small ? 5 : 10} modifiers={modifiers}>
-        {small ? (
-          // the whole width for the stage, with the donut under it
-          <VStack alignment="leading" spacing={1}>
-            {stage(11)}
-            <HStack spacing={4}>
-              {since(17, 11)}
-              <Spacer minLength={2} />
-              {donut(42, 11)}
-            </HStack>
-          </VStack>
-        ) : (
-          <HStack alignment="top" spacing={4}>
-            <VStack alignment="leading" spacing={0}>
-              {stage(14)}
-              {since(28, 15)}
-            </VStack>
-            <Spacer minLength={2} />
-            {donut(76, 18)}
-          </HStack>
-        )}
+        <VStack alignment="leading" spacing={small ? 1 : 0}>
+          {stage(small ? 11 : 14)}
+          {small ? since(17, 11) : since(28, 15)}
+        </VStack>
         {small ? log(4, 8.5) : log(9, 13)}
         {foot}
       </VStack>
     ));
   return page((modifiers) => (
-    <HStack alignment="top" spacing={16} modifiers={modifiers}>
-      <VStack
-        alignment="leading"
-        spacing={0}
-        modifiers={[frame({ width: 104, maxHeight: Infinity, alignment: "topLeading" })]}
-      >
-        {stage(11)}
-        {since(18, 12)}
-        <Spacer minLength={4} />
-        {donut(60, 15)}
-      </VStack>
-      <VStack alignment="leading" spacing={6}>
+    <VStack alignment="leading" spacing={6} modifiers={modifiers}>
+      <HStack alignment="top" spacing={16}>
+        <VStack
+          alignment="leading"
+          spacing={0}
+          modifiers={[frame({ width: 104, maxHeight: Infinity, alignment: "topLeading" })]}
+        >
+          {stage(11)}
+          {since(18, 12)}
+        </VStack>
         {log(5, 11)}
-        {foot}
-      </VStack>
-    </HStack>
+      </HStack>
+      {foot}
+    </VStack>
   ));
 };
 

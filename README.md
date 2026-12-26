@@ -85,9 +85,8 @@ A second widget, after the Claude widget it grew out of. A tap anywhere on it tu
 the stage the gantry is at, with a log of the dates before it, and its arrival at the span, with each stage in the log timed from that
 ("+1d 2h 15m" after it, "−" before it). An arrival that wasn't logged is estimated, as for the velocity, and marked "~".
 
-- **Span progress** (small, medium and large): the span, the stage the gantry is at and when that was first reported, with how long ago that is, to the nearest quarter hour; a donut with a
-  slice for each stage of the cycle, filled once it's reached; a log of the stages before it, each at its first report (4 on
-  the small, 5 on the medium, 9 on the large); and the site's logo. A stage whose check-in said
+- **Span progress** (small, medium and large): the span, the stage the gantry is at and when that was first reported, with how long ago that is, to the nearest quarter hour; a log of the stages before it, each at its first report (4 on
+  the small, 5 on the medium, 9 on the large); and, along the bottom, a bar with a piece for each stage of the cycle, filled once it's reached, beside the site's logo. A stage whose check-in said
   how far through it was has the app's completion donut beside it.
 
 It shows the `glance` in the check-in widget's props (`src/lib/glance.js`), copied to it whenever those change: from the app,

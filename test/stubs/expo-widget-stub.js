@@ -14,6 +14,7 @@ export {
   none as buttonStyle,
   none as clipShape,
   none as containerBackground,
+  none as contentShape,
   none as font,
   none as frame,
   none as lineLimit,
@@ -27,3 +28,4 @@ export const foregroundStyle = (color) => `ink ${color}`;
 export const strokeBorder = ({ content }) => `outline ${content}`;
 export const createWidget = (name, layout, initialProps) => ({ name, layout, initialProps });
 export const padding = (sides) => `padding ${JSON.stringify(sides)}`;
+export const shapes = { rectangle: none };

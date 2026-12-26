@@ -21,11 +21,17 @@ export async function readTaps() {
   }
 }
 
+/** What it shows, still turned the way the last tap on it left it. */
+async function showGlance(glance) {
+  const [entry] = await spanProgress.getTimeline().catch(() => []);
+  spanProgress.updateSnapshot({ ...glance, fromArrival: !!entry?.props?.fromArrival });
+}
+
 /** Shows this on the widget and its companion. It replaces everything in it, the taps too, so they're taken first. */
 export function showOnWidget(props) {
   try {
     checkIn.updateSnapshot(props);
-    spanProgress.updateSnapshot(props.glance);
+    showGlance(props.glance);
   } catch {
     // the widget isn't worth stopping the app for
   }

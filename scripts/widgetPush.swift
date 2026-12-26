@@ -47,9 +47,12 @@ final class LeashLogPush: @unchecked Sendable {
   private static func share(_ entry: [String: Any], shownBy source: String, companionsToo: Bool = true) {
     if companionsToo, let props = entry["props"] as? [String: Any], let glance = props["glance"] as? [String: Any] {
       for name in companions {
+        let key = "__expo_widgets_\(name)_timeline"
+        // turned the way the last tap on it left it
+        let turned: Any = (entries(key, 0)?[0]["props"] as? [String: Any])?["fromArrival"] ?? false
         var own = entry
-        own["props"] = glance
-        WidgetsStorage.set([own], forKey: "__expo_widgets_\(name)_timeline")
+        own["props"] = glance.merging(["fromArrival": turned]) { _, new in new }
+        WidgetsStorage.set([own], forKey: key)
       }
     }
     for name in [checkIn] + (companionsToo ? companions : []) where name != source {

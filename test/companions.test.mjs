@@ -94,6 +94,40 @@ test("a stage is timed by its first report, and listed once, newest first, witho
   ]);
 });
 
+test("a tap turns it to the arrival at the span, with the whole log timed from that, and back", () => {
+  const entry = (time, span, stage) => ({ key: `2026-12-${time}-07:00`, span, stage, progress: null });
+  const steps = [
+    entry("19T08:00", 49, "gluing started"),
+    entry("17T18:30", 49, "hung"),
+    entry("17T07:00", 49, "arrived at span"),
+    entry("16T09:00", 48, "supports started"),
+  ];
+  const g = at(49, "gluing started", steps);
+  assert.deepEqual([g.arrival.step, g.arrival.since], ["arrived at span", "Thu Dec 17 7:00 AM"]);
+  assert.deepEqual(
+    g.arrival.log.map((e) => [e.span, e.step, e.when]),
+    [
+      [49, "gluing started", "+2d 1h 0m"],
+      [49, "hung", "+11h 30m"],
+      [48, "supports started", "−22h 0m"],
+    ],
+  );
+  const date = new Date("2026-12-20T07:00-07:00");
+  for (const family of ["systemSmall", "systemMedium", "systemLarge"]) {
+    const tap = (p) => ({ ...p, ...draw("SpanProgress", p, family, date).of("Button")[0].props.onPress() });
+    const words = (p) => draw("SpanProgress", p, family, date).words;
+    const turned = tap(g);
+    assert.ok(words(g).includes("49 gluing since") && words(g).includes("Dec 17 6:30 PM"));
+    assert.ok(words(turned).includes("49 arrived at span since") && words(turned).includes("+11h 30m"));
+    assert.ok(words(turned).some((w) => /^3(d 0h 0m| days 0 hours 0 minutes)$/.test(w)));
+    assert.deepEqual(words(tap(turned)), words(g));
+  }
+  // an arrival that wasn't logged is estimated, and with nothing to estimate it from there's nothing to tap
+  assert.match(at(49, "gluing started", steps.toSpliced(2, 1)).arrival.since, / ~\d/);
+  const alone = at(49, "gluing started", steps.slice(0, 1));
+  assert.ok(!alone.arrival && !draw("SpanProgress", alone, "systemSmall").of("Button").length);
+});
+
 test("the counts are the newest post's", () => {
   const { notes } = parseStatus(files.status);
   assert.equal(glance.post, slugsOf(notes).get(notes[0].key));

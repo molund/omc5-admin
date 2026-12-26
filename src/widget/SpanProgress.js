@@ -1,10 +1,13 @@
 // The Span progress widget, for the Home Screen and CarPlay: how far the Clayton Clipper is through its span, when each stage was
 // first reported, and the latest post's views, hearts and comments. A companion to the check-in widget (CheckIn.js, whose comments say how a
-// widget's function is run), with nothing to tap: a tap opens the app. What it shows is lib/glance.js's.
-import { Chart, HStack, Image, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
+// widget's function is run), and a tap anywhere on it turns it from the time since the stage it's at to the time since the gantry arrived at the span, and
+// back. What it shows is lib/glance.js's.
+import { Button, Chart, HStack, Image, Spacer, Text, VStack, ZStack } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
+  buttonStyle,
   containerBackground,
+  contentShape,
   font,
   foregroundStyle,
   frame,
@@ -12,6 +15,7 @@ import {
   minimumScaleFactor,
   padding,
   resizable,
+  shapes,
   widgetAccentedRenderingMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
@@ -40,11 +44,11 @@ const SpanProgress = (props, environment) => {
   ];
   const small = environment.widgetFamily === "systemSmall";
   const large = environment.widgetFamily === "systemLarge";
-  const whole = [
+  const inside = [
     padding({ all: small ? 11 : 14 }),
     frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "topLeading" }),
-    containerBackground(c.panel, "widget"),
   ];
+  const whole = [...inside, containerBackground(c.panel, "widget")];
   if (!props.span)
     return (
       <VStack alignment="leading" spacing={4} modifiers={whole}>
@@ -92,19 +96,35 @@ const SpanProgress = (props, environment) => {
         )
       : null;
 
-  // the span and the stage it's at, and when that was first reported
-  const [weekday, month, date, ...time] = (props.since ?? "").split(" ");
+  // what it's timed from: the stage it's at, or, turned by a tap (`fromArrival`, kept with the widget), its arrival at the span
+  const from = props.fromArrival && props.arrival ? props.arrival : props;
+  const turned = from !== props;
+  const page = (face) =>
+    props.arrival ? (
+      <Button
+        target={`turn:${turned}`}
+        onPress={() => ({ fromArrival: !turned })}
+        modifiers={[buttonStyle("plain"), containerBackground(c.panel, "widget")]}
+      >
+        {face([...inside, contentShape(shapes.rectangle())])}
+      </Button>
+    ) : (
+      face(whole)
+    );
+
+  // the span and that stage, and when it was first reported
+  const [weekday, month, date, ...time] = (from.since ?? "").split(" ");
   const stage = (size) =>
-    props.since ? (
+    from.since ? (
       <HStack spacing={4}>
-        <Text modifiers={text(size, "semibold", c.mute)}>{`${props.span} ${props.step} since`}</Text>
-        {completion(props.percent, size)}
+        <Text modifiers={text(size, "semibold", c.mute)}>{`${props.span} ${from.step} since`}</Text>
+        {completion(from.percent, size)}
       </HStack>
     ) : null;
   // how long ago that is, to the nearest quarter hour, when iOS shows this: it's drawn ahead for each one (LeashLogClock in
   // scripts/widgetPush.swift)
-  const minutes = props.sinceAt
-    ? Math.max(0, Math.round(((environment.date ?? new Date()).getTime() - props.sinceAt) / 900000) * 15)
+  const minutes = from.sinceAt
+    ? Math.max(0, Math.round(((environment.date ?? new Date()).getTime() - from.sinceAt) / 900000) * 15)
     : null;
   const parts =
     minutes === null
@@ -124,7 +144,7 @@ const SpanProgress = (props, environment) => {
   const elapsed = shown.map(([n, unit]) => `${n}${unit[0]}`).join(" ");
   const inWords = shown.map(([n, unit]) => `${n} ${unit}${n === 1 ? "" : "s"}`).join(" ");
   const since = (day, clock) =>
-    props.since ? (
+    from.since ? (
       <VStack alignment="leading" spacing={0}>
         <Text modifiers={text(day, "bold", c.ink)}>{`${weekday} ${month} ${date}`}</Text>
         <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
@@ -135,10 +155,11 @@ const SpanProgress = (props, environment) => {
         ) : null}
       </VStack>
     ) : null;
-  // the stages before it, each when it was first reported, newest first, with its span
+  // the stages before it, each when it was first reported, newest first, with its span; from the arrival, how long after it
+  // each one was ("+1d 2h 15m"), or before it
   const log = (rows, size) => (
     <VStack spacing={0} modifiers={[frame({ maxHeight: Infinity })]}>
-      {(props.log ?? []).slice(0, rows).map(({ span, step, when, percent }, i) => (
+      {(from.log ?? []).slice(0, rows).map(({ span, step, when, percent }, i) => (
         <HStack key={String(i)} spacing={small ? 3 : large ? 8 : 6} modifiers={[frame({ maxHeight: Infinity })]}>
           <Text modifiers={text(size, "semibold", c.mute)}>{String(span)}</Text>
           <Text modifiers={text(size, "medium", c.ink)}>{step}</Text>
@@ -184,8 +205,8 @@ const SpanProgress = (props, environment) => {
   );
 
   if (small || large)
-    return (
-      <VStack alignment="leading" spacing={small ? 5 : 10} modifiers={whole}>
+    return page((modifiers) => (
+      <VStack alignment="leading" spacing={small ? 5 : 10} modifiers={modifiers}>
         {small ? (
           // the whole width for the stage, with the donut under it
           <VStack alignment="leading" spacing={1}>
@@ -209,9 +230,9 @@ const SpanProgress = (props, environment) => {
         {small ? log(4, 8.5) : log(9, 13)}
         {foot}
       </VStack>
-    );
-  return (
-    <HStack alignment="top" spacing={16} modifiers={whole}>
+    ));
+  return page((modifiers) => (
+    <HStack alignment="top" spacing={16} modifiers={modifiers}>
       <VStack
         alignment="leading"
         spacing={0}
@@ -227,7 +248,7 @@ const SpanProgress = (props, environment) => {
         {foot}
       </VStack>
     </HStack>
-  );
+  ));
 };
 
 export default createWidget("SpanProgress", withLogo(SpanProgress), {});

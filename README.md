@@ -81,7 +81,9 @@ A step picked further on is the only one logged: the ones skipped on the way hav
 
 ### Its companion: Span progress
 
-A second widget, with nothing to tap (a tap opens the app), after the Claude widget it grew out of:
+A second widget, after the Claude widget it grew out of. A tap anywhere on it turns it between two anchors, and it stays that way:
+the stage the gantry is at, with a log of the dates before it, and its arrival at the span, with each stage in the log timed from that
+("+1d 2h 15m" after it, "−" before it). An arrival that wasn't logged is estimated, as for the velocity, and marked "~".
 
 - **Span progress** (small, medium and large): the span, the stage the gantry is at and when that was first reported, with how long ago that is, to the nearest quarter hour; a donut with a
   slice for each stage of the cycle, filled once it's reached; a log of the stages before it, each at its first report (4 on

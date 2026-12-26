@@ -322,10 +322,9 @@ const CheckIn = (props, environment) => {
           </HStack>
           {small && last && !props.failed ? (
             // beside Undo and Push there's room for only the span on the first line; the pick is from just now, so its day goes
-            <HStack spacing={4}>
-              <Text modifiers={text(9, "semibold", c.accent)}>{spansPerWeek ? `${spansPerWeek}/wk` : ""}</Text>
-              <Text modifiers={text(9, "regular", c.mute)}>{time.replace(/^\w+ /, "")}</Text>
-            </HStack>
+            <Text modifiers={text(9, "semibold", c.accent)}>
+              {`${spansPerWeek ? `${spansPerWeek}/wk ` : ""}${time.replace(/^\w+ /, "")}`}
+            </Text>
           ) : (
             <Text modifiers={text(small ? 9 : 11, "regular", c.mute)}>{small ? shortDay(time) : time}</Text>
           )}

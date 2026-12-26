@@ -117,7 +117,7 @@ const CheckIn = (props, environment) => {
   const pickedRow = last
     ? rows.findIndex((r) => r.span === here.span && r.third === Math.floor((here.number - 1) / 3))
     : 0;
-  const start = Math.min(lastStart, props.row ?? Math.max(0, pickedRow - (pickedRow % 2)));
+  const start = Math.min(lastStart, props.row >= 0 ? props.row : Math.max(0, pickedRow - (pickedRow % 2)));
   const showing = rows.slice(start, start + 2);
 
   // what the last push came to goes with the next tap
@@ -267,7 +267,7 @@ const CheckIn = (props, environment) => {
   };
   const since = last ? when(last.tapped) : (props.since ?? "");
   // or what the last push came to
-  const time = props.failed && last ? props.failed : props.note && !last ? `${props.note} · ${since}` : since;
+  const time = props.failed ? props.failed : props.note && !last ? `${props.note} · ${since}` : since;
   // "Thu 11:15 AM" for "Thurs 11:15 AM", to fit beside Undo on the small one
   const shortDay = (t) => t.replace(/\b(Tue|Thu)[a-z]+/, "$1");
   const waiting = (props.waiting ?? 0) + (last ? 1 : 0);

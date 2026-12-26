@@ -1,14 +1,15 @@
-// The check-in widget's own push (src/lib/widgetPush.js), as the text that goes into its native code, run as iOS runs it: in a
+// The check-in widget's own push (src/lib/widgetPush.js) and refresh from main (src/lib/widgetRefresh.js), as the text that goes into its native code, run as iOS runs it: in a
 // context with nothing of a browser's or Node's, its requests answered by a fake GitHub.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { pushedFromWidget, widgetPropsFor } from "../src/lib/checkInWidget.js";
+import { checkInsFrom, pushedFromWidget, takeFromWidget, widgetPropsFor } from "../src/lib/checkInWidget.js";
+import { applyBoth } from "../src/lib/deskChanges.js";
 import { headerOf, parseStatus } from "../src/lib/statusFile.js";
 import { parseKey } from "../src/lib/time.js";
-import { pushCode, withPush } from "../scripts/widget-push.mjs";
+import { pushCode, withPush, withRefresh } from "../scripts/widget-push.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const files = {
@@ -18,6 +19,18 @@ const files = {
 };
 const head = headerOf(parseStatus(files.status));
 const code = await pushCode();
+
+/** Calls the bundle's `run` or `refresh`, as the native code does, and gives what it answers. */
+async function call(name, props, token, send) {
+  const context = vm.createContext({});
+  vm.runInContext(code, context);
+  return JSON.parse(
+    await new Promise((d) => {
+      Object.assign(context, { p: JSON.stringify(props), t: token, s: send, d });
+      vm.runInContext(`leashLogPush.${name}(p, t, s, d)`, context);
+    }),
+  );
+}
 
 /** The widget with a step picked, `ahead` of the gantry's, two hours after the last check-in. */
 const picked = (ahead = 1, from = files) => {
@@ -72,15 +85,24 @@ function gitHub({ desk = null, runs = [], down = false, status = 200 } = {}) {
 }
 
 /** Pushes it, and gives the widget's props after. */
-async function push(props, gh, token = "github_pat_x") {
-  const context = vm.createContext({});
-  vm.runInContext(code, context);
-  const answer = await new Promise(
-    (done) =>
-      Object.assign(context, { p: JSON.stringify(props), t: token, s: gh.send, d: done }) &&
-      vm.runInContext("leashLogPush.run(p, t, s, d)", context),
-  );
-  return { ...props, ...JSON.parse(answer) };
+const push = async (props, gh, token = "github_pat_x") => ({ ...props, ...(await call("run", props, token, gh.send)) });
+
+/** iOS loads the widget again, with main at these files. */
+async function refresh(props, main, { commit = "a".repeat(40), down = false } = {}) {
+  const asked = [];
+  const names = { "status.yaml": "status", "gantry-cycles.yaml": "desk", "shift-schedule.yaml": "schedule" };
+  const send = (request, answer) =>
+    setImmediate(() => {
+      const { url, headers } = JSON.parse(request);
+      asked.push(url);
+      assert.ok(!headers.Authorization, "no token");
+      if (down) return answer(0, "offline");
+      if (url.includes("/info/refs")) return answer(200, `003d${commit} refs/heads/main\n`);
+      assert.ok(url.startsWith(`https://raw.githubusercontent.com/molund/omc5/${commit}/`), url);
+      answer(200, main[names[url.split("/").pop()]]);
+    });
+  const change = await call("refresh", props, "", send);
+  return { ...props, ...change, change, asked };
 }
 
 test("the check-in goes to the desk branch as a commit on top of main, and the widget moves on to it", async () => {
@@ -185,4 +207,94 @@ test("the push goes into the widget's button code once, however often it's added
   );
   assert.equal(added.split("await LeashLogPush.run(").length, 2);
   assert.throws(() => withPush("import AppIntents", code), /isn't the one/);
+});
+
+// main after check-ins at these steps on from the gantry's, and the time of the last one
+const HOUR = 60 * 60 * 1000;
+const start = parseKey(head.updated).getTime();
+const mainAfter = (...hours) =>
+  hours.reduce((from, h) => {
+    const { span, stage } = widgetPropsFor(from, [], []).steps[1];
+    const [{ change }] = checkInsFrom(from, [], [{ span, stage, tapped: start + h * HOUR }]);
+    return { ...from, ...applyBoth(from, change) };
+  }, files);
+
+test("loading it again catches up with a check-in made somewhere else", async () => {
+  const props = { ...widgetPropsFor(files, [], [], true), row: 2, note: "Pushed" };
+  const after = await refresh(props, mainAfter(1));
+  assert.deepEqual(after.steps[0], props.steps[1]);
+  assert.notEqual(after.since, props.since);
+  assert.notEqual(after.log, props.log, "the velocity's too");
+  assert.deepEqual([after.row, after.note, after.push], [-1, "", "yes"]);
+  assert.doesNotMatch(JSON.stringify({ ...after.change, log: "" }), /null/);
+  // main hasn't moved since: one small request, and nothing to change
+  const again = await refresh(after, mainAfter(1));
+  assert.deepEqual([again.change, again.asked.length], [{}, 1]);
+});
+
+test("with no signal, before the app has been opened, or while it pushes, nothing changes", async () => {
+  const props = widgetPropsFor(files, [], []);
+  assert.deepEqual((await refresh(props, files, { down: true })).change, {});
+  assert.deepEqual((await refresh({ steps: [], taps: [] }, files)).change, {});
+  assert.deepEqual((await refresh({ ...props, pushing: Date.now() }, mainAfter(1))).change, {});
+});
+
+test("a step that's picked stays picked, unless main has gone past it", async () => {
+  const props = { ...picked(3), pushing: 0 };
+  const [pick] = props.taps;
+  const kept = await refresh(props, mainAfter(1));
+  assert.deepEqual(kept.taps, [{ ...pick, step: 2 }]);
+  assert.equal(kept.steps[2].stage, pick.stage);
+  const passed = await refresh(props, mainAfter(3, 4, 5, 6));
+  assert.deepEqual(passed.taps, []);
+});
+
+test("one the app has taken is still its own after a refresh, and one main went past isn't taken as undone", async () => {
+  const { span, stage } = widgetPropsFor(files, [], []).steps[1];
+  const tapped = start + 2 * HOUR;
+  const [{ change, message }] = checkInsFrom(files, [], [{ span, stage, tapped }]);
+  const changes = [{ ...change, id: "mine", message, widget: tapped }];
+  const props = widgetPropsFor(files, changes, [], true);
+  // the schedule moved main on, not the gantry
+  const same = await refresh(props, files);
+  assert.deepEqual([same.held, same.taps, same.waiting], [tapped, props.taps, 0]);
+  assert.equal(takeFromWidget(files, changes, [], same, tapped), null);
+  const past = await refresh(props, mainAfter(3, 4));
+  assert.deepEqual([past.taps, past.held], [[], 0]);
+  assert.equal(takeFromWidget(files, changes, [], past, tapped), null);
+});
+
+test("what's waiting in the app stays on top of main", async () => {
+  const { span, stage } = widgetPropsFor(files, [], []).steps[1];
+  const [{ change, message }] = checkInsFrom(files, [], [{ span, stage, tapped: start + 5 * HOUR }]);
+  const props = widgetPropsFor(files, [{ ...change, id: "w", message }], [], true);
+  const after = await refresh(props, files);
+  assert.deepEqual([after.steps[0].stage, after.push, after.waiting], [stage, "app", 1]);
+  // in a push from the app that has landed since: main has it now, and it isn't waiting
+  const sent = widgetPropsFor(files, [{ ...change, id: "w", message }], ["w"], true);
+  const landed = await refresh(sent, { ...files, ...applyBoth(files, change) });
+  assert.deepEqual([landed.steps[0].stage, landed.push, landed.waiting], [stage, "yes", 0]);
+});
+
+test("its own push stays while it's landing, and one that never lands says so", async () => {
+  const gh = gitHub();
+  const pushed = await push(picked(), gh);
+  const landing = await refresh(pushed, files);
+  assert.deepEqual([landing.steps[0], landing.note, landing.push], [pushed.steps[0], "Pushed", "yes"]);
+  const landed = await refresh(landing, gh.trees.get(gh.refs.desk));
+  assert.deepEqual([landed.steps[0], landed.failed], [pushed.steps[0], ""]);
+
+  const old = JSON.stringify(JSON.parse(pushed.pushed).map((p) => ({ ...p, at: p.at - 20 * 60 * 1000 })));
+  const lost = await refresh({ ...pushed, pushed: old }, files);
+  assert.equal(lost.failed, "Push didn't land, see app");
+  assert.equal(lost.steps[0].stage, picked().steps[0].stage);
+  assert.equal((await refresh(lost, gh.trees.get(gh.refs.desk))).failed, "", "it did after all");
+});
+
+test("the refresh goes into the widget's loading once", () => {
+  const source = readFileSync(here("../node_modules/expo-widgets/ios/Widgets/TimelineProvider.swift"), "utf8");
+  const added = withRefresh(source);
+  assert.equal(withRefresh(added), added);
+  assert.equal(added.split("LeashLogRefresh.shared.run(").length, 2);
+  assert.throws(() => withRefresh("import WidgetKit"), /isn't the one/);
 });

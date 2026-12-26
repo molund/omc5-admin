@@ -5,6 +5,7 @@ import { applyBoth } from "./deskChanges.js";
 import { checkInsFrom, widgetProps } from "./checkInWidget.js";
 import { parseDesk } from "./deskFile.js";
 import { parseStatus } from "./statusFile.js";
+import { refreshed } from "./widgetRefresh.js";
 import { filesAt, pushChanges, stillLanding } from "../services/github.js";
 
 const view = (files) => ({
@@ -56,15 +57,8 @@ export async function pushCheckIn(props, token) {
   }
 }
 
-/**
- * What the native code calls. JavaScriptCore has no fetch, so it hands one over.
- * @param {string} props The widget's props, as JSON.
- * @param {string} token
- * @param {(request: string, answer: (status: number, text: string) => void) => void} send Sends a request (JSON: url, method,
- *   headers, body). Status 0 is no answer.
- * @param {(props: string) => void} done
- */
-export function run(props, token, send, done) {
+/** Has fetch go through the native code's `send`. */
+function useFetch(send) {
   globalThis.fetch = (url, { method = "GET", headers = {}, body = "" } = {}) =>
     new Promise((resolve, reject) =>
       send(JSON.stringify({ url, method, headers, body }), (status, text) =>
@@ -79,5 +73,22 @@ export function run(props, token, send, done) {
           : reject(new Error(text)),
       ),
     );
+}
+
+/**
+ * What the native code calls: `run` to push, `refresh` to catch up with main. JavaScriptCore has no fetch, so it hands one over.
+ * @param {string} props The widget's props, as JSON.
+ * @param {string} token "" for refresh, which needs none.
+ * @param {(request: string, answer: (status: number, text: string) => void) => void} send Sends a request (JSON: url, method,
+ *   headers, body). Status 0 is no answer.
+ * @param {(props: string) => void} done
+ */
+export function run(props, token, send, done) {
+  useFetch(send);
   pushCheckIn(JSON.parse(props), token).then((change) => done(JSON.stringify(change)));
+}
+
+export function refresh(props, token, send, done) {
+  useFetch(send);
+  refreshed(JSON.parse(props)).then((change) => done(JSON.stringify(change)));
 }

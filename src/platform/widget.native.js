@@ -12,7 +12,7 @@ export async function readTaps() {
   try {
     const [entry] = await checkIn.getTimeline();
     const { taps = [], held = 0, row, pushed = "", pushing = 0 } = entry?.props ?? {};
-    return { taps, held, paged: row != null, pushed, pushing };
+    return { taps, held, paged: row >= 0, pushed, pushing };
   } catch {
     return { taps: [], held: 0, paged: false, pushed: "", pushing: 0 };
   }

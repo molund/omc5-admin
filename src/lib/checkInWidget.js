@@ -146,6 +146,12 @@ export function widgetPropsFor(files, changes, sent, canPush = false) {
   };
   const push = (others) =>
     !canPush ? "" : headWith(others) === headWith(others.filter((c) => sent.includes(c.id))) ? "yes" : "app";
+  // what's waiting in the app, for the widget to put on top of main when it refreshes itself (lib/widgetRefresh.js), as text,
+  // since iOS can't keep the nulls in it. `widget` marks only the check-in it can change, which is in `taps`
+  const kept = (others) => ({
+    others: JSON.stringify(others.map(({ widget, ...c }) => c)),
+    sent: JSON.stringify(sent),
+  });
   const viewWith = (cs) => {
     const { status, desk } = applyAllBoth(files, cs);
     return { parsed: parseStatus(status), deskEntries: parseDesk(desk, files.schedule) };
@@ -160,9 +166,10 @@ export function widgetPropsFor(files, changes, sent, canPush = false) {
       return {
         ...widgetProps(view, others.length, { step, span: mine.span, stage: mine.stage, tapped: mine.widget }),
         push: push(others),
+        ...kept(others),
       };
   }
-  return { ...widgetProps(viewWith(changes), changes.length), push: push(changes) };
+  return { ...widgetProps(viewWith(changes), changes.length), push: push(changes), ...kept(changes) };
 }
 
 /**

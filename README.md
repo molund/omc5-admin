@@ -61,7 +61,7 @@ A step picked further on is the only one logged: the ones skipped on the way hav
   - The widget has its own copy of the token, readable whenever the phone has been unlocked since it was started. Turning it
     off, or removing the token, deletes that copy.
   - The push is the app's own (`src/lib/widgetPush.js`), run by a small piece of Swift (`scripts/widgetPush.swift`).
-    `npm run widget-push` adds both to expo-widgets' button code in `node_modules`, and `npm run ios` and `npm run release`
+    `npm run widget-push` adds both, and the refresh, to expo-widgets' code in `node_modules`, and `npm run ios` and `npm run release`
     do that first.
 - **A check-in that isn't pushed there joins the waiting changes** when the app is next open, at the quarter hour it was
   tapped. There it's reviewed, edited, discarded and pushed like any other, and swapping or undoing it on the widget swaps or
@@ -69,7 +69,10 @@ A step picked further on is the only one logged: the ones skipped on the way hav
 - The widget can't change it any more once a push of it is under way, once it's edited in the app, or once something newer is
   saved on top of it.
 - A tap the files have already gone past (the step was posted from somewhere else since) is dropped.
-- It knows only what the app last told it, so it catches up with pushes from elsewhere when the app is opened.
+- **It refreshes from main by itself**, without the app or the token, each time iOS loads it again: it asks for every half hour,
+  and iOS decides when, less often for a widget that's seldom seen. A picked step, the app's waiting changes and a push of its
+  own that's still landing stay on top (`src/lib/widgetRefresh.js`). A push that isn't on main after 15 minutes says "Push
+  didn't land, see app". After a tap it doesn't look, so the tap shows at once.
 - On the medium size, "to push" counts the waiting changes, with the widget's check-in.
 
 ### Titles

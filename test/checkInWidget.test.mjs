@@ -466,15 +466,16 @@ test("Push shows while a step is picked, if the widget may push, and nothing els
   assert.equal(pick(done, deskSteps[1]).note, "");
 });
 
-test("the logo ends the top line, and on the small one Undo is in the bottom row, away from Push", () => {
-  const picked = { ...pick(widgetProps({ parsed, deskEntries }, 0), deskSteps[1]), push: "yes" };
-  for (const family of ["systemSmall", "systemMedium"]) {
-    const [top] = [widget.layout(picked, { widgetFamily: family, colorScheme: "dark" }).props.children].flat();
-    assert.equal(nodes(top).at(-1).props.uiImage, logo);
-  }
-  const names = (family) => draw(picked, family).buttons.map((b) => b.props.target.split(":")[0]);
-  assert.deepEqual([names("systemSmall").at(-1), names("systemMedium")[0]], ["push", "undo"]);
-  assert.ok(names("systemSmall").indexOf("undo") > names("systemSmall").findLastIndex((n) => n.startsWith("log")));
+test("the logo ends the top line, but on the small one Undo takes its place while a step is picked", () => {
+  const props = widgetProps({ parsed, deskEntries }, 0);
+  const top = (given, widgetFamily) =>
+    nodes([widget.layout(given, { widgetFamily, colorScheme: "dark" }).props.children].flat()[0])
+      .filter((n) => n.type === "Image")
+      .map((n) => (n.props.uiImage === logo ? "logo" : n.props.systemName));
+  const picked = pick(props, deskSteps[1]);
+  assert.deepEqual([top(props, "systemSmall"), top(props, "systemMedium")], [["logo"], ["logo"]]);
+  assert.deepEqual(top(picked, "systemSmall"), ["arrow.uturn.backward"]);
+  assert.deepEqual(top(picked, "systemMedium"), ["arrow.uturn.backward", "logo"]);
 });
 
 test("the velocity shown is what the app works out once the check-in is in the files", () => {

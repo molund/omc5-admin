@@ -249,16 +249,14 @@ const CheckIn = (props, environment) => {
           modifiers={[
             font({ size: 12, weight: "bold" }),
             foregroundStyle(c.red),
-            small ? frame({ maxWidth: Infinity, maxHeight: Infinity }) : frame({ width: 28, height: 24 }),
+            frame({ width: 28, height: 24 }),
             ...buttonLook(),
           ]}
         />
       </Button>
     ) : null;
-  // the small one's header has no room for Undo beside the logo, so it's down here, at the other end from Push
   const pager = (
     <HStack spacing={4} modifiers={[frame({ height: 22 })]}>
-      {small ? undo : null}
       {page("back", "chevron.up", "Earlier steps", Math.max(0, start - (start % 2 || 2)))}
       {page("on", "chevron.down", "Later steps", Math.min(lastStart, start + 2))}
       {push}
@@ -285,7 +283,8 @@ const CheckIn = (props, environment) => {
   } catch {
     // the rest of the widget works without it
   }
-  // the site's logo, in its own colours in CarPlay too, which draws everything else in one: it would be a white shape there
+  // the site's logo, in its own colours on a tinted Home Screen too, where it would be a white shape. The small one has no room
+  // for it beside Undo, which takes its place while a step is picked
   const logoHeight = small ? 24 : 32;
   const mark = (
     <Image
@@ -317,8 +316,8 @@ const CheckIn = (props, environment) => {
         </VStack>
         <Spacer minLength={0} />
         {waiting && !small ? <Text modifiers={text(13, "semibold", c.accent)}>{`${waiting} to push`}</Text> : null}
-        {small ? null : undo}
-        {mark}
+        {undo}
+        {small && undo ? null : mark}
       </HStack>
       {grid}
       {pager}

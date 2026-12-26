@@ -408,7 +408,7 @@ test("the time is under the span: the last check-in's, or the tap's", () => {
   assert.ok(draw(props).words.includes("Thu 11:15 AM"));
   assert.ok(draw(props, "systemMedium").words.includes("Thurs 11:15 AM"));
   const tapped = { ...props, taps: [{ ...props.steps[1], step: 1, tapped: Date.parse("2026-12-25T19:33:00-07:00") }] };
-  assert.ok(draw(tapped).words.includes("Fri 7:30 PM"));
+  assert.ok(draw(tapped).words.includes("7:30 PM"), "the small one has no room for the day");
 });
 
 test("the step the gantry is at is outlined, and the one that's picked is outlined in blue", () => {
@@ -446,7 +446,7 @@ test("Push shows while a step is picked, if the widget may push, and nothing els
   const picked = pick(props, deskSteps[1]);
   assert.ok(!button(picked, "push"), "not allowed in Settings");
   assert.ok(!button({ ...props, push: "yes" }, "push"), "nothing picked");
-  assert.ok(draw({ ...picked, push: "app" }).words.includes("Push in app"));
+  assert.ok(draw({ ...picked, push: "app" }, "systemMedium").words.includes("Push in app"));
   assert.ok(!button({ ...picked, push: "app" }, "push"));
 
   const pushing = tap({ ...picked, push: "yes" }, "push");
@@ -466,16 +466,22 @@ test("Push shows while a step is picked, if the widget may push, and nothing els
   assert.equal(pick(done, deskSteps[1]).note, "");
 });
 
-test("the logo ends the top line, but on the small one Undo takes its place while a step is picked", () => {
-  const props = widgetProps({ parsed, deskEntries }, 0);
-  const top = (given, widgetFamily) =>
-    nodes([widget.layout(given, { widgetFamily, colorScheme: "dark" }).props.children].flat()[0])
-      .filter((n) => n.type === "Image")
-      .map((n) => (n.props.uiImage === logo ? "logo" : n.props.systemName));
+test("Undo and Push take the logo's place while a step is picked, and the arrows stay as they are", () => {
+  const props = { ...widgetProps({ parsed, deskEntries }, 0), push: "yes" };
   const picked = pick(props, deskSteps[1]);
-  assert.deepEqual([top(props, "systemSmall"), top(props, "systemMedium")], [["logo"], ["logo"]]);
-  assert.deepEqual(top(picked, "systemSmall"), ["arrow.uturn.backward"]);
-  assert.deepEqual(top(picked, "systemMedium"), ["arrow.uturn.backward", "logo"]);
+  for (const widgetFamily of ["systemSmall", "systemMedium"]) {
+    const parts = (given) => {
+      const [top, , pager] = [widget.layout(given, { widgetFamily, colorScheme: "dark" }).props.children].flat();
+      const names = (part) =>
+        nodes(part)
+          .filter((n) => n.type === "Button" || n.props.uiImage)
+          .map((n) => (n.props.uiImage ? "logo" : n.props.target.split(":")[0]));
+      return { top: names(top), pager: [pager.props.children].flat().filter(Boolean).length };
+    };
+    assert.deepEqual(parts(props), { top: ["logo"], pager: 2 });
+    assert.deepEqual(parts(picked), { top: ["undo", "push"], pager: 2 });
+    assert.deepEqual(parts({ ...picked, pushing: Date.now() }), { top: [], pager: 2 });
+  }
 });
 
 test("the velocity shown is what the app works out once the check-in is in the files", () => {

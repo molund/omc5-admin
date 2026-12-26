@@ -211,30 +211,39 @@ const CheckIn = (props, environment) => {
       </Button>
     );
   };
-  // Push, beside them while a step is picked, if it may (Settings): the native code (scripts/widgetPush.swift) pushes when
-  // `pushing` is set. It's the app's green button (theme/tw.js), the same in light and dark
-  const pushFace = (words, on) => (
+  // Push, in the top right corner beside Undo while a step is picked, if it may (Settings): the native code
+  // (scripts/widgetPush.swift) pushes when `pushing` is set. It's the app's green button (theme/tw.js), the same in light and dark
+  const pushFace = (words, on, width) => (
     <HStack
-      modifiers={[
-        frame({ maxWidth: Infinity, maxHeight: Infinity }),
-        ...buttonLook(on ? { fill: c.green, line: c.green } : { off: true }),
-      ]}
+      modifiers={[frame({ width, height: 24 }), ...buttonLook(on ? { fill: c.green, line: c.green } : { off: true })]}
     >
-      <Text modifiers={text(small ? 11 : 12, "semibold", on && !tinted ? "#ffffff" : c.words)}>{words}</Text>
+      <Text
+        modifiers={[
+          ...text(
+            words.includes("\n") ? 8 : small ? 11 : 12,
+            "semibold",
+            on && !tinted ? "#ffffff" : c.words,
+            words.split("\n").length,
+          ),
+          multilineTextAlignment("center"),
+        ]}
+      >
+        {words}
+      </Text>
     </HStack>
   );
   const push =
     !last || !props.push ? null : pushing ? (
-      pushFace("Pushing…", false)
+      pushFace("Pushing…", false, 64)
     ) : props.push === "app" ? (
-      pushFace("Push in app", false)
+      pushFace(small ? "Push\nin app" : "Push in app", false, small ? 34 : 76)
     ) : (
       <Button
         target={`push:${from}`}
         onPress={() => ({ ...heard, pushing: Date.now() })}
         modifiers={[buttonStyle("plain"), accessibilityLabel("Push to GitHub")]}
       >
-        {pushFace("Push", true)}
+        {pushFace("Push", true, small ? 34 : 48)}
       </Button>
     );
   const undo =
@@ -249,7 +258,7 @@ const CheckIn = (props, environment) => {
           modifiers={[
             font({ size: 12, weight: "bold" }),
             foregroundStyle(c.red),
-            frame({ width: 28, height: 24 }),
+            frame({ width: small ? 24 : 28, height: 24 }),
             ...buttonLook(),
           ]}
         />
@@ -259,7 +268,6 @@ const CheckIn = (props, environment) => {
     <HStack spacing={4} modifiers={[frame({ height: 22 })]}>
       {page("back", "chevron.up", "Earlier steps", Math.max(0, start - (start % 2 || 2)))}
       {page("on", "chevron.down", "Later steps", Math.min(lastStart, start + 2))}
-      {push}
     </HStack>
   );
 
@@ -283,8 +291,8 @@ const CheckIn = (props, environment) => {
   } catch {
     // the rest of the widget works without it
   }
-  // the site's logo, in its own colours on a tinted Home Screen too, where it would be a white shape. The small one has no room
-  // for it beside Undo, which takes its place while a step is picked
+  // the site's logo, in its own colours on a tinted Home Screen too, where it would be a white shape. Undo and Push
+  // take its place while a step is picked
   const logoHeight = small ? 24 : 32;
   const mark = (
     <Image
@@ -306,18 +314,32 @@ const CheckIn = (props, environment) => {
         <VStack alignment="leading" spacing={0}>
           <HStack alignment="firstTextBaseline" spacing={small ? 5 : 8}>
             <Text modifiers={text(small ? 12 : 15, "semibold", c.ink)}>{`Span ${here.span}`}</Text>
-            {spansPerWeek ? (
+            {spansPerWeek && !(small && last) ? (
               <Text modifiers={text(small ? 11 : 13, "semibold", last ? c.accent : c.mute)}>
                 {`${spansPerWeek}${small ? "/wk" : " spans/wk"}`}
               </Text>
             ) : null}
           </HStack>
-          <Text modifiers={text(small ? 9 : 11, "regular", c.mute)}>{small ? shortDay(time) : time}</Text>
+          {small && last && !props.failed ? (
+            // beside Undo and Push there's room for only the span on the first line; the pick is from just now, so its day goes
+            <HStack spacing={4}>
+              <Text modifiers={text(9, "semibold", c.accent)}>{spansPerWeek ? `${spansPerWeek}/wk` : ""}</Text>
+              <Text modifiers={text(9, "regular", c.mute)}>{time.replace(/^\w+ /, "")}</Text>
+            </HStack>
+          ) : (
+            <Text modifiers={text(small ? 9 : 11, "regular", c.mute)}>{small ? shortDay(time) : time}</Text>
+          )}
         </VStack>
         <Spacer minLength={0} />
         {waiting && !small ? <Text modifiers={text(13, "semibold", c.accent)}>{`${waiting} to push`}</Text> : null}
-        {undo}
-        {small && undo ? null : mark}
+        {last ? (
+          <HStack spacing={4}>
+            {undo}
+            {push}
+          </HStack>
+        ) : (
+          mark
+        )}
       </HStack>
       {grid}
       {pager}

@@ -6,7 +6,7 @@ import { commitMessage } from "./changes.js";
 import { parseDesk, postedStage } from "./deskFile.js";
 import { isDoubleGirder } from "./doubleGirder.js";
 import { LAST_SPAN } from "./spans.js";
-import { STAGES, STAGE_LABELS, isNotObserved, stageFloor } from "./stages.js";
+import { NOT_OBSERVED, STAGES, STAGE_LABELS, isNotObserved, stageFloor } from "./stages.js";
 import { headerOf, parseStatus } from "./statusFile.js";
 import { clock, compareKeys, dayOf, toKey, weekdayShort } from "./time.js";
 
@@ -31,6 +31,11 @@ const NAMES = {
   "hangers down": "Hangers",
   "supports started": "Moving",
 };
+
+// the steps left out for in-place casting, as "span:number", so their buttons can say why they're off
+const CAST = Object.entries(NOT_OBSERVED).flatMap(([span, stages]) =>
+  stages.map((stage) => `${span}:${STAGES.indexOf(stage) + 1}`),
+);
 
 /** The step the gantry is at: the furthest posted for its span, and never before hung once it's hung. */
 const stageNow = (head, entries) =>
@@ -69,6 +74,7 @@ export function widgetProps({ parsed, deskEntries }, waiting) {
     steps: stepsAhead(head, deskEntries),
     // the cycle in order, with the widget's words for each step: `name` on the small one, `label` on the medium
     stages: STAGES.map((stage) => ({ name: NAMES[stage], label: SHORT[stage] ?? STAGE_LABELS[stage] })),
+    cast: CAST,
     taps: [],
     since: `${weekdayShort(head.updated)} ${clock(head.updated)}`,
     waiting,

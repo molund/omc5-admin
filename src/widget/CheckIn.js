@@ -64,7 +64,8 @@ const CheckIn = (props, environment) => {
   const tinted = !!environment.widgetRenderingMode && environment.widgetRenderingMode !== "fullColor";
 
   // Every step of the cycle, always in the same place. From the step it's at on, they're this span's; the ones it has passed
-  // are the next span's. A step that can't be logged on its span (on a double girder one, say) is dimmed, with no button.
+  // are the next span's. A step that can't be logged on its span (on a double girder one, say) is dimmed, with no button;
+  // one left out for in-place casting says so.
   const nextSpan = here.span + 1;
   const arrivalOnly = steps[at + 1]?.span === nextSpan && here.number === 1;
   const cell = ({ name, label }, i) => {
@@ -73,7 +74,8 @@ const CheckIn = (props, environment) => {
     const step = steps.findIndex((s, k) => k >= at && s.span === span && s.number === number);
     const isNext = step === at + 1;
     const color = isNext && !tinted ? c.onAccent : step === at ? c.accent : c.ink;
-    const over = step === at ? "Now" : step > at && span === nextSpan ? `Span ${span}` : "";
+    const cast = step < 0 && (props.cast ?? []).includes(`${span}:${number}`);
+    const over = step === at ? "Now" : (step > at || cast) && span === nextSpan ? `Span ${span}` : "";
     const face = (
       <VStack
         spacing={0}
@@ -81,12 +83,12 @@ const CheckIn = (props, environment) => {
           frame({ maxWidth: Infinity, maxHeight: Infinity }),
           background(tinted ? (isNext ? "#ffffff66" : "#ffffff26") : isNext ? c.accent : c.line),
           clipShape("roundedRectangle", 8),
-          opacity(step < 0 ? 0.35 : 1),
+          opacity(cast ? 0.6 : step < 0 ? 0.35 : 1),
         ]}
       >
         {over ? <Text modifiers={text(small ? 8 : 9, "medium", color)}>{over}</Text> : null}
         <Text modifiers={[...text(small ? 11 : 12, "semibold", color), padding({ horizontal: 2 })]}>
-          {small ? name : label}
+          {cast ? (small ? "Cast" : "Cast in place") : small ? name : label}
         </Text>
       </VStack>
     );

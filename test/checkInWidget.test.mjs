@@ -143,6 +143,20 @@ test("a step that can't be logged has no button", () => {
   assert.deepEqual(logs(104, "supports started"), [...Array(8).fill(null), 104]);
 });
 
+test("a step left out for in-place casting says so", () => {
+  const words = (span, stage, family) => {
+    const steps = stepsAhead({ span, complete: false }, [{ key: head.updated, span, stage }]);
+    return draw({ ...widgetProps({ parsed, deskEntries }, 0), steps }, family).words;
+  };
+  const before = words(49, "hangers down", "systemMedium");
+  assert.equal(before[before.indexOf("Cast in place") - 1], "Span 50");
+  assert.ok(!before.includes("Glued"));
+  assert.ok(words(50, "gluing started", "systemMedium").includes("Cast in place"));
+  assert.ok(words(49, "hangers down", "systemSmall").includes("Cast"));
+  assert.ok(words(50, "post-tensioning started", "systemMedium").includes("Glued"), "span 51's");
+  assert.ok(!words(52, "arrived at span", "systemMedium").includes("Cast in place"), "a double girder span");
+});
+
 test("a step picked further on becomes a check-in at that step", () => {
   const props = widgetProps({ parsed, deskEntries }, 0);
   const target = props.steps[4];

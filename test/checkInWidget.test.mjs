@@ -469,6 +469,21 @@ test("Push shows while a step is picked, if the widget may push, and nothing els
   assert.equal(pick(done, deskSteps[1]).note, "");
 });
 
+test("the span is blue when the picked step is on another one", () => {
+  const props = widgetProps({ parsed, deskEntries }, 0);
+  const onSpan = props.steps.find((s, i) => i && s.span === props.steps[0].span);
+  const beyond = props.steps.find((s) => s.span !== props.steps[0].span);
+  const ink = (given, widgetFamily) =>
+    nodes(widget.layout(given, { widgetFamily, colorScheme: "light" }))
+      .find((n) => n.type === "Text" && /^Span \d+$/.test(n.props.children))
+      .props.modifiers.find((m) => String(m).startsWith("ink"));
+  for (const family of ["systemSmall", "systemMedium"]) {
+    assert.equal(ink(props, family), "ink #1f2933");
+    if (onSpan) assert.equal(ink(pick(props, onSpan), family), "ink #1f2933");
+    assert.equal(ink(pick(props, beyond), family), "ink #0b5fa5");
+  }
+});
+
 test("Undo and Push take the logo's place while a step is picked, and the arrows stay as they are", () => {
   const props = { ...widgetProps({ parsed, deskEntries }, 0), push: "yes" };
   const picked = pick(props, deskSteps[1]);

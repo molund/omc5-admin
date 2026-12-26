@@ -313,7 +313,10 @@ const CheckIn = (props, environment) => {
       >
         <VStack alignment="leading" spacing={0}>
           <HStack alignment="firstTextBaseline" spacing={small ? 5 : 8}>
-            <Text modifiers={text(small ? 12 : 15, "semibold", c.ink)}>{`Span ${here.span}`}</Text>
+            {/* blue, like the rest of what the pick changes, when it is on another span */}
+            <Text
+              modifiers={text(small ? 12 : 15, "semibold", here.span === base.span ? c.ink : c.accent)}
+            >{`Span ${here.span}`}</Text>
             {spansPerWeek && !(small && last) ? (
               <Text modifiers={text(small ? 11 : 13, "semibold", last ? c.accent : c.mute)}>
                 {`${spansPerWeek}${small ? "/wk" : " spans/wk"}`}

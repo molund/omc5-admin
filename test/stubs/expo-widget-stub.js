@@ -16,7 +16,6 @@ export {
   none as clipShape,
   none as containerBackground,
   none as font,
-  none as foregroundStyle,
   none as frame,
   none as lineLimit,
   none as minimumScaleFactor,
@@ -26,5 +25,6 @@ export {
   none as resizable,
   none as widgetAccentedRenderingMode,
 };
+export const foregroundStyle = (color) => `ink ${color}`;
 export const strokeBorder = ({ content }) => `outline ${content}`;
 export const createWidget = (name, layout, initialProps) => ({ name, layout, initialProps });

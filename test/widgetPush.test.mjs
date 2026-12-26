@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import { build } from "esbuild";
 import { checkInsFrom, pushedFromWidget, takeFromWidget, widgetPropsFor } from "../src/lib/checkInWidget.js";
 import { applyBoth } from "../src/lib/deskChanges.js";
 import { headerOf, parseStatus } from "../src/lib/statusFile.js";
@@ -19,6 +20,15 @@ const files = {
 };
 const head = headerOf(parseStatus(files.status));
 const code = await pushCode();
+// it reads desk.config.json, which only a bundler imports as it's written
+const track = await build({
+  entryPoints: [here("../src/lib/widgetTrack.js")],
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  write: false,
+});
+const { trackingOf } = await import(`data:text/javascript,${encodeURIComponent(track.outputFiles[0].text)}`);
 
 /** Calls the bundle's `run` or `refresh`, as the native code does, and gives what it answers. */
 async function call(name, props, token, send) {
@@ -320,4 +330,79 @@ test("the refresh goes into the widget's loading once", () => {
   assert.equal(withRefresh(added), added);
   assert.equal(added.split("LeashLogRefresh.shared.run(").length, 2);
   assert.throws(() => withRefresh("import WidgetKit"), /isn't the one/);
+});
+
+const landing = (status, conclusion = null) => ({
+  path: ".github/workflows/desk.yml",
+  head_branch: "desk",
+  status,
+  conclusion,
+});
+const deploying = (status, conclusion = null) => ({
+  path: ".github/workflows/deploy.yml",
+  event: "repository_dispatch",
+  status,
+  conclusion,
+});
+
+test("a push is followed until it's live", async () => {
+  const runs = [];
+  const gh = gitHub({ runs });
+  let props = await push(picked(), gh);
+  assert.equal(props.tracking, gh.refs.desk);
+  assert.equal(props.note, "Pushed");
+  const look = async () => {
+    const change = await call("track", props, "github_pat_x", gh.send);
+    props = { ...props, ...change };
+    return change;
+  };
+  assert.deepEqual(await look(), {}, "no run yet");
+  runs[0] = landing("in_progress");
+  assert.deepEqual(await look(), { note: "Checking" });
+  assert.deepEqual(await look(), {}, "still at it");
+  runs[0] = landing("completed", "success");
+  assert.deepEqual(await look(), { note: "Deploying" });
+  runs.unshift(deploying("in_progress"));
+  assert.deepEqual(await look(), {});
+  runs[0] = deploying("completed", "success");
+  assert.deepEqual(await look(), { tracking: "", note: "Live" });
+  const asked = gh.calls.length;
+  assert.deepEqual(await look(), {}, "done");
+  assert.equal(gh.calls.length, asked, "and GitHub isn't asked any more");
+});
+
+test("a push that fails on the way says so, and isn't followed any more", async () => {
+  const at = { tracking: "c1", trackedSince: Date.now(), note: "Checking" };
+  const failed = (runs) => call("track", at, "github_pat_x", gitHub({ runs }).send);
+  assert.deepEqual(await failed([landing("completed", "failure")]), {
+    tracking: "",
+    note: "",
+    failed: "Push didn't land, see app",
+  });
+  assert.deepEqual(await failed([deploying("completed", "failure"), landing("completed", "success")]), {
+    tracking: "",
+    note: "",
+    failed: "Deploy failed, see app",
+  });
+});
+
+test("following a push waits out no signal, and gives up in the end", async () => {
+  const at = { tracking: "c1", trackedSince: Date.now(), note: "Checking" };
+  assert.deepEqual(await call("track", at, "github_pat_x", gitHub({ down: true }).send), {});
+  const old = { ...at, trackedSince: Date.now() - 31 * 60 * 1000 };
+  assert.deepEqual(await call("track", old, "github_pat_x", gitHub().send), { tracking: "", note: "" });
+});
+
+test("the widget follows the app's own push too", () => {
+  const requestedAt = new Date().toISOString();
+  const app = { via: "github", head: "c9", requestedAt };
+  assert.deepEqual(trackingOf(app), { tracking: "c9", trackedSince: Date.parse(requestedAt), note: "Pushed" });
+  assert.equal(trackingOf({ ...app, landed: true }).note, "Deploying");
+  for (const none of [
+    null,
+    { ...app, failed: true },
+    { kind: "push", requestId: "r" },
+    { ...app, requestedAt: "2026-01-01T00:00:00Z" },
+  ])
+    assert.deepEqual(trackingOf(none), {});
 });

@@ -63,6 +63,10 @@ A step picked further on is the only one logged: the ones skipped on the way hav
   - The push is the app's own (`src/lib/widgetPush.js`), run by a small piece of Swift (`scripts/widgetPush.swift`).
     `npm run widget-push` adds both, and the refresh, to expo-widgets' code in `node_modules`, and `npm run ios` and `npm run release`
     do that first.
+- **It follows a push until it's live**, its own or the app's: "Pushed", "Checking" (the landing), "Deploying", then "Live",
+  in blue beside the time while under way, or what failed (`src/lib/widgetTrack.js`). It looks every few seconds for as long
+  as iOS keeps the widget's process going after the push, and asks to be loaded again every minute until it's done; iOS
+  decides both, so a stage can show late. A tap on the words looks at once. It gives up after half an hour.
 - **A check-in that isn't pushed there joins the waiting changes** when the app is next open, at the quarter hour it was
   tapped. There it's reviewed, edited, discarded and pushed like any other, and swapping or undoing it on the widget swaps or
   removes it there too.

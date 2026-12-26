@@ -16,6 +16,10 @@ const CALL = `    // Leash Log {
       WidgetCenter.shared.reloadTimelines(ofKind: source)
       await LeashLogPush.run(source: source, entryIndex: entryIndex)
     }
+    if target?.hasPrefix("check:") == true {
+      await LeashLogPush.refresh(source: source, doing: "track")
+    }
+    await LeashLogTracker.shared.start()
     // } Leash Log
 
 `;
@@ -28,27 +32,40 @@ const LOAD = `    let entries = parseTimeline(identifier: groupIdentifier, name:
     let timeline = Timeline<WidgetsTimelineEntry>(entries: entries, policy: .atEnd)
     completion(timeline)
 `;
-const LOAD_REFRESHED = `    // Leash Log: main first, and again in half an hour, or when iOS next allows it
+const LOAD_REFRESHED = `    // Leash Log {
+    // main first, and again in half an hour, or when iOS next allows it; every minute while a push is on its way to the site
     let name = self.name
     let family = context.family
     let isPreview = context.isPreview
     Task {
       if !isPreview {
+        if LeashLogPush.isTracking && !LeashLogRefresh.justTapped {
+          await LeashLogPush.refresh(source: name, doing: "track")
+        }
         await LeashLogRefresh.shared.run(source: name)
       }
       let entries = parseTimeline(identifier: groupIdentifier, name: name, family: family)
-      completion(Timeline(entries: entries, policy: .after(Date().addingTimeInterval(30 * 60))))
+      let wait: TimeInterval = LeashLogPush.isTracking ? 60 : 30 * 60
+      completion(Timeline(entries: entries, policy: .after(Date().addingTimeInterval(wait))))
+      if !isPreview {
+        await LeashLogTracker.shared.start()
+      }
     }
+    // } Leash Log
 `;
+// what an earlier version of this script put there, before it had the marks around it
+const LOAD_BEFORE = / *\/\/ Leash Log: main first[^]*?30 \* 60\)\)\)\)\n    \}\n/;
 
 /** expo-widgets' TimelineProvider.swift, with the refresh in it. */
 export function withRefresh(source) {
-  if (source.includes(LOAD_REFRESHED)) return source;
-  if (!source.includes(LOAD))
+  const own = source
+    .replace(/ *\/\/ Leash Log \{\n[^]*?\/\/ \} Leash Log\n/, () => LOAD)
+    .replace(LOAD_BEFORE, () => LOAD);
+  if (!own.includes(LOAD))
     throw new Error(
       "expo-widgets' TimelineProvider.swift isn't the one scripts/widget-push.mjs knows, so the widget can't refresh.",
     );
-  return source.replace(LOAD, LOAD_REFRESHED);
+  return own.replace(LOAD, () => LOAD_REFRESHED);
 }
 
 /** The push as a script for JavaScriptCore, which has nothing of a browser's or Node's. */

@@ -283,6 +283,13 @@ const CheckIn = (props, environment) => {
   const time = props.failed ? props.failed : props.note && !last ? `${props.note} · ${since}` : since;
   // "Thu 11:15 AM" for "Thurs 11:15 AM", to fit beside Undo on the small one
   const shortDay = (t) => t.replace(/\b(Tue|Thu)[a-z]+/, "$1");
+  // a push on its way to the site, until it's live (lib/widgetTrack.js): blue, and a tap checks on it at once
+  const tracking = !!props.tracking && !!props.note && !last && !props.failed;
+  const timeLine = (
+    <Text modifiers={text(small ? 9 : 11, "regular", (last && !props.failed) || tracking ? c.accent : c.mute)}>
+      {small ? shortDay(time) : time}
+    </Text>
+  );
   const waiting = (props.waiting ?? 0) + (last ? 1 : 0);
   // the velocity as it is, or, in blue, as it will be with the check-in that's picked
   let spansPerWeek = "";
@@ -323,9 +330,17 @@ const CheckIn = (props, environment) => {
               </Text>
             ) : null}
           </HStack>
-          <Text modifiers={text(small ? 9 : 11, "regular", last && !props.failed ? c.accent : c.mute)}>
-            {small ? shortDay(time) : time}
-          </Text>
+          {tracking ? (
+            <Button
+              target={`check:${from}:${time}`}
+              onPress={() => ({ checked: Date.now() })}
+              modifiers={[buttonStyle("plain"), accessibilityLabel(`${props.note} Check again`)]}
+            >
+              {timeLine}
+            </Button>
+          ) : (
+            timeLine
+          )}
         </VStack>
         <Spacer minLength={0} />
         {waiting && !small ? <Text modifiers={text(13, "semibold", c.accent)}>{`${waiting} to push`}</Text> : null}

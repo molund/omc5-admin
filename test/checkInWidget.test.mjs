@@ -551,3 +551,19 @@ test("the widget's copy of the velocity's code is up to date, and gives the same
   for (const pick of [null, { ...steps[1], tapped: minutesAfter(60) }])
     assert.equal(alone.velocityFrom(log, pick), velocityFrom(log, pick));
 });
+
+test("a push on its way shows its stage, and a tap on it checks again", () => {
+  const props = {
+    ...widgetPropsFor(files, [], [], true),
+    tracking: "c1",
+    trackedSince: Date.now(),
+    note: "Deploying",
+  };
+  for (const family of ["systemSmall", "systemMedium"]) {
+    const check = draw(props, family).buttons.find((b) => b.props.target.startsWith("check:"));
+    assert.match(check.props.children.props.children, /^Deploying · /);
+    assert.deepEqual(Object.keys(check.props.onPress()), ["checked"]);
+    const live = draw({ ...props, tracking: "", note: "Live" }, family);
+    assert.ok(!live.buttons.some((b) => b.props.target.startsWith("check:")));
+  }
+});

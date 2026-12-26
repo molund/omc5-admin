@@ -12,6 +12,7 @@ import { SCHEDULE_FILE } from "../lib/scheduleFile.js";
 import { replaceChangeIn } from "../lib/entries.js";
 import { pushedFromWidget, takeFromWidget, widgetPropsFor } from "../lib/checkInWidget.js";
 import { withStats } from "../lib/postStats.js";
+import { trackingOf } from "../lib/widgetTrack.js";
 import { velocity } from "../lib/velocity.js";
 import { parseStatus } from "../lib/statusFile.js";
 import { tooNew } from "../lib/format.js";
@@ -216,7 +217,7 @@ export function DeskProvider({ children }) {
         setChanges((cs) => [...cs.filter((c) => c.id !== taken.drop), ...added]);
         return;
       }
-      const props = widgetPropsFor(files, changes, sent, !!tokenInfo?.widget);
+      const props = { ...widgetPropsFor(files, changes, sent, !!tokenInfo?.widget), ...trackingOf(push) };
       const now = JSON.stringify(props);
       // showing it again also puts it back on its first page
       const same = !kept.paged && kept.held === props.held && kept.taps.length === props.taps.length;

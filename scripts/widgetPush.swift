@@ -1,4 +1,4 @@
-// The check-in widget's push, and its refresh from main. The work is the app's own JavaScript (src/lib/widgetPush.js), run here in JavaScriptCore; this gives it
+// The check-in widget's push, following it until it's live, and its refresh from main. The work is the app's own JavaScript (src/lib/widgetPush.js), run here in JavaScriptCore; this gives it
 // the widget's token, from the Keychain, and a way to reach api.github.com, and keeps what it returns with the widget.
 final class LeashLogPush: @unchecked Sendable {
   // the widgets' names in app.json. The first has everything they show; the others get a copy of their part of it
@@ -44,26 +44,27 @@ final class LeashLogPush: @unchecked Sendable {
 
   /// Gives the check-in widget's companions their part of its props (src/lib/glance.js), and has iOS load the widgets again, all but
   /// the one that's being loaded.
-  private static func share(_ entry: [String: Any], shownBy source: String) {
-    if let props = entry["props"] as? [String: Any], let glance = props["glance"] as? [String: Any] {
+  private static func share(_ entry: [String: Any], shownBy source: String, companionsToo: Bool = true) {
+    if companionsToo, let props = entry["props"] as? [String: Any], let glance = props["glance"] as? [String: Any] {
       for name in companions {
         var own = entry
         own["props"] = glance
         WidgetsStorage.set([own], forKey: "__expo_widgets_\(name)_timeline")
       }
     }
-    for name in [checkIn] + companions where name != source {
+    for name in [checkIn] + (companionsToo ? companions : []) where name != source {
       WidgetCenter.shared.reloadTimelines(ofKind: name)
     }
   }
 
   /// Catches the widgets up with main, whichever of them (`source`) iOS is loading. What was done on it meanwhile wins: then this one is dropped, and the next one does it.
-  static func refresh(source: String) async {
+  /// `doing` is "refresh", or "track" to see how the last push is going.
+  static func refresh(source: String, doing: String = "refresh") async {
     let key = "__expo_widgets_\(checkIn)_timeline"
     guard let before = entries(key, 0)?[0]["props"] as? [String: Any],
           let data = try? JSONSerialization.data(withJSONObject: before),
           let json = String(data: data, encoding: .utf8),
-          let answer = await LeashLogPush().call("refresh", props: json, token: "", limit: refreshLimit),
+          let answer = await LeashLogPush().call(doing, props: json, token: doing == "track" ? token() : "", limit: refreshLimit),
           let answerData = answer.data(using: .utf8),
           let change = (try? JSONSerialization.jsonObject(with: answerData)) as? [String: Any],
           !change.isEmpty,
@@ -76,7 +77,14 @@ final class LeashLogPush: @unchecked Sendable {
     guard !NSDictionary(dictionary: after).isEqual(to: before) else { return }
     timeline[0]["props"] = after
     WidgetsStorage.set(timeline, forKey: key)
-    share(timeline[0], shownBy: source)
+    let glance = (before["glance"] as? [String: Any]).map { NSDictionary(dictionary: $0) }
+    share(timeline[0], shownBy: source, companionsToo: glance?.isEqual(to: after["glance"] as? [String: Any] ?? [:]) != true)
+  }
+
+  /// Whether a push is on its way to the site.
+  static var isTracking: Bool {
+    let props = entries("__expo_widgets_\(checkIn)_timeline", 0)?[0]["props"] as? [String: Any]
+    return (props?["tracking"] as? String ?? "") != ""
   }
 
   private static func entries(_ key: String, _ index: Int) -> [[String: Any]]? {
@@ -191,18 +199,54 @@ actor LeashLogRefresh {
     WidgetsStorage.set(String(Date().timeIntervalSince1970), forKey: tappedKey)
   }
 
+  /// Whether the widget was tapped in the last few seconds.
+  static var justTapped: Bool {
+    let tapped = Double(WidgetsStorage.getString(forKey: tappedKey) ?? "") ?? 0
+    return Date().timeIntervalSince1970 - tapped <= 10
+  }
+
   func run(source: String) async {
     // they load together, each size and each companion, from the same props: the rest wait for the first's
     if let running {
       await running.value
       return
     }
-    let tapped = Double(WidgetsStorage.getString(forKey: LeashLogRefresh.tappedKey) ?? "") ?? 0
-    guard Date().timeIntervalSince1970 - tapped > 10, Date().timeIntervalSince(last) > 60 else { return }
+    guard !LeashLogRefresh.justTapped, Date().timeIntervalSince(last) > 60 else { return }
     let task = Task { await LeashLogPush.refresh(source: source) }
     running = task
     await task.value
     running = nil
     last = Date()
+  }
+}
+
+/// Follows a push until it's live, a check every few seconds, for as long as iOS keeps the widget's process going: it can stop
+/// it at any moment, and the next time it loads the widget, or something on it is tapped, this picks up again.
+actor LeashLogTracker {
+  static let shared = LeashLogTracker()
+
+  private var running = false
+
+  func start() {
+    guard !running, LeashLogPush.isTracking else { return }
+    running = true
+    let over = DispatchSemaphore(value: 0)
+    // asks iOS for time to finish; it calls again, with true, when that time is up
+    ProcessInfo.processInfo.performExpiringActivity(withReason: "Following a push to the site") { expired in
+      if expired {
+        over.signal()
+      } else {
+        over.wait()
+      }
+    }
+    Task {
+      let end = Date().addingTimeInterval(3 * 60)
+      while Date() < end, LeashLogPush.isTracking {
+        try? await Task.sleep(nanoseconds: 6_000_000_000)
+        await LeashLogPush.refresh(source: "", doing: "track")
+      }
+      running = false
+      over.signal()
+    }
   }
 }

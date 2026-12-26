@@ -7,6 +7,7 @@ import { parseDesk } from "./deskFile.js";
 import { withStats } from "./postStats.js";
 import { parseStatus } from "./statusFile.js";
 import { refreshed } from "./widgetRefresh.js";
+import { tracked } from "./widgetTrack.js";
 import { filesAt, pushChanges, stillLanding } from "../services/github.js";
 
 const view = (files) => ({
@@ -48,6 +49,9 @@ export async function pushCheckIn(props, token) {
       ...done,
       row: 0,
       note: "Pushed",
+      // followed until it's live (lib/widgetTrack.js)
+      tracking: head,
+      trackedSince: Date.now(),
       // for the app, to follow it (lib/checkInWidget.js, pushedFromWidget); as text, since iOS can't keep the nulls in it
       pushed: JSON.stringify([
         ...JSON.parse(props.pushed || "[]"),
@@ -84,7 +88,7 @@ function useFetch(send) {
 }
 
 /**
- * What the native code calls: `run` to push, `refresh` to catch up with main. JavaScriptCore has no fetch, so it hands one over.
+ * What the native code calls: `run` to push, `track` to follow that push, `refresh` to catch up with main. JavaScriptCore has no fetch, so it hands one over.
  * @param {string} props The widget's props, as JSON.
  * @param {string} token "" for refresh, which needs none.
  * @param {(request: string, answer: (status: number, text: string) => void) => void} send Sends a request (JSON: url, method,
@@ -99,4 +103,9 @@ export function run(props, token, send, done) {
 export function refresh(props, token, send, done) {
   useFetch(send);
   refreshed(JSON.parse(props)).then((change) => done(JSON.stringify(change)));
+}
+
+export function track(props, token, send, done) {
+  useFetch(send);
+  tracked(JSON.parse(props), token).then((change) => done(JSON.stringify(change)));
 }

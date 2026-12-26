@@ -10,6 +10,7 @@ import { glanceOf } from "../src/lib/glance.js";
 import { withStats } from "../src/lib/postStats.js";
 import { parseStatus } from "../src/lib/statusFile.js";
 import { slugsOf } from "../src/lib/titles.js";
+import { leashLog } from "../src/widget/logo.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const files = {
@@ -38,6 +39,8 @@ const layoutOf = async (name) => {
   });
   return (await import(outfile)).default;
 };
+// iOS has it beside the layout (withLogo in SpanProgress.js)
+globalThis.widgetLeashLog = leashLog;
 const widgets = { SpanProgress: await layoutOf("SpanProgress") };
 /** Everything drawn, in order: the words, and the rest by type. */
 function draw(name, given, family) {
@@ -111,6 +114,14 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
     assert.deepEqual([donut.props.type, donut.props.data.length], ["pie", glance.total]);
     assert.equal(donut.props.data.filter((d) => d.color === "#8473a8").length, glance.done);
     assert.deepEqual(words.slice(-3), ["1.2K", "7", "0"]);
+    // the logo's there before the counts are
+    for (const g of [given, glance])
+      assert.equal(
+        shown(family, g)
+          .of("Image")
+          .filter((i) => i.props.uiImage === leashLog).length,
+        1,
+      );
     assert.ok(!shown(family, glance).words.includes("Latest post"));
   }
   const rows = (family) => glance.log.filter((e) => shown(family).words.includes(e.when)).length;

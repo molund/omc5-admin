@@ -11,8 +11,17 @@ import {
   lineLimit,
   minimumScaleFactor,
   padding,
+  resizable,
+  widgetAccentedRenderingMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
+import { leashLog } from "./logo.js";
+
+// the logo goes to iOS with the layout, as text, like the check-in widget's (withVelocity in CheckIn.js)
+const withLogo = (layout) =>
+  typeof layout === "string"
+    ? `(() => {\nconst widgetLeashLog = ${JSON.stringify(leashLog)};\nreturn ${layout}\n})()`
+    : layout;
 
 const SpanProgress = (props, environment) => {
   "widget";
@@ -120,13 +129,29 @@ const SpanProgress = (props, environment) => {
   );
   const stats = props.stats ? (
     <HStack spacing={small ? 10 : 12}>
-      {small ? null : <Text modifiers={text(12, "regular", c.mute)}>Latest post</Text>}
-      {small ? null : <Spacer minLength={2} />}
+      {large ? <Text modifiers={text(12, "regular", c.mute)}>Latest post</Text> : null}
       {stat("eye", props.stats.views, "views")}
       {stat("heart", props.stats.hearts, "hearts")}
       {stat("bubble.left", props.stats.comments, "comments")}
     </HStack>
   ) : null;
+  // and the Leash Log's logo, in its own colours on a tinted Home Screen too
+  const logoSize = large ? 36 : 28;
+  const foot = (
+    <HStack spacing={4}>
+      {stats}
+      <Spacer minLength={2} />
+      <Image
+        uiImage={widgetLeashLog}
+        modifiers={[
+          resizable(),
+          widgetAccentedRenderingMode("fullColor"),
+          frame({ width: logoSize, height: logoSize }),
+          accessibilityLabel("Leash Log"),
+        ]}
+      />
+    </HStack>
+  );
 
   if (small || large)
     return (
@@ -137,7 +162,7 @@ const SpanProgress = (props, environment) => {
           {small ? donut(42, 11) : donut(76, 18)}
         </HStack>
         {small ? log(4, 8.5) : log(9, 13)}
-        {stats}
+        {foot}
       </VStack>
     );
   return (
@@ -153,10 +178,10 @@ const SpanProgress = (props, environment) => {
       </VStack>
       <VStack alignment="leading" spacing={6}>
         {log(5, 11)}
-        {stats}
+        {foot}
       </VStack>
     </HStack>
   );
 };
 
-export default createWidget("SpanProgress", SpanProgress, {});
+export default createWidget("SpanProgress", withLogo(SpanProgress), {});

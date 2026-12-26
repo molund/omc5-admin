@@ -25,14 +25,14 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
 // by name: the build that hands iOS the layout has no Babel helpers, which a default import needs
-import { LOGO_RATIO, logo } from "./logo.js";
+import { LOGO_RATIO, gitHubMark, logo } from "./logo.js";
 import { velocityCode } from "./velocityCode.js";
 
 // The layout goes to iOS as text, and the velocity's calculation (lib/widgetVelocity.js) goes with it, as `widgetVelocity`, and
-// the logo, as `widgetLogo`. Run anywhere else, it's still a function.
+// the logo and GitHub's mark, as `widgetLogo`. Run anywhere else, it's still a function.
 const withVelocity = (layout) =>
   typeof layout === "string"
-    ? `(() => {${velocityCode}\nconst widgetLogo = ${JSON.stringify({ uri: logo, ratio: LOGO_RATIO })};\nreturn ${layout}\n})()`
+    ? `(() => {${velocityCode}\nconst widgetLogo = ${JSON.stringify({ uri: logo, ratio: LOGO_RATIO, gitHub: gitHubMark })};\nreturn ${layout}\n})()`
     : layout;
 
 const CheckIn = (props, environment) => {
@@ -215,11 +215,18 @@ const CheckIn = (props, environment) => {
   // `pushing` is set. It's the app's green button (theme/tw.js), the same in light and dark
   const pushFace = (words, on) => (
     <HStack
+      spacing={small ? 3 : 5}
       modifiers={[
         frame({ maxWidth: Infinity, maxHeight: Infinity }),
         ...buttonLook(on ? { fill: c.green, line: c.green } : { off: true }),
       ]}
     >
+      {on ? (
+        <Image
+          uiImage={widgetLogo.gitHub}
+          modifiers={[resizable(), frame({ width: small ? 11 : 13, height: small ? 11 : 13 })]}
+        />
+      ) : null}
       <Text modifiers={text(small ? 11 : 12, "semibold", on && !tinted ? "#ffffff" : c.words)}>{words}</Text>
     </HStack>
   );

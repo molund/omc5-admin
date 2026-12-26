@@ -466,13 +466,11 @@ test("Push shows while a step is picked, if the widget may push, and nothing els
   assert.equal(pick(done, deskSteps[1]).note, "");
 });
 
-test("the logo comes first, and on the small one Undo is in the bottom row, away from Push", () => {
+test("the logo ends the top line, and on the small one Undo is in the bottom row, away from Push", () => {
   const picked = { ...pick(widgetProps({ parsed, deskEntries }, 0), deskSteps[1]), push: "yes" };
   for (const family of ["systemSmall", "systemMedium"]) {
-    const [first] = nodes(widget.layout(picked, { widgetFamily: family, colorScheme: "dark" })).filter(
-      (n) => n.type === "Image" || n.type === "Text",
-    );
-    assert.equal(first.props.uiImage, logo);
+    const [top] = [widget.layout(picked, { widgetFamily: family, colorScheme: "dark" }).props.children].flat();
+    assert.equal(nodes(top).at(-1).props.uiImage, logo);
   }
   const names = (family) => draw(picked, family).buttons.map((b) => b.props.target.split(":")[0]);
   assert.deepEqual([names("systemSmall").at(-1), names("systemMedium")[0]], ["push", "undo"]);

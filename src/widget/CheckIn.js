@@ -302,9 +302,8 @@ const CheckIn = (props, environment) => {
     <VStack alignment="leading" spacing={4} modifiers={whole}>
       <HStack
         spacing={small ? 5 : 8}
-        modifiers={[frame({ height: small ? 26 : 32 }), padding(small ? { horizontal: 1 } : { horizontal: 4 })]}
+        modifiers={[frame({ height: small ? 26 : 32 }), padding({ leading: small ? 2 : 4 })]}
       >
-        {mark}
         <VStack alignment="leading" spacing={0}>
           <HStack alignment="firstTextBaseline" spacing={small ? 5 : 8}>
             <Text modifiers={text(small ? 12 : 15, "semibold", c.ink)}>{`Span ${here.span}`}</Text>
@@ -319,6 +318,7 @@ const CheckIn = (props, environment) => {
         <Spacer minLength={0} />
         {waiting && !small ? <Text modifiers={text(13, "semibold", c.accent)}>{`${waiting} to push`}</Text> : null}
         {small ? null : undo}
+        {mark}
       </HStack>
       {grid}
       {pager}

@@ -1,6 +1,7 @@
 // Lets the check-in widget push, and refresh from main, by itself: expo-widgets can only show what the app gave it and what a tap
 // makes of that, so this adds both to its native code, in node_modules: scripts/widgetPush.swift, with src/lib/widgetPush.js
 // bundled into it, to its buttons (ios/Widgets/AppIntent.swift), and the refresh to its loading (TimelineProvider.swift). `npm run ios` and `npm run release` run it first. Running it again replaces what it added.
+// It also takes the widgets that have been deleted out of the Xcode project.
 import { build } from "esbuild";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -106,6 +107,18 @@ export function withPush(source, code) {
   ].join("");
 }
 
+/**
+ * The Xcode project without the files of the widgets that have gone from app.json: Expo deletes those files, but leaves them in a
+ * project that's already there, which then can't be built.
+ * @param {string} project project.pbxproj.
+ * @param {string[]} gone Their names.
+ */
+export const withoutWidgets = (project, gone) =>
+  project
+    .split("\n")
+    .filter((line) => !gone.some((name) => line.includes(`/* ${name}.swift`)))
+    .join("\n");
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Expo uses a compiled copy of a library that comes with one, and what's added here wouldn't be in it
   if (existsSync(`${library}prebuilds`))
@@ -121,5 +134,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const now = readFileSync(file, "utf8");
     const next = change(now);
     if (next !== now) writeFileSync(file, next);
+  }
+
+  // the widgets the Xcode project was last made with
+  const target = `${root}ios/ExpoWidgetsTarget/`;
+  const made = `${target}ExpoWidgetsLayoutRegistry.config.json`;
+  const project = `${root}ios/LeashLog.xcodeproj/project.pbxproj`;
+  if (existsSync(made) && existsSync(project)) {
+    const { expo } = JSON.parse(readFileSync(`${root}app.json`, "utf8"));
+    const { widgets } = expo.plugins.find((p) => p[0] === "expo-widgets")[1];
+    const gone = JSON.parse(readFileSync(made, "utf8"))
+      .widgets.map((w) => w.name)
+      .filter((name) => !widgets.some((w) => w.name === name));
+    if (gone.length) writeFileSync(project, withoutWidgets(readFileSync(project, "utf8"), gone));
   }
 }

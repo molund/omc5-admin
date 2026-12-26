@@ -1,18 +1,15 @@
-// The check-in widget's companions, Velocity and Span progress: what they're given (src/lib/glance.js) and their layouts
-// (src/widget/Velocity.js and SpanProgress.js), run with stand-ins for Expo's components.
+// The check-in widget's companion, Span progress: what it's given (src/lib/glance.js) and its layout
+// (src/widget/SpanProgress.js), run with stand-ins for Expo's components.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { setDeskVelocity } from "../src/lib/changes.js";
 import { widgetPropsFor } from "../src/lib/checkInWidget.js";
-import { parseDesk } from "../src/lib/deskFile.js";
 import { glanceOf } from "../src/lib/glance.js";
 import { withStats } from "../src/lib/postStats.js";
 import { parseStatus } from "../src/lib/statusFile.js";
 import { slugsOf } from "../src/lib/titles.js";
-import { velocity, velocityHistory } from "../src/lib/velocity.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const files = {
@@ -20,9 +17,6 @@ const files = {
   desk: readFileSync(here("fixtures/gantry-cycles.yaml"), "utf8"),
   schedule: "",
 };
-// the fixture is from before the file kept the velocity's earlier values, so they're written in it as a push would
-const logged = parseDesk(files.desk);
-files.desk = setDeskVelocity(files.desk, velocity(logged), velocityHistory(logged)).text;
 const props = widgetPropsFor(files, [], []);
 const { glance } = props;
 
@@ -44,7 +38,7 @@ const layoutOf = async (name) => {
   });
   return (await import(outfile)).default;
 };
-const widgets = { Velocity: await layoutOf("Velocity"), SpanProgress: await layoutOf("SpanProgress") };
+const widgets = { SpanProgress: await layoutOf("SpanProgress") };
 /** Everything drawn, in order: the words, and the rest by type. */
 function draw(name, given, family) {
   const words = [];
@@ -60,14 +54,14 @@ function draw(name, given, family) {
   return { words, of: (type) => parts.filter((p) => p.type === type) };
 }
 
-test("the companions' part has no nulls, and says where the gantry is as the check-in widget does", () => {
+test("the companion's part has no nulls, and says where the gantry is as the check-in widget does", () => {
   assert.doesNotMatch(JSON.stringify(glance), /null/);
   assert.equal(glance.span, props.steps[0].span);
   assert.equal(glance.step, props.stages[props.steps[0].number - 1].label);
 });
 
 const at = (span, stage, deskEntries = []) =>
-  glanceOf({ parsed: { notes: [] }, deskEntries, desk: "", steps: [{ span, stage }], label: (s) => s });
+  glanceOf({ parsed: { notes: [] }, deskEntries, steps: [{ span, stage }], label: (s) => s });
 
 test("a stage is timed by its first report, and listed once, newest first, without the one it's at", () => {
   const entry = (day, span, stage, progress = null) => ({ key: `2026-12-${day}T08:00-07:00`, span, stage, progress });
@@ -95,38 +89,10 @@ test("the counts are the newest post's", () => {
   assert.equal(withStats(glance, undefined), glance);
 });
 
-test("the chart is six weeks at most, in order, and ends at the velocity now", () => {
-  const xs = glance.points.map((p) => p.x);
-  assert.deepEqual(
-    xs,
-    xs.toSorted((a, b) => a - b),
-  );
-  assert.deepEqual([xs[0], xs.at(-1)], [0, 100]);
-  const now = velocity(parseDesk(files.desk)).spansPerWeek.toFixed(2);
-  assert.deepEqual([glance.velocity, glance.points.at(-1).y], [now, +now]);
-});
-
 test("a double girder span has one step, and one with in-place casting leaves that step out", () => {
   assert.deepEqual([at(52, "arrived at span").done, at(52, "arrived at span").total], [1, 1]);
   assert.deepEqual([at(49, "hangers down").done, at(49, "hangers down").total], [8, 9]);
   assert.deepEqual([at(50, "gluing started").done, at(50, "gluing started").total], [4, 8]);
-  // and with nothing logged there's no velocity to show
-  assert.deepEqual([at(49, "hung").velocity, at(49, "hung").points], ["", []]);
-});
-
-test("Velocity: the figure and its chart, on both sizes", () => {
-  for (const family of ["systemSmall", "systemMedium"]) {
-    const { words, of } = draw("Velocity", glance, family);
-    assert.ok(words.includes(glance.velocity) && words.includes("spans a week"));
-    const charts = of("Chart");
-    assert.deepEqual(
-      charts.map((c) => c.props.type),
-      ["area", "line", "point"],
-    );
-    // the dot is on the last point alone
-    const dots = charts[2].props.data.map((p) => p.color !== "#00000000");
-    assert.deepEqual([dots.filter(Boolean).length, dots.at(-1)], [1, true]);
-  }
 });
 
 test("Span progress: a slice a stage, a longer log the bigger it is, and the post's counts once they've come", () => {
@@ -156,7 +122,7 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
   );
 });
 
-test("before the app has been opened, they say so", () => {
+test("before the app has been opened, it says so", () => {
   for (const name of Object.keys(widgets))
     assert.ok(draw(name, widgets[name].initialProps, "systemSmall").words.includes("Open Leash Log once to start."));
 });

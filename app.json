@@ -42,16 +42,6 @@
               }
             },
             {
-              "name": "Velocity",
-              "displayName": "Velocity",
-              "description": "The Clayton Clipper's spans a week, over the past six weeks.",
-              "ios": {
-                "supportedFamilies": ["systemSmall", "systemMedium"],
-                "contentMarginsDisabled": true,
-                "initialLayout": "./src/widget/Velocity.js"
-              }
-            },
-            {
               "name": "SpanProgress",
               "displayName": "Span progress",
               "description": "The Clayton Clipper's stage, when each was first reported, and the latest post's views, hearts and comments.",

@@ -12,5 +12,5 @@ export async function statsFor(slug) {
   return { slug, views: views[slug], hearts: hearts[slug], comments: comments.get(slug) ?? 0 };
 }
 
-/** What the companions show (lib/glance.js) with these counts, if they're its post's. */
+/** What the companion shows (lib/glance.js) with these counts, if they're its post's. */
 export const withStats = (glance, stats) => (stats && stats.slug === glance.post ? { ...glance, stats } : glance);

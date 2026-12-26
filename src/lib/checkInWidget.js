@@ -68,11 +68,11 @@ export function stepsAhead(head, entries, count = Infinity) {
 
 /**
  * What the widget shows. No nulls in it: iOS can't keep them with the widget.
- * @param {{ parsed: object, deskEntries: object[], desk: string }} view The files (`desk` is gantry-cycles.yaml's text), with the waiting changes in them, but not the pick.
+ * @param {{ parsed: object, deskEntries: object[] }} view The files, with the waiting changes in them, but not the pick.
  * @param {number} waiting How many changes are waiting to be pushed, without the pick.
  * @param {{ step: number, span: number, stage: string, tapped: number }} [pick] The check-in the widget can still change.
  */
-export function widgetProps({ parsed, deskEntries, desk }, waiting, pick) {
+export function widgetProps({ parsed, deskEntries }, waiting, pick) {
   const head = headerOf(parsed);
   const steps = stepsAhead(head, deskEntries);
   const label = (stage) => SHORT[stage] ?? STAGE_LABELS[stage];
@@ -88,8 +88,8 @@ export function widgetProps({ parsed, deskEntries, desk }, waiting, pick) {
     since,
     // what the velocity is worked out from, on the widget
     log: velocityLog(deskEntries),
-    // what its companions show
-    glance: glanceOf({ parsed, deskEntries, desk, steps, label }),
+    // what its companion shows
+    glance: glanceOf({ parsed, deskEntries, steps, label }),
     waiting,
   };
 }
@@ -160,7 +160,7 @@ export function widgetPropsFor(files, changes, sent, canPush = false) {
   });
   const viewWith = (cs) => {
     const { status, desk } = applyAllBoth(files, cs);
-    return { parsed: parseStatus(status), deskEntries: parseDesk(desk, files.schedule), desk };
+    return { parsed: parseStatus(status), deskEntries: parseDesk(desk, files.schedule) };
   };
   const mine = changes.findLast((c) => c.widget && !sent.includes(c.id));
   if (mine) {

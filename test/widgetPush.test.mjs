@@ -10,7 +10,7 @@ import { checkInsFrom, pushedFromWidget, takeFromWidget, widgetPropsFor } from "
 import { applyBoth } from "../src/lib/deskChanges.js";
 import { headerOf, parseStatus } from "../src/lib/statusFile.js";
 import { parseKey } from "../src/lib/time.js";
-import { pushCode, withPush, withRefresh } from "../scripts/widget-push.mjs";
+import { pushCode, withPush, withRefresh, withoutWidgets } from "../scripts/widget-push.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const files = {
@@ -405,4 +405,14 @@ test("the widget follows the app's own push too", () => {
     { ...app, requestedAt: "2026-01-01T00:00:00Z" },
   ])
     assert.deepEqual(trackingOf(none), {});
+});
+
+test("a deleted widget's file goes from the Xcode project, and nothing else", () => {
+  const lines = [
+    "1 /* CheckIn.swift in Sources */,",
+    "2 /* Velocity.swift in Sources */,",
+    "3 /* Velocity.swift */,",
+    "}",
+  ];
+  assert.equal(withoutWidgets(lines.join("\n"), ["Velocity"]), [lines[0], lines[3]].join("\n"));
 });

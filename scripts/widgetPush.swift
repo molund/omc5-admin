@@ -3,7 +3,7 @@
 final class LeashLogPush: @unchecked Sendable {
   // the widgets' names in app.json. The first has everything they show; the others get a copy of their part of it
   private static let checkIn = "CheckIn"
-  private static let companions = ["Velocity", "SpanProgress"]
+  private static let companions = ["SpanProgress"]
   // as src/platform/secrets.native.js saves it, through expo-secure-store
   private static let tokenService = "leash-log-widget:no-auth"
   private static let tokenAccount = "github-token-widget"

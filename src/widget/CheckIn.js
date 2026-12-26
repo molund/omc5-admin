@@ -79,10 +79,9 @@ const CheckIn = (props, environment) => {
     const number = i + 1;
     const span = Math.floor(i / 3) < firstRow || (number === 1 && arrivalOnly) ? nextSpan : base.span;
     const step = steps.findIndex((s) => s.span === span && s.number === number);
-    // the filled button: the step that's picked, or else the next one
+    // the step that's picked is the only filled button
     const picked = !!last && step === last.step;
-    const filled = last ? picked : step === 1;
-    const color = filled && !tinted ? c.onAccent : step === 0 && !last ? c.accent : c.ink;
+    const color = picked && !tinted ? c.onAccent : step === 0 && !last ? c.accent : c.ink;
     const cast = step < 0 && (props.cast ?? []).includes(`${span}:${number}`);
     const passed = step < 0 && !cast && span === base.span && number < base.number;
     const mark = picked ? " · Logged" : step === 0 && !last ? " · Now" : passed ? " ✓" : "";
@@ -93,7 +92,7 @@ const CheckIn = (props, environment) => {
         spacing={0}
         modifiers={[
           frame({ maxWidth: Infinity, maxHeight: Infinity }),
-          background(tinted ? (filled ? "#ffffff66" : "#ffffff26") : filled ? c.accent : c.line),
+          background(tinted ? (picked ? "#ffffff66" : "#ffffff26") : picked ? c.accent : c.line),
           clipShape("roundedRectangle", 8),
           opacity(cast ? 0.6 : step < 0 ? 0.35 : 1),
         ]}

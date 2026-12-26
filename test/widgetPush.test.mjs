@@ -10,7 +10,7 @@ import { checkInsFrom, pushedFromWidget, takeFromWidget, widgetPropsFor } from "
 import { applyBoth } from "../src/lib/deskChanges.js";
 import { headerOf, parseStatus } from "../src/lib/statusFile.js";
 import { parseKey } from "../src/lib/time.js";
-import { pushCode, withPush, withRefresh, withoutWidgets } from "../scripts/widget-push.mjs";
+import { pushCode, withPush, withRefresh, withWidgets, withoutWidgets } from "../scripts/widget-push.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const files = {
@@ -415,4 +415,24 @@ test("a deleted widget's file goes from the Xcode project, and nothing else", ()
     "}",
   ];
   assert.equal(withoutWidgets(lines.join("\n"), ["Velocity"]), [lines[0], lines[3]].join("\n"));
+});
+
+test("a new widget is listed in the Xcode project beside index.swift, once, and can be taken out again", () => {
+  const project = [
+    "\t\tA935F11DC12B4B04B93178EA /* index.swift in Sources */ = {fileRef = CEB71D8ADC114A67A439BC49 /* index.swift */; };",
+    "\t\tCEB71D8ADC114A67A439BC49 /* index.swift */ = {isa = PBXFileReference; path = index.swift; };",
+    "\t\t\t\tCEB71D8ADC114A67A439BC49 /* index.swift */,",
+    "\t\t\t\tA935F11DC12B4B04B93178EA /* index.swift in Sources */,",
+    "\t\t\t\t8A057F9F24FD490AB471237F /* CheckIn.swift */,",
+  ].join("\n");
+  const next = withWidgets(project, ["CheckIn", "SpanProgress"]);
+  const added = next.split("\n").filter((line) => line.includes("SpanProgress.swift"));
+  assert.equal(added.length, 4);
+  const [build, file] = added.map((line) => line.match(/[0-9A-F]{24}/)[0]);
+  assert.notEqual(build, file);
+  assert.ok(added[0].includes(`fileRef = ${file} `) && added[2].includes(file) && added[3].includes(build));
+  assert.ok(!next.includes("index.swift */ = {isa = PBXFileReference; path = SpanProgress"));
+  assert.equal(withWidgets(next, ["CheckIn", "SpanProgress"]), next);
+  assert.equal(withoutWidgets(next, ["SpanProgress"]), project);
+  assert.equal(withWidgets("no widgets yet", ["CheckIn"]), "no widgets yet");
 });

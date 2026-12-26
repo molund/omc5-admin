@@ -1,9 +1,10 @@
 // Lets the check-in widget push, and refresh from main, by itself: expo-widgets can only show what the app gave it and what a tap
 // makes of that, so this adds both to its native code, in node_modules: scripts/widgetPush.swift, with src/lib/widgetPush.js
 // bundled into it, to its buttons (ios/Widgets/AppIntent.swift), and the refresh to its loading (TimelineProvider.swift). `npm run ios` and `npm run release` run it first. Running it again replaces what it added.
-// It also takes the widgets that have been deleted out of the Xcode project.
+// It also takes the widgets that have been deleted out of the Xcode project, and puts new ones in.
 import { build } from "esbuild";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -119,6 +120,32 @@ export const withoutWidgets = (project, gone) =>
     .filter((line) => !gone.some((name) => line.includes(`/* ${name}.swift`)))
     .join("\n");
 
+/**
+ * The Xcode project with the files of the widgets that are new in app.json: Expo writes those files, but lists them only in a
+ * project it's making, so one that's already there can't be built. Each is listed wherever the widgets' index.swift is.
+ * @param {string} project project.pbxproj.
+ * @param {string[]} names Every widget's name.
+ */
+export function withWidgets(project, names) {
+  const listed = (name) => project.includes(`/* ${name}.swift`);
+  // no widgets in the project yet: Expo lists them all when it adds them
+  if (!listed("index")) return project;
+  const added = names.filter((name) => !listed(name));
+  return project
+    .split("\n")
+    .flatMap((line) => {
+      if (!line.includes("/* index.swift")) return [line];
+      const own = (name) =>
+        line
+          .replaceAll("index.swift", `${name}.swift`)
+          .replace(/\b[0-9A-F]{24}\b/g, (id) =>
+            createHash("sha256").update(`${id} ${name}`).digest("hex").slice(0, 24).toUpperCase(),
+          );
+      return [line, ...added.map(own)];
+    })
+    .join("\n");
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Expo uses a compiled copy of a library that comes with one, and what's added here wouldn't be in it
   if (existsSync(`${library}prebuilds`))
@@ -139,13 +166,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // the widgets the Xcode project was last made with
   const target = `${root}ios/ExpoWidgetsTarget/`;
   const made = `${target}ExpoWidgetsLayoutRegistry.config.json`;
-  const project = `${root}ios/LeashLog.xcodeproj/project.pbxproj`;
+  // it keeps the name the app had when it was made
+  const xcodeproj = existsSync(`${root}ios`) && readdirSync(`${root}ios`).find((f) => f.endsWith(".xcodeproj"));
+  const project = `${root}ios/${xcodeproj}/project.pbxproj`;
   if (existsSync(made) && existsSync(project)) {
     const { expo } = JSON.parse(readFileSync(`${root}app.json`, "utf8"));
     const { widgets } = expo.plugins.find((p) => p[0] === "expo-widgets")[1];
     const gone = JSON.parse(readFileSync(made, "utf8"))
       .widgets.map((w) => w.name)
       .filter((name) => !widgets.some((w) => w.name === name));
-    if (gone.length) writeFileSync(project, withoutWidgets(readFileSync(project, "utf8"), gone));
+    const now = readFileSync(project, "utf8");
+    const next = withWidgets(
+      withoutWidgets(now, gone),
+      widgets.map((w) => w.name),
+    );
+    if (next !== now) writeFileSync(project, next);
   }
 }

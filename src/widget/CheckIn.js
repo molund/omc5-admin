@@ -32,11 +32,32 @@ const withVelocity = (layout) =>
 
 const CheckIn = (props, environment) => {
   "widget";
-  // the app's colours (theme/tw.js): ink, mute, line, accent, panel and del-ink (Discard's red)
+  // the app's colours (theme/tw.js): ink, mute, accent and panel, then its buttons' (button-bg, button-line, button-ink), Discard's
+  // red (del-ink), and the green one's
   const c =
     environment.colorScheme === "dark"
-      ? { ink: "#e6eaed", mute: "#a3adb5", line: "#39424b", accent: "#6cb4f0", panel: "#1d2329", red: "#f2a69d" }
-      : { ink: "#1f2933", mute: "#5b6670", line: "#cbd2d9", accent: "#0b5fa5", panel: "#ffffff", red: "#a1261b" };
+      ? {
+          ink: "#e6eaed",
+          mute: "#a3adb5",
+          accent: "#6cb4f0",
+          panel: "#1d2329",
+          fill: "#212830",
+          line: "#656c76",
+          words: "#f0f6fc",
+          red: "#f2a69d",
+          green: "#3c904b",
+        }
+      : {
+          ink: "#1f2933",
+          mute: "#5b6670",
+          accent: "#0b5fa5",
+          panel: "#ffffff",
+          fill: "#eff2f5",
+          line: "#818b98",
+          words: "#1f2328",
+          red: "#a1261b",
+          green: "#3c904b",
+        };
   const text = (size, weight, color, lines = 1) => [
     font({ size, weight }),
     foregroundStyle(color),
@@ -72,6 +93,14 @@ const CheckIn = (props, environment) => {
   const small = environment.widgetFamily === "systemSmall";
   // tinted, or on a see-through background, iOS draws every colour as one, so only see-through fills leave the words readable
   const tinted = !!environment.widgetRenderingMode && environment.widgetRenderingMode !== "fullColor";
+
+  // the app's button (components/ui.js): its fill, thin border and corners, and faded when it's off
+  const buttonLook = ({ fill = c.fill, line = c.line, lineWidth = 1, off = false } = {}) => [
+    background(tinted ? "#ffffff26" : fill),
+    clipShape("roundedRectangle", 6),
+    strokeBorder({ content: line, style: { lineWidth }, shape: "roundedRectangle", cornerRadius: 6 }),
+    opacity(off ? 0.5 : 1),
+  ];
 
   // The cycle in rows of three, each step always in the same column, from the row the gantry is at on into the spans after it.
   // A row with nothing to log in it is left out (a double girder span has only its arrival). They go by the step without
@@ -109,7 +138,7 @@ const CheckIn = (props, environment) => {
     // and two thirds as thick, until it's picked itself (checked in at again)
     const picked = !!last && step === last.step;
     const outlined = picked || step === 0;
-    const color = picked ? c.accent : c.ink;
+    const color = picked ? c.accent : c.words;
     const cast = step < 0 && (props.cast ?? []).includes(`${span}:${number}`);
     const passed = step < 0 && !cast && span === base.span && number < base.number;
     const over = `${small ? "" : "Span "}${span}${passed ? " ✓" : ""}`;
@@ -118,19 +147,7 @@ const CheckIn = (props, environment) => {
         spacing={0}
         modifiers={[
           frame({ maxWidth: Infinity, maxHeight: Infinity }),
-          background(tinted ? "#ffffff26" : c.line),
-          clipShape("roundedRectangle", 8),
-          ...(outlined
-            ? [
-                strokeBorder({
-                  content: color,
-                  style: { lineWidth: picked ? 2 : 4 / 3 },
-                  shape: "roundedRectangle",
-                  cornerRadius: 8,
-                }),
-              ]
-            : []),
-          opacity(cast ? 0.6 : step < 0 ? 0.35 : 1),
+          ...buttonLook({ line: outlined ? color : c.line, lineWidth: picked ? 1.5 : 1, off: step < 0 }),
         ]}
       >
         <Text modifiers={text(11, "medium", color)}>{over}</Text>
@@ -173,15 +190,8 @@ const CheckIn = (props, environment) => {
   // that row again
   const page = (name, icon, label, to) => {
     const face = (
-      <HStack
-        modifiers={[
-          frame({ maxWidth: Infinity, maxHeight: Infinity }),
-          background(tinted ? "#ffffff26" : c.line),
-          clipShape("roundedRectangle", 8),
-          opacity(to === start ? 0.35 : 1),
-        ]}
-      >
-        <Image systemName={icon} modifiers={[font({ size: 12, weight: "semibold" }), foregroundStyle(c.ink)]} />
+      <HStack modifiers={[frame({ maxWidth: Infinity, maxHeight: Infinity }), ...buttonLook({ off: to === start })]}>
+        <Image systemName={icon} modifiers={[font({ size: 12, weight: "semibold" }), foregroundStyle(c.words)]} />
       </HStack>
     );
     return to === start ? (
@@ -202,12 +212,10 @@ const CheckIn = (props, environment) => {
     <HStack
       modifiers={[
         frame({ maxWidth: Infinity, maxHeight: Infinity }),
-        background(tinted ? "#ffffff26" : on ? "#3c904b" : c.line),
-        clipShape("roundedRectangle", 8),
-        opacity(on ? 1 : 0.6),
+        ...buttonLook(on ? { fill: c.green, line: c.green } : { off: true }),
       ]}
     >
-      <Text modifiers={text(small ? 11 : 12, "semibold", on && !tinted ? "#ffffff" : c.ink)}>{words}</Text>
+      <Text modifiers={text(small ? 11 : 12, "semibold", on && !tinted ? "#ffffff" : c.words)}>{words}</Text>
     </HStack>
   );
   const push =
@@ -243,9 +251,8 @@ const CheckIn = (props, environment) => {
           modifiers={[
             font({ size: 12, weight: "bold" }),
             foregroundStyle(c.red),
-            frame({ width: 24, height: 24 }),
-            background(tinted ? "#ffffff26" : c.line),
-            clipShape("circle"),
+            frame({ width: 28, height: 24 }),
+            ...buttonLook(),
           ]}
         />
       </Button>
@@ -276,7 +283,7 @@ const CheckIn = (props, environment) => {
       <HStack spacing={small ? 4 : 8} modifiers={[frame({ height: small ? 26 : 32 }), padding({ horizontal: 4 })]}>
         <VStack alignment="leading" spacing={0}>
           <HStack alignment="firstTextBaseline" spacing={small ? 5 : 8}>
-            <Text modifiers={text(small ? 12 : 15, "bold", c.ink)}>{`Span ${here.span}`}</Text>
+            <Text modifiers={text(small ? 12 : 15, "semibold", c.ink)}>{`Span ${here.span}`}</Text>
             {spansPerWeek ? (
               <Text modifiers={text(small ? 11 : 13, "semibold", last ? c.accent : c.mute)}>
                 {`${spansPerWeek}${small ? "/wk" : " spans/wk"}`}

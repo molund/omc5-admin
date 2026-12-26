@@ -410,20 +410,20 @@ test("the time is under the span: the last check-in's, or the tap's", () => {
 });
 
 test("the step the gantry is at is outlined, and the one that's picked is outlined in blue", () => {
-  // the light theme's ink and accent
+  // the light theme's button-ink and accent; every other button has button-line
   const outlines = (props) =>
     Object.fromEntries(
       draw(props).buttons.flatMap((b) => {
         const outline = b.props.children.props.modifiers.find((m) => m?.startsWith("outline "));
-        return outline ? [[b.props.target.split(":")[0], outline]] : [];
+        return outline !== "outline #818b98" ? [[b.props.target.split(":")[0], outline]] : [];
       }),
     );
   const props = at(49, "hangers down");
   const [now, next] = props.steps.map(logOf);
-  assert.deepEqual(outlines(props), { [now]: "outline #1f2933" });
+  assert.deepEqual(outlines(props), { [now]: "outline #1f2328" });
   const tapped = tap(props, next);
-  assert.deepEqual(outlines(tapped), { [now]: "outline #1f2933", [next]: "outline #0b5fa5" });
-  assert.deepEqual(outlines(tap(tapped, "undo")), { [now]: "outline #1f2933" });
+  assert.deepEqual(outlines(tapped), { [now]: "outline #1f2328", [next]: "outline #0b5fa5" });
+  assert.deepEqual(outlines(tap(tapped, "undo")), { [now]: "outline #1f2328" });
   assert.deepEqual(outlines(tap(props, now)), { [now]: "outline #0b5fa5" });
 });
 

@@ -159,8 +159,10 @@ const SpanProgress = (props, environment) => {
   const since = (day, clock) =>
     from.since ? (
       <VStack alignment="leading" spacing={0}>
-        <Text modifiers={text(day, "bold", c.ink)}>{`${weekday} ${month} ${date}`}</Text>
-        <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
+        <HStack alignment="firstTextBaseline" spacing={large ? 8 : 4}>
+          <Text modifiers={text(day, "bold", c.ink)}>{`${weekday} ${month} ${date}`}</Text>
+          <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
+        </HStack>
         {elapsed ? (
           <Text modifiers={[...text(clock, "semibold", c.ink), accessibilityLabel(inWords)]}>
             {large ? inWords : elapsed}
@@ -213,14 +215,14 @@ const SpanProgress = (props, environment) => {
     ));
   return page((modifiers) => (
     <VStack alignment="leading" spacing={6} modifiers={modifiers}>
-      <HStack alignment="top" spacing={16}>
+      <HStack alignment="top" spacing={12}>
         <VStack
           alignment="leading"
           spacing={0}
-          modifiers={[frame({ width: 104, maxHeight: Infinity, alignment: "topLeading" })]}
+          modifiers={[frame({ width: 130, maxHeight: Infinity, alignment: "topLeading" })]}
         >
           {stage(11)}
-          {since(18, 12)}
+          {since(15, 11)}
         </VStack>
         {log(5, 11)}
       </HStack>

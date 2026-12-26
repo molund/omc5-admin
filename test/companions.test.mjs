@@ -10,7 +10,7 @@ import { glanceOf } from "../src/lib/glance.js";
 import { withStats } from "../src/lib/postStats.js";
 import { parseStatus } from "../src/lib/statusFile.js";
 import { slugsOf } from "../src/lib/titles.js";
-import { leashLog } from "../src/widget/logo.js";
+import { LOGO_RATIO, logo } from "../src/widget/logo.js";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const files = {
@@ -40,7 +40,7 @@ const layoutOf = async (name) => {
   return (await import(outfile)).default;
 };
 // iOS has it beside the layout (withLogo in SpanProgress.js)
-globalThis.widgetLeashLog = leashLog;
+globalThis.widgetSiteLogo = { uri: logo, ratio: LOGO_RATIO };
 const widgets = { SpanProgress: await layoutOf("SpanProgress") };
 /** Everything drawn, in order: the words, and the rest by type. */
 function draw(name, given, family) {
@@ -119,7 +119,7 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
       assert.equal(
         shown(family, g)
           .of("Image")
-          .filter((i) => i.props.uiImage === leashLog).length,
+          .filter((i) => i.props.uiImage === logo).length,
         1,
       );
     assert.ok(!shown(family, glance).words.includes("Latest post"));

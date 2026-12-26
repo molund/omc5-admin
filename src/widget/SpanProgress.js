@@ -15,12 +15,12 @@ import {
   widgetAccentedRenderingMode,
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
-import { leashLog } from "./logo.js";
+import { LOGO_RATIO, logo } from "./logo.js";
 
 // the logo goes to iOS with the layout, as text, like the check-in widget's (withVelocity in CheckIn.js)
 const withLogo = (layout) =>
   typeof layout === "string"
-    ? `(() => {\nconst widgetLeashLog = ${JSON.stringify(leashLog)};\nreturn ${layout}\n})()`
+    ? `(() => {\nconst widgetSiteLogo = ${JSON.stringify({ uri: logo, ratio: LOGO_RATIO })};\nreturn ${layout}\n})()`
     : layout;
 
 const SpanProgress = (props, environment) => {
@@ -128,26 +128,26 @@ const SpanProgress = (props, environment) => {
     </HStack>
   );
   const stats = props.stats ? (
-    <HStack spacing={small ? 10 : 12}>
+    <HStack spacing={small ? 7 : 12}>
       {large ? <Text modifiers={text(12, "regular", c.mute)}>Latest post</Text> : null}
       {stat("eye", props.stats.views, "views")}
       {stat("heart", props.stats.hearts, "hearts")}
       {stat("bubble.left", props.stats.comments, "comments")}
     </HStack>
   ) : null;
-  // and the Leash Log's logo, in its own colours on a tinted Home Screen too
-  const logoSize = large ? 36 : 28;
+  // and the site's logo, in its own colours on a tinted Home Screen too
+  const logoHeight = small ? 24 : large ? 36 : 28;
   const foot = (
     <HStack spacing={4}>
       {stats}
       <Spacer minLength={2} />
       <Image
-        uiImage={widgetLeashLog}
+        uiImage={widgetSiteLogo.uri}
         modifiers={[
           resizable(),
           widgetAccentedRenderingMode("fullColor"),
-          frame({ width: logoSize, height: logoSize }),
-          accessibilityLabel("Leash Log"),
+          frame({ width: Math.round(logoHeight * widgetSiteLogo.ratio), height: logoHeight }),
+          accessibilityLabel("Clayton Clipper"),
         ]}
       />
     </HStack>

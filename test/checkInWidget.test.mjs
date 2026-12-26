@@ -14,7 +14,7 @@ import { headerOf, parseStatus } from "../src/lib/statusFile.js";
 import { dayOf, parseKey, shiftKey, toKey } from "../src/lib/time.js";
 import { velocity } from "../src/lib/velocity.js";
 import { velocityFrom } from "../src/lib/widgetVelocity.js";
-import { LOGO_RATIO, gitHubMark, logo } from "../src/widget/logo.js";
+import { gitHubMark, leashLog } from "../src/widget/logo.js";
 import { velocityCodeFile } from "../scripts/widget-velocity.mjs";
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -47,7 +47,7 @@ const { default: widget } = await import(here("./.out/check-in-widget.mjs"));
 
 // iOS has it beside the layout (withVelocity in CheckIn.js)
 globalThis.widgetVelocity = { velocityFrom };
-globalThis.widgetLogo = { uri: logo, ratio: LOGO_RATIO, gitHub: gitHubMark };
+globalThis.widgetLogo = { uri: leashLog, gitHub: gitHubMark };
 
 const nodes = (n) => (Array.isArray(n) ? n.flatMap(nodes) : n?.props ? [n, ...nodes(n.props.children)] : []);
 const draw = (props, widgetFamily = "systemSmall") => {
@@ -496,7 +496,7 @@ test("while a step is picked, Push joins the arrows, and Undo is at the top righ
     const [top, , pager] = [widget.layout(given, { widgetFamily, colorScheme: "dark" }).props.children].flat();
     const names = (part) =>
       nodes(part)
-        .filter((n) => n.type === "Button" || n.props.uiImage === logo)
+        .filter((n) => n.type === "Button" || n.props.uiImage === leashLog)
         .map((n) => (n.props.uiImage ? "logo" : n.props.target.split(":")[0]));
     return [names(top), names(pager).at(-1)];
   };

@@ -25,14 +25,14 @@ import {
 } from "@expo/ui/swift-ui/modifiers";
 import { createWidget } from "expo-widgets";
 // by name: the build that hands iOS the layout has no Babel helpers, which a default import needs
-import { LOGO_RATIO, gitHubMark, logo } from "./logo.js";
+import { gitHubMark, leashLog } from "./logo.js";
 import { velocityCode } from "./velocityCode.js";
 
 // The layout goes to iOS as text, and the velocity's calculation (lib/widgetVelocity.js) goes with it, as `widgetVelocity`, and
 // the logo and GitHub's mark, as `widgetLogo`. Run anywhere else, it's still a function.
 const withVelocity = (layout) =>
   typeof layout === "string"
-    ? `(() => {${velocityCode}\nconst widgetLogo = ${JSON.stringify({ uri: logo, ratio: LOGO_RATIO, gitHub: gitHubMark })};\nreturn ${layout}\n})()`
+    ? `(() => {${velocityCode}\nconst widgetLogo = ${JSON.stringify({ uri: leashLog, gitHub: gitHubMark })};\nreturn ${layout}\n})()`
     : layout;
 
 const CheckIn = (props, environment) => {
@@ -301,17 +301,17 @@ const CheckIn = (props, environment) => {
   } catch {
     // the rest of the widget works without it
   }
-  // the site's logo, in its own colours on a tinted Home Screen too, where it would be a white shape. The small one has no room
+  // the Leash Log's logo, in its own colours on a tinted Home Screen too, where it would be a white shape. The small one has no room
   // for it beside Undo, which takes its place while a step is picked
-  const logoHeight = small ? 24 : 32;
+  const logoSize = small ? 26 : 32;
   const mark = (
     <Image
       uiImage={widgetLogo.uri}
       modifiers={[
         resizable(),
         widgetAccentedRenderingMode("fullColor"),
-        frame({ width: Math.round(logoHeight * widgetLogo.ratio), height: logoHeight }),
-        accessibilityLabel("Clayton Clipper"),
+        frame({ width: logoSize, height: logoSize }),
+        accessibilityLabel("Leash Log"),
       ]}
     />
   );

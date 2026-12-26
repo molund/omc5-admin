@@ -83,7 +83,8 @@ A step picked further on is the only one logged: the ones skipped on the way hav
 
 A second widget, with nothing to tap (a tap opens the app), after the Claude widget it grew out of:
 
-- **Span progress** (small, medium and large): the span, the stage the gantry is at and when that was first reported; a donut with a
+- **Span progress** (small, medium and large): the span, the stage the gantry is at and when that was first reported, with how long ago that is (to the minute; if iOS
+  hasn't loaded it for over an hour, to the quarter hour); a donut with a
   slice for each stage of the cycle, filled once it's reached; a log of the stages before it, each at its first report (4 on
   the small, 5 on the medium, 9 on the large); and the latest post's views, hearts and comments, with the site's logo. A stage whose check-in said
   how far through it was has the app's completion donut beside it. The counts come from the site's servers when the widgets

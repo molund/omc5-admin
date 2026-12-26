@@ -3,7 +3,7 @@
 // whenever those change: from the app (platform/widget), a push or a refresh (scripts/widgetPush.swift).
 import { STAGES, isNotObserved } from "./stages.js";
 import { isDoubleGirder } from "./doubleGirder.js";
-import { clock, compareKeys, weekdayShort } from "./time.js";
+import { clock, compareKeys, parseKey, weekdayShort } from "./time.js";
 import { slugsOf } from "./titles.js";
 
 // the most stages the large widget's log has room for
@@ -55,6 +55,8 @@ export function glanceOf({ parsed, deskEntries, steps, label }) {
       .replace(/ started$/, ""),
     // when it was first reported, and how far through it the latest check-in to say so was
     since: reported ? `${weekday(reported.key)} ${when(reported.key)}` : "",
+    // in milliseconds, to say how long ago that is
+    ...(reported && { sinceAt: parseKey(reported.key).getTime() }),
     ...percentOf(deskEntries.find((e) => now(e) && e.progress != null)),
     done: own.filter((s) => STAGES.indexOf(s) <= STAGES.indexOf(stage)).length,
     total: own.length,

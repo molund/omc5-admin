@@ -43,7 +43,7 @@ const layoutOf = async (name) => {
 globalThis.widgetSiteLogo = { uri: logo, ratio: LOGO_RATIO };
 const widgets = { SpanProgress: await layoutOf("SpanProgress") };
 /** Everything drawn, in order: the words, and the rest by type. */
-function draw(name, given, family) {
+function draw(name, given, family, date) {
   const words = [];
   const parts = [];
   const walk = (n) => {
@@ -53,7 +53,7 @@ function draw(name, given, family) {
     if (n.type === "Text") words.push(n.children.join(""));
     else walk(n.children);
   };
-  walk(widgets[name].layout(given, { widgetFamily: family, colorScheme: "dark" }));
+  walk(widgets[name].layout(given, { widgetFamily: family, colorScheme: "dark", date }));
   return { words, of: (type) => parts.filter((p) => p.type === type) };
 }
 
@@ -77,6 +77,16 @@ test("a stage is timed by its first report, and listed once, newest first, witho
   ]);
   assert.deepEqual([g.step, g.since, g.percent], ["hangers down", "Mon Dec 21 8:00 AM", 60]);
   assert.equal(at(49, "gluing started").step, "gluing");
+  // and how long ago that was, at the minute it's drawn for
+  const after = (minutes, family = "systemSmall") => {
+    const date = new Date(Date.parse("2026-12-21T08:00-07:00") + minutes * 60 * 1000);
+    return draw("SpanProgress", g, family, date).words;
+  };
+  assert.ok(after(4 * 1440 + 21 * 60 + 9).includes("4d 21h 9m"));
+  assert.ok(after(1440 + 9).includes("1d 0h 9m"));
+  assert.ok(after(1440 + 9, "systemLarge").includes("1 day 0 hours 9 minutes"));
+  assert.ok(after(75).includes("1h 15m"));
+  assert.ok(after(0).includes("0m"));
   assert.deepEqual(g.log, [
     { span: 49, step: "gluing started", when: "Dec 17 8:00 AM", percent: 40 },
     { span: 48, step: "hangers down", when: "Dec 15 8:00 AM" },

@@ -101,11 +101,37 @@ const SpanProgress = (props, environment) => {
         {completion(props.percent, size)}
       </HStack>
     ) : null;
+  // how long ago that is, at the minute iOS shows this for: it's drawn ahead for each one (LeashLogClock in scripts/widgetPush.swift)
+  const minutes = props.sinceAt
+    ? Math.max(0, Math.floor(((environment.date ?? new Date()).getTime() - props.sinceAt) / 60000))
+    : null;
+  const parts =
+    minutes === null
+      ? []
+      : [
+          [Math.floor(minutes / 1440), "day"],
+          [Math.floor(minutes / 60) % 24, "hour"],
+          [minutes % 60, "minute"],
+        ];
+  // from its first unit on: "4d 0h 9m", "9m"
+  const shown = parts.slice(
+    Math.max(
+      0,
+      parts.findIndex(([n], i) => n > 0 || i === 2),
+    ),
+  );
+  const elapsed = shown.map(([n, unit]) => `${n}${unit[0]}`).join(" ");
+  const inWords = shown.map(([n, unit]) => `${n} ${unit}${n === 1 ? "" : "s"}`).join(" ");
   const since = (day, clock) =>
     props.since ? (
       <VStack alignment="leading" spacing={0}>
         <Text modifiers={text(day, "bold", c.ink)}>{`${weekday} ${month} ${date}`}</Text>
         <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
+        {elapsed ? (
+          <Text modifiers={[...text(clock, "semibold", c.ink), accessibilityLabel(inWords)]}>
+            {large ? inWords : elapsed}
+          </Text>
+        ) : null}
       </VStack>
     ) : null;
   // the stages before it, each when it was first reported, newest first, with its span
@@ -166,7 +192,7 @@ const SpanProgress = (props, environment) => {
             <HStack spacing={4}>
               {since(17, 11)}
               <Spacer minLength={2} />
-              {donut(38, 10)}
+              {donut(42, 11)}
             </HStack>
           </VStack>
         ) : (

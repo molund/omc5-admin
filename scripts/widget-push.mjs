@@ -45,7 +45,7 @@ const LOAD_REFRESHED = `    // Leash Log {
         }
         await LeashLogRefresh.shared.run(source: name)
       }
-      let entries = parseTimeline(identifier: groupIdentifier, name: name, family: family)
+      let entries = LeashLogClock.entries(parseTimeline(identifier: groupIdentifier, name: name, family: family), name: name)
       let wait: TimeInterval = LeashLogPush.isTracking ? 60 : 30 * 60
       completion(Timeline(entries: entries, policy: .after(Date().addingTimeInterval(wait))))
       if !isPreview {

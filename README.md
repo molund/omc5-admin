@@ -89,8 +89,8 @@ A second widget, with nothing to tap (a tap opens the app), after the Claude wid
   how far through it was has the app's completion donut beside it. The counts come from the site's servers when the widgets
   refresh (`src/lib/postStats.js`), so they appear after the first refresh.
 
-It goes beside the check-in widget, so it doesn't repeat what's on that: the span isn't named, and only a stage
-of an earlier span has its span number.
+It goes beside the check-in widget, so it doesn't repeat what's on that: the heading leaves the span out. Each stage
+in the log has its span number.
 
 It shows the `glance` in the check-in widget's props (`src/lib/glance.js`), copied to it whenever those change: from the app,
 when that widget pushes, and when either of the two refreshes from main. A step that's picked but not pushed isn't in it.

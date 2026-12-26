@@ -105,12 +105,12 @@ const SpanProgress = (props, environment) => {
         <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
       </VStack>
     ) : null;
-  // the stages before it, each when it was first reported, newest first, with the span only on an earlier one's
+  // the stages before it, each when it was first reported, newest first, with its span
   const log = (rows, size) => (
     <VStack spacing={0} modifiers={[frame({ maxHeight: Infinity })]}>
       {(props.log ?? []).slice(0, rows).map(({ span, step, when, percent }, i) => (
         <HStack key={String(i)} spacing={small ? 3 : large ? 8 : 6} modifiers={[frame({ maxHeight: Infinity })]}>
-          {span === props.span ? null : <Text modifiers={text(size, "semibold", c.mute)}>{String(span)}</Text>}
+          <Text modifiers={text(size, "semibold", c.mute)}>{String(span)}</Text>
           <Text modifiers={text(size, "medium", c.ink)}>{step}</Text>
           {completion(percent, size)}
           <Spacer minLength={2} />

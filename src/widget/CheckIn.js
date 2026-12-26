@@ -63,8 +63,9 @@ const CheckIn = (props, environment) => {
           red: "#a1261b",
           green: "#3c904b",
         };
+  // every size below is drawn 5% smaller
   const text = (size, weight, color, lines = 1) => [
-    font({ size, weight }),
+    font({ size: size * 0.95, weight }),
     foregroundStyle(color),
     lineLimit(lines),
     minimumScaleFactor(0.7),
@@ -89,7 +90,7 @@ const CheckIn = (props, environment) => {
     return (
       <VStack alignment="leading" spacing={4} modifiers={whole}>
         <Text modifiers={text(17, "semibold", c.ink)}>Leash Log</Text>
-        <Text modifiers={[font({ size: 13 }), foregroundStyle(c.mute)]}>Open the app once to start.</Text>
+        <Text modifiers={[font({ size: 13 * 0.95 }), foregroundStyle(c.mute)]}>Open the app once to start.</Text>
       </VStack>
     );
 

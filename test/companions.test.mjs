@@ -106,9 +106,8 @@ test("Span progress: a slice a stage, a longer log the bigger it is, and the pos
     const { words, of } = shown(family);
     const [day, time] = [glance.since.split(" ").slice(0, 2).join(" "), glance.since.split(" ").slice(2).join(" ")];
     assert.ok(words.includes(day) && words.includes(time));
-    assert.ok(words.includes(`${glance.step} since`));
-    // the check-in widget has the span, so only the log does here: on every row
-    assert.ok(!words.includes(`Span ${glance.span}`));
+    assert.ok(words.includes(`${glance.span} ${glance.step} since`));
+    // and each row of the log has its span
     for (const e of glance.log.filter((e) => words.includes(e.when)))
       assert.deepEqual(words.slice(words.indexOf(e.when) - 2, words.indexOf(e.when)), [String(e.span), e.step]);
     const [donut] = of("Chart");

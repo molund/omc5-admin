@@ -92,15 +92,18 @@ const SpanProgress = (props, environment) => {
         )
       : null;
 
-  // when the stage it's at was first reported. The check-in widget beside it has the span, so it isn't said here
+  // the span and the stage it's at, and when that was first reported
   const [month, date, ...time] = (props.since ?? "").split(" ");
-  const heading = (label, day, clock) =>
+  const stage = (size) =>
+    props.since ? (
+      <HStack spacing={4}>
+        <Text modifiers={text(size, "semibold", c.mute)}>{`${props.span} ${props.step} since`}</Text>
+        {completion(props.percent, size)}
+      </HStack>
+    ) : null;
+  const since = (day, clock) =>
     props.since ? (
       <VStack alignment="leading" spacing={0}>
-        <HStack spacing={4}>
-          <Text modifiers={text(label, "semibold", c.mute)}>{`${props.step} since`}</Text>
-          {completion(props.percent, label)}
-        </HStack>
         <Text modifiers={text(day, "bold", c.ink)}>{`${month} ${date}`}</Text>
         <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
       </VStack>
@@ -156,11 +159,26 @@ const SpanProgress = (props, environment) => {
   if (small || large)
     return (
       <VStack alignment="leading" spacing={small ? 5 : 10} modifiers={whole}>
-        <HStack alignment="top" spacing={4}>
-          {small ? heading(10, 19, 11) : heading(14, 28, 15)}
-          <Spacer minLength={2} />
-          {small ? donut(42, 11) : donut(76, 18)}
-        </HStack>
+        {small ? (
+          // the whole width for the stage, with the donut under it
+          <VStack alignment="leading" spacing={1}>
+            {stage(11)}
+            <HStack spacing={4}>
+              {since(19, 11)}
+              <Spacer minLength={2} />
+              {donut(38, 10)}
+            </HStack>
+          </VStack>
+        ) : (
+          <HStack alignment="top" spacing={4}>
+            <VStack alignment="leading" spacing={0}>
+              {stage(14)}
+              {since(28, 15)}
+            </VStack>
+            <Spacer minLength={2} />
+            {donut(76, 18)}
+          </HStack>
+        )}
         {small ? log(4, 8.5) : log(9, 13)}
         {foot}
       </VStack>
@@ -172,7 +190,8 @@ const SpanProgress = (props, environment) => {
         spacing={0}
         modifiers={[frame({ width: 104, maxHeight: Infinity, alignment: "topLeading" })]}
       >
-        {heading(11, 20, 12)}
+        {stage(11)}
+        {since(20, 12)}
         <Spacer minLength={4} />
         {donut(60, 15)}
       </VStack>

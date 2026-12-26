@@ -1,4 +1,5 @@
-// The night-shift-off list in gantry-cycles.yaml (lib/nightsOff.js): read, checked, and carried by parseDesk.
+// The no-second-shift list in shift-schedule.yaml, and the two old ones, night-shift-off and day-shift-off (lib/nightsOff.js):
+// read, checked, and carried by parseDesk.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -6,7 +7,14 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkDaysOff, checkNightsOff, nightRangesOf, parseDaysOff, parseNightsOff } from "../src/lib/nightsOff.js";
+import {
+  checkDaysOff,
+  checkNightsOff,
+  checkOneShift,
+  nightRangesOf,
+  parseDaysOff,
+  parseNightsOff,
+} from "../src/lib/nightsOff.js";
 import { EMPTY_DESK, parseDesk } from "../src/lib/deskFile.js";
 import { parseKey } from "../src/lib/time.js";
 
@@ -96,7 +104,7 @@ test("the check script fails on a bad stretch, on its line, and passes a good on
   assert.equal(out.status, 1);
   const line = bad.split("\n").findIndex((l) => l.includes("start: tomorrow")) + 1;
   assert.match(out.stdout, new RegExp(`line=${line}::Night shift off from tomorrow: start "tomorrow" isn't a date`));
-  assert.match(out.stdout, /nights off or days off, so nothing is deployed/);
+  assert.match(out.stdout, /irregular shutdowns or the shifts, so nothing is deployed/);
   const good = run(withNights("  - start: 2026-11-16"));
   assert.equal(good.status, 0, good.stdout);
   // the day-shift-off list is checked too
@@ -104,6 +112,48 @@ test("the check script fails on a bad stretch, on its line, and passes a good on
   const dayOut = run(badDay);
   assert.equal(dayOut.status, 1);
   assert.match(dayOut.stdout, /line=5::Day shift off from 2026-12-01: end is before start/);
+});
+
+test("no-second-shift: the day shift working is nights off, and the night shift working is days off", () => {
+  const text = `no-second-shift:
+  - working: day
+    start: 2026-12-13
+    end: 2027-01-05
+  - start: 2026-12-01
+    end: 2026-12-12
+    working: night
+`;
+  // what the two old lists give for the same stretches
+  const old = `night-shift-off:\n  - start: 2026-12-13\n    end: 2027-01-05\nday-shift-off:\n  - start: 2026-12-01\n    end: 2026-12-12\n`;
+  const [now, before] = [text, old].map((t) => parseDesk(EMPTY_DESK, t));
+  assert.deepEqual(nightRangesOf(now.nightsOff), nightRangesOf(before.nightsOff));
+  assert.deepEqual(nightRangesOf(now.daysOff), nightRangesOf(before.daysOff));
+  assert.deepEqual([now.nightsOff.length, now.daysOff.length], [1, 1]);
+  assert.deepEqual([...checkOneShift(text), ...checkNightsOff(text), ...checkDaysOff(text)], []);
+});
+
+test("no-second-shift: a stretch says which shift is working, and none overlap, so there's always one", () => {
+  const text = `no-second-shift:
+  - start: 2026-10-01
+    end: 2026-10-02
+  - working: evening
+    start: 2026-10-05
+  - working: day
+    start: 2026-12-13
+    end: 2027-01-05
+  - working: night
+    start: 2026-12-01
+`;
+  const found = checkOneShift(text).map((p) => [p.line, p.level, p.message]);
+  assert.deepEqual(found, [
+    [2, "error", "No second shift from 2026-10-01: doesn't say which shift is working (day or night)"],
+    [4, "error", 'No second shift from 2026-10-05: working "evening" isn\'t day or night'],
+    [6, "warning", "No second shift from 2026-12-13: overlaps No second shift from 2026-12-01"],
+    [9, "warning", "No second shift from 2026-12-01: overlaps No second shift from 2026-12-13"],
+  ]);
+  // each is said once
+  assert.deepEqual([...checkNightsOff(text), ...checkDaysOff(text)], []);
+  assert.deepEqual([parseNightsOff(text).length, parseDaysOff(text).length], [1, 1]);
 });
 
 test("the day-shift-off list is read beside the nights off, each list on its own", () => {

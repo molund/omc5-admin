@@ -80,7 +80,7 @@ const unquote = (v) => {
  * the `fields` named), the lines of the file the key is on, and the lines in the list that aren't an entry or a field of one
  * (`- {label: x}`, say), which are left out. The list runs from its key to the next key at the left edge.
  * @param {string} text
- * @param {string} key `irregular-shutdowns` or `night-shift-off`
+ * @param {string} key `irregular-shutdowns` or `no-second-shift`
  * @param {Set<string>} fields
  */
 export function scanList(text, key, fields) {

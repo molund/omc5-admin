@@ -1,26 +1,31 @@
-// Nights off: stretches of nights with no night shift, while the day shift still works, listed by hand in shift-schedule.yaml
-// under `night-shift-off:`. Each has a start and maybe an end, both dates: the first and the last night off, the night shift
-// from 8 p.m. on each (an open one, with no end, is still going).
+// Stretches with no second shift: only the day shift or only the night shift working, listed by hand in shift-schedule.yaml under
+// `no-second-shift:`. Each says which shift is `working`, and has a start and maybe an end, both dates: the first and the last
+// day without the other one (an open stretch, with no end, is still going).
 //
-//   night-shift-off:
-//     - start: 2026-11-16
-//       end: 2026-12-04
+//   no-second-shift:
+//     - working: day       # no night shift, from 8 p.m. on the start
+//       start: 2026-12-13
+//       end: 2027-01-05
+//     - working: night     # no day shift, from 7 a.m. on the start (the Highway 15 crossing, worked only at night)
+//       start: 2026-12-01
+//       end: 2026-12-12
 //
-// The shift clock (lib/velocity.js), which the stage shares and the estimated steps use, leaves those nights out, so the
-// stages aren't stretched by night hours nobody worked. Working time doesn't change: the lost nights count against the pace.
+// The shift clock (lib/velocity.js), which the stage shares and the estimated steps use, leaves the other shift out, so the
+// stages aren't stretched by hours nobody worked. Working time doesn't change: the lost shifts count against the pace.
 //
-// Days off are the same the other way round, under `day-shift-off:`: stretches of days with no day shift, while the night
-// shift still works (the Highway 15 crossing, worked only at night), each a start and maybe an end, the first and the last day
-// off, the day shift from 7 a.m. on each. The shift clock leaves those day shifts out.
+// Here they're nights off (the day shift working) and days off (the night shift working). The file had a list for each until
+// this one: `night-shift-off:` and `day-shift-off:`, a start and maybe an end each. Those are still read, beside it.
 import { isDateOnly, parseKey } from "./time.js";
 import { scanList } from "./shutdowns.js";
 
 const DAY = 24 * 3600 * 1000;
 const FIELDS = new Set(["start", "end"]);
+const ONE_SHIFT_FIELDS = new Set(["working", ...FIELDS]);
 
 /**
  * @typedef {object} NightsOff
- * @property {string} label What it's called, for messages: "Night shift off from 2026-11-16".
+ * @property {string} label What it's called, for messages: "No second shift from 2026-12-13", or "Night shift off from
+ *   2026-11-16" in the old list.
  * @property {string|null} start As written.
  * @property {string|null} end As written, if it has one.
  * @property {number} startMs BC midnight at the start of `start`'s day; NaN when it isn't a date.
@@ -32,12 +37,14 @@ const FIELDS = new Set(["start", "end"]);
  * @property {number} line The line of the file its entry starts on (1 for the first).
  */
 
-// the two lists: their key in the file, and what to call one of their stretches
-const NIGHTS = { key: "night-shift-off", name: "Night shift off", unit: "night" };
-const DAYS = { key: "day-shift-off", name: "Day shift off", unit: "day" };
+// the list, and the two old ones: their key in the file, what to call one of their stretches, and which shift is working
+const ONE_SHIFT = { key: "no-second-shift", name: "No second shift" };
+const NIGHTS = { key: "night-shift-off", name: "Night shift off", working: "day" };
+const DAYS = { key: "day-shift-off", name: "Day shift off", working: "night" };
 
 /**
- * What's in the `night-shift-off:` list of shift-schedule.yaml, and what can't be read, like scanShutdowns.
+ * The nights off in shift-schedule.yaml: `no-second-shift:` with the day shift working, and the old `night-shift-off:` list,
+ * whose `keys` and `unreadable` lines these are, like scanShutdowns.
  * @returns {{ nightsOff: NightsOff[], keys: number[], unreadable: { line: number, text: string }[] }}
  */
 export function scanNightsOff(text) {
@@ -46,7 +53,7 @@ export function scanNightsOff(text) {
 }
 
 /**
- * The `day-shift-off:` list, like scanNightsOff: its stretches are NightsOff too, with `nights` counting days.
+ * The days off, with the night shift working, and the old `day-shift-off:` list, like scanNightsOff: the stretches are NightsOff too, with `nights` counting days.
  * @returns {{ daysOff: NightsOff[], keys: number[], unreadable: { line: number, text: string }[] }}
  */
 export function scanDaysOff(text) {
@@ -56,8 +63,14 @@ export function scanDaysOff(text) {
 
 function scanOff(text, which) {
   const { items, keys, unreadable } = scanList(text, which.key, FIELDS);
-  const nightsOff = items.map((item) => offOf(item, which));
-  const ok = nightsOff.filter((n) => n.errors.length === 0);
+  const one = scanList(text, ONE_SHIFT.key, ONE_SHIFT_FIELDS).items.filter((i) => i.fields.working === which.working);
+  const list = [...one.map((item) => offOf(item, ONE_SHIFT)), ...items.map((item) => offOf(item, which))];
+  flagOverlaps(list);
+  return { list, keys, unreadable };
+}
+
+function flagOverlaps(list) {
+  const ok = list.filter((n) => n.errors.length === 0);
   for (let i = 0; i < ok.length; i++)
     for (let j = i + 1; j < ok.length; j++) {
       const [a, b] = [ok[i], ok[j]];
@@ -66,30 +79,60 @@ function scanOff(text, which) {
         b.warnings.push(`overlaps ${a.label}`);
       }
     }
-  return { list: nightsOff, keys, unreadable };
 }
 
-/** The `night-shift-off:` list of shift-schedule.yaml, in the order written. No list gives []. */
+/** The nights off in shift-schedule.yaml, in the order written. None gives []. */
 export const parseNightsOff = (text) => scanNightsOff(text).nightsOff;
-/** The `day-shift-off:` list of shift-schedule.yaml, in the order written. No list gives []. */
+/** The days off in shift-schedule.yaml, in the order written. None gives []. */
 export const parseDaysOff = (text) => scanDaysOff(text).daysOff;
 
 /**
- * Everything wrong with shift-schedule.yaml's night-shift-off list, as checkShutdowns gives it for the irregular shutdowns.
+ * Everything wrong with shift-schedule.yaml's no-second-shift list, as checkShutdowns gives it for the irregular shutdowns. No
+ * two stretches can overlap, whichever shift is working, or neither would be.
+ * @returns {{ line: number, level: "error"|"warning", message: string }[]} In file order.
+ */
+export function checkOneShift(text) {
+  const { items, keys, unreadable } = scanList(text, ONE_SHIFT.key, ONE_SHIFT_FIELDS);
+  const list = items.map((item) => {
+    const n = offOf(item, ONE_SHIFT);
+    const { working } = item.fields;
+    if (working !== "day" && working !== "night")
+      n.errors.push(
+        working ? `working "${working}" isn't day or night` : "doesn't say which shift is working (day or night)",
+      );
+    return n;
+  });
+  flagOverlaps(list);
+  return problemsIn(list, ONE_SHIFT, keys, unreadable);
+}
+
+/**
+ * Everything wrong with shift-schedule.yaml's old night-shift-off list, as checkShutdowns gives it for the irregular shutdowns.
  * @returns {{ line: number, level: "error"|"warning", message: string }[]} In file order.
  */
 export const checkNightsOff = (text) => checkOff(text, NIGHTS);
-/** Everything wrong with the day-shift-off list, like checkNightsOff. */
+/** Everything wrong with the old day-shift-off list, like checkNightsOff. */
 export const checkDaysOff = (text) => checkOff(text, DAYS);
 
 function checkOff(text, which) {
-  const { list: nightsOff, keys, unreadable } = scanOff(text, which);
+  const { list, keys, unreadable } = scanOff(text, which);
+  // the no-second-shift list's own are checkOneShift's
+  const own = new Set(scanList(text, which.key, FIELDS).items.map((i) => i.line));
+  return problemsIn(
+    list.filter((n) => own.has(n.line)),
+    which,
+    keys,
+    unreadable,
+  );
+}
+
+function problemsIn(list, which, keys, unreadable) {
   const out = [];
   if (keys.length > 1)
     out.push({ line: keys[1], level: "error", message: `${which.key}: is in the file more than once` });
   for (const u of unreadable)
     out.push({ line: u.line, level: "error", message: `this line can't be read: ${u.text.trim()}` });
-  for (const n of nightsOff) {
+  for (const n of list) {
     for (const e of n.errors) out.push({ line: n.line, level: "error", message: `${n.label}: ${e}` });
     for (const w of n.warnings) out.push({ line: n.line, level: "warning", message: `${n.label}: ${w}` });
   }

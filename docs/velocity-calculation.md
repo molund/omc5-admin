@@ -93,46 +93,40 @@ the Leash Log reads it for the velocity and never writes it, and the site doesn'
 irregular shutdowns, below. `scripts/check-shutdowns.mjs` checks it before the site deploys. With no file, there are none of
 either.
 
-## Night shift off
+## No second shift
 
-Stretches of nights with no night shift, while the day shift still works. They're added by hand, under `night-shift-off:` in
-`shift-schedule.yaml` (`lib/nightsOff.js`; the file's comments have an example to uncomment), beside the irregular shutdowns.
-
-```yaml
-night-shift-off:
-  - start: 2026-11-16
-    end: 2026-12-04
-```
-
-- **Each has** a `start` and maybe an `end`, both dates, not time stamps: a night is either worked or it isn't. `start` is
-  the first night off, the night shift from 8 p.m. that day; `end` is the last night off, so both count. With no `end`
-  it's open, still going: add one when the night shift comes back.
-- **Only the shift clock changes.** The night shifts in it are left out of the shift hours (`shiftHours`,
-  `afterShiftHours`), so the stage shares and the estimated steps aren't stretched by night hours nobody worked. The day
-  shifts carry on, so an open stretch doesn't stop the clock the way an open shutdown does.
-- **The lost nights count against the pace.** Working time doesn't change, so a week without its night shifts shows as a
-  slower velocity, the way a breakdown does. The velocity's start can still move a little, since it's read off between
-  steps using the stage shares.
-- A step reported overnight isn't moved: it happened by then, and the shift clock already puts no time between the day
-  shift's end and the next morning's.
-- **Mistakes.** No start, a start or end that isn't a date (a time stamp included), or an end before the start is an error,
-  and that stretch is left out. An unknown field (`label:`) or two stretches that overlap is a warning. The key twice, or a
-  line that can't be read, is an error. `scripts/check-shutdowns.mjs` checks these along with the irregular shutdowns, so
-  any of them fails the site's deploy.
-- **The Velocity page** lists them, and puts a dashed box among the steps at the first night's 8 p.m.
-
-## Day shift off
-
-The other way round: stretches of days with no day shift, while the night shift works alone, like the Clayton Clipper's
-crossing of Highway 15 from Dec. 1, 2026, done only at night. They go under `day-shift-off:` in `shift-schedule.yaml`, read by
-the same code (`parseDaysOff` in `lib/nightsOff.js`), and follow the same rules: `start` is the first day off, the day shift
-from 7 a.m. that day, `end` the last; the shift clock leaves those day shifts out; the lost days count against the pace; the
-same mistakes are checked. The Velocity page lists them and boxes them at the first day's 7 a.m.
+Stretches with only one shift working: the day shift, or, like the crossing of Highway 15 in early December 2026, the night
+shift. They're added by hand, under `no-second-shift:` in `shift-schedule.yaml` (`lib/nightsOff.js`), beside the irregular
+shutdowns.
 
 ```yaml
-day-shift-off:
-  - start: 2026-12-01
+no-second-shift:
+  - working: day
+    start: 2026-12-13
+    end: 2027-01-05
+  - working: night
+    start: 2026-12-01
+    end: 2026-12-12
 ```
+
+- **Each has** which shift is `working` (`day` or `night`), a `start` and maybe an `end`, both dates, not time stamps: a shift
+  is either worked or it isn't. `start` is the first day without the other shift (the night shift from 8 p.m. that day, or the
+  day shift from 7 a.m.) and `end` the last, so both count. With no `end` it's open, still going: add one when the second
+  shift comes back.
+- **Only the shift clock changes.** The other shift's hours are left out of the shift hours (`shiftHours`,
+  `afterShiftHours`), so the stage shares and the estimated steps aren't stretched by hours nobody worked. The working shift
+  carries on, so an open stretch doesn't stop the clock the way an open shutdown does.
+- **The lost shifts count against the pace.** Working time doesn't change, so a week with one shift shows as a slower
+  velocity, the way a breakdown does. The velocity's start can still move, since it's read off between steps using the shift
+  hours and the stage shares.
+- A step reported during the shift that's off isn't moved: it happened by then, and the shift clock already puts no time there.
+- **Mistakes.** No start, a start or end that isn't a date (a time stamp included), an end before the start, or no `working`
+  or one that isn't `day` or `night` is an error, and that stretch is left out. An unknown field (`label:`) or two stretches
+  that overlap, whichever shift is working, is a warning. The key twice, or a line that can't be read, is an error.
+  `scripts/check-shutdowns.mjs` checks these along with the irregular shutdowns, so any of them fails the site's deploy.
+- **The Velocity page** lists them as nights off and days off, and puts a dashed box among the steps where the shift went off.
+- **The old lists.** Each kind had its own list, `night-shift-off:` (the day shift working) and `day-shift-off:` (the night
+  shift working), without `working`. They're still read and checked, beside this one.
 
 ## The weekly shutdown
 

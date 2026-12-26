@@ -139,7 +139,9 @@ test("Span progress: a piece of the bar a stage, and a longer log the bigger it 
   for (const family of families) {
     const { words, of } = shown(family);
     const [day, time] = [glance.since.split(" ").slice(0, 3).join(" "), glance.since.split(" ").slice(3).join(" ")];
-    assert.ok(words.includes(day) && words.includes(time));
+    // on one line, but for the medium one
+    if (family === "systemMedium") assert.ok(words.includes(day) && words.includes(time));
+    else assert.ok(words.includes(glance.since));
     assert.ok(words.includes(`${glance.span} ${glance.step} since`));
     // and each row of the log has its span
     for (const e of glance.log.filter((e) => words.includes(e.when)))

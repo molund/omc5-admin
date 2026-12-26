@@ -156,15 +156,17 @@ const SpanProgress = (props, environment) => {
   );
   const elapsed = shown.map(([n, unit]) => `${n}${unit[0]}`).join(" ");
   const inWords = shown.map(([n, unit]) => `${n} ${unit}${n === 1 ? "" : "s"}`).join(" ");
-  const since = (day, clock) =>
+  const since = (day, under) =>
     from.since ? (
       <VStack alignment="leading" spacing={0}>
-        <HStack alignment="firstTextBaseline" spacing={large ? 8 : 4}>
-          <Text modifiers={text(day, "bold", c.ink)}>{`${weekday} ${month} ${date}`}</Text>
-          <Text modifiers={text(clock, "regular", c.mute)}>{time.join(" ")}</Text>
-        </HStack>
+        {/* on one line, but for the medium one's narrow column */}
+        {(small || large ? [from.since] : [`${weekday} ${month} ${date}`, time.join(" ")]).map((line) => (
+          <Text key={line} modifiers={text(day, "bold", c.ink)}>
+            {line}
+          </Text>
+        ))}
         {elapsed ? (
-          <Text modifiers={[...text(clock, "semibold", c.ink), accessibilityLabel(inWords)]}>
+          <Text modifiers={[...text(under, "semibold", c.ink), accessibilityLabel(inWords)]}>
             {large ? inWords : elapsed}
           </Text>
         ) : null}
@@ -207,7 +209,7 @@ const SpanProgress = (props, environment) => {
       <VStack alignment="leading" spacing={small ? 5 : 10} modifiers={modifiers}>
         <VStack alignment="leading" spacing={small ? 1 : 0}>
           {stage(small ? 11 : 14)}
-          {small ? since(17, 11) : since(28, 15)}
+          {small ? since(14, 11) : since(28, 15)}
         </VStack>
         {small ? log(4, 8.5) : log(9, 13)}
         {foot}
@@ -215,14 +217,14 @@ const SpanProgress = (props, environment) => {
     ));
   return page((modifiers) => (
     <VStack alignment="leading" spacing={6} modifiers={modifiers}>
-      <HStack alignment="top" spacing={12}>
+      <HStack alignment="top" spacing={16}>
         <VStack
           alignment="leading"
           spacing={0}
-          modifiers={[frame({ width: 130, maxHeight: Infinity, alignment: "topLeading" })]}
+          modifiers={[frame({ width: 104, maxHeight: Infinity, alignment: "topLeading" })]}
         >
           {stage(11)}
-          {since(15, 11)}
+          {since(18, 12)}
         </VStack>
         {log(5, 11)}
       </HStack>

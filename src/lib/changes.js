@@ -367,6 +367,34 @@ export function setDeskVelocity(deskText, v, history = []) {
   });
 }
 
+const ARRIVAL_COMMENT = [
+  "# when the gantry arrived at the span it's on, estimated by the Leash Log as for the velocity, while no arrival is logged for it.",
+  '# Trackside shows it as "about"',
+];
+
+/**
+ * Writes gantry-cycles.yaml's `estimated-arrival:`, above `entries:`, or takes it out when there's none to write.
+ * @param {string} deskText
+ * @param {{ span: number, key: string }|null} arrival The span the gantry is on, when its arrival there is an estimate.
+ * @returns {{ text: string, hunks: object[] }}
+ */
+export function setEstimatedArrival(deskText, arrival) {
+  const doc = new Doc(deskText);
+  const { header } = doc.parsed;
+  const line = arrival && `estimated-arrival: { span: ${arrival.span}, time: ${arrival.key} }`;
+  const had = header["estimated-arrival"];
+  if (had) {
+    if (doc.lines[had.line] === line) return { text: deskText, hunks: [] };
+    const commented = ARRIVAL_COMMENT.every((l, i) => doc.lines[had.line - ARRIVAL_COMMENT.length + i] === l);
+    const from = had.line - (commented ? ARRIVAL_COMMENT.length : 0);
+    doc.replace(from, had.line - from + 1, line ? [...ARRIVAL_COMMENT, line] : []);
+  } else if (line) {
+    if (!header.entries) throw new Conflict(`gantry-cycles.yaml has no "entries:" line.`);
+    doc.replace(header.entries.line, 0, [...ARRIVAL_COMMENT, line]);
+  }
+  return { text: doc.text, hunks: doc.hunks };
+}
+
 function findNote(parsed, key) {
   const note = parsed.notes.find((n) => n.key === key);
   if (!note) throw new Conflict(`The note from ${shortDate(key)} isn't in status.yaml any more.`);

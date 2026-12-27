@@ -11,8 +11,8 @@
 // "hung" with the span hung (floorStage). Changes waiting on a device from before may have `stages: [...]` instead, read as the furthest.
 import { parseStatus, headerOf } from "./statusFile.js";
 import { dropRepeats, formatDesk, moveEntry, parseDesk, removeEntries, replaceStage, setEntry } from "./deskFile.js";
-import { applyChange, Conflict, setAhead, setDeskVelocity, setVelocity } from "./changes.js";
-import { velocity, velocityHistory } from "./velocity.js";
+import { applyChange, Conflict, setAhead, setDeskVelocity, setEstimatedArrival, setVelocity } from "./changes.js";
+import { arrivals, velocity, velocityHistory } from "./velocity.js";
 import { atLeast, floorStage, stageOf } from "./stages.js";
 import { parseKey } from "./time.js";
 import { WRITES, stampFormat } from "./format.js";
@@ -182,6 +182,10 @@ export function applyBoth(files, change) {
   const entries = parseDesk(d.text, files.schedule);
   const { v, history } = figuresOf(entries, files.schedule);
   let desk = setDeskVelocity(d.text, v, history).text;
+  // and when the gantry got to the span it's on, if that's an estimate
+  const span = entries.find((e) => e.span && e.stage)?.span;
+  const arrival = arrivals(entries)[span];
+  desk = setEstimatedArrival(desk, arrival?.estimated ? { span, key: arrival.key } : null).text;
   // and the spans ahead built by cranes, for the span the change leaves
   let status = setAhead(setVelocity(s.text, v).text).text;
   // a file the change writes gets the format this build writes it in (lib/format.js), so an older build won't push over it

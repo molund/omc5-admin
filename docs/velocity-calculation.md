@@ -34,6 +34,9 @@ Spans per week is written on every push, to two decimals, each change its own co
     - 2026-11-06T22:00-07:00: 2.81
   ```
 
+- **`gantry-cycles.yaml`**, above `entries:`, `estimated-arrival:`: when the gantry got to the span it's on, while no arrival is
+  logged for it (`setEstimatedArrival`). Trackside shows it as "about". Once one is logged, the line goes.
+
 - **`status.yaml`**, after `hung:`, a copy of `spans-per-week` alone (`setVelocity`): the figure the site's card shows. Its
   `ahead:` line, the spans past the gantry built by cranes (`CRANE_BUILT` in `card.js`), is rewritten for the span on
   every push too (`setAhead`), when the file has one.

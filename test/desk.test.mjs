@@ -15,7 +15,7 @@ import {
   EMPTY_DESK,
 } from "../src/lib/deskFile.js";
 import { applyBoth, applyDeskChange } from "../src/lib/deskChanges.js";
-import { setDeskVelocity, setVelocity } from "../src/lib/changes.js";
+import { setDeskVelocity, setEstimatedArrival, setVelocity } from "../src/lib/changes.js";
 import { velocityPoints } from "../src/lib/card.js";
 import {
   afterShiftHours,
@@ -1305,4 +1305,17 @@ test("the double girder spans are left out of each stage's share of the cycle", 
     crawl.push({ key: toKey(t), span, stage: "arrived at span" });
   }
   assert.deepEqual(stageShares([...before, ...crawl]), stageShares(before));
+});
+
+test("gantry-cycles.yaml has the arrival at the current span while it's an estimate, and loses it when there isn't one", () => {
+  const desk = formatDesk(parseDesk(DESK));
+  const at = (key) => ({ span: 49, key });
+  const once = setEstimatedArrival(desk, at("2026-12-17T11:00-07:00")).text;
+  assert.match(once, /\nestimated-arrival: \{ span: 49, time: 2026-12-17T11:00-07:00 \}\nentries:/);
+  assert.deepEqual(parseDesk(once), parseDesk(desk));
+  assert.equal(setEstimatedArrival(once, at("2026-12-17T11:00-07:00")).text, once);
+  const moved = setEstimatedArrival(once, at("2026-12-17T10:45-07:00")).text;
+  assert.equal(moved, once.replace("11:00", "10:45"));
+  assert.equal(setEstimatedArrival(moved, null).text, desk);
+  assert.equal(setEstimatedArrival(desk, null).text, desk);
 });
